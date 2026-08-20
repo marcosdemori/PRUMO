@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+class GoogleOAuthService
+{
+    private const SESSION_KEY = 'google_oauth';
+
+    public function authorizationUrl(Request $request): string
+    {
+        $state = bin2hex(random_bytes(32));
+        $request->session()->put(self::SESSION_KEY, [
+            'state' => $state,
+            'started_at' => now()->timestamp,
+        ]);
+
+        return rtrim((string) config('services.google.authorize_url'), '?').'?'.http_build_query([
+            'client_id' => (string) config('services.google.client_id'),
+            'redirect_uri' => $this->redirectUri(),
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'state' => $state,
+            'prompt' => 'select_account',
+            'include_granted_scopes' => 'true',
+        ], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * @return array{id:string,email:string,name:string,avatar:?string}
+     */
+    public function userFromCallback(Request $request): array
+    {
+        if ($request->filled('error')) {
+            throw new RuntimeException('O Google recusou ou cancelou a autorização.');
+        }
+
+        $oauth = $request->session()->pull(self::SESSION_KEY);
+        $receivedState = trim((string) $request->query('state'));
+        $expectedState = is_array($oauth) ? trim((string) ($oauth['state'] ?? '')) : '';
+        $startedAt = is_array($oauth) ? (int) ($oauth['started_at'] ?? 0) : 0;
+
+        if ($receivedState === '' || $expectedState === '' || ! hash_equals($expectedState, $receivedState)) {
+            throw new RuntimeException('Estado OAuth inválido ou expirado.');
+        }
+        if ($startedAt < now()->subMinutes(10)->timestamp) {
+            throw new RuntimeException('A tentativa de login Google expirou.');
+        }
+
+        $code = trim((string) $request->query('code'));
+        if ($code === '') {
+            throw new RuntimeException('Código de autorização Google ausente.');
+        }
+
+        $tokenResponse = Http::asForm()
+            ->acceptJson()
+            ->timeout(15)
+            ->post((string) config('services.google.token_url'), [
+                'code' => $code,
+                'client_id' => (string) config('services.google.client_id'),
+                'client_secret' => (string) config('services.google.client_secret'),
+                'redirect_uri' => $this->redirectUri(),
+                'grant_type' => 'authorization_code',
+            ]);
+
+        if (! $tokenResponse->successful()) {
+            throw new RuntimeException('Falha ao trocar o código Google por token de acesso.');
+        }
+
+        $accessToken = trim((string) $tokenResponse->json('access_token'));
+        if ($accessToken === '') {
+            throw new RuntimeException('O Google não retornou token de acesso.');
+        }
+
+        $profileResponse = Http::withToken($accessToken)
+            ->acceptJson()
+            ->timeout(15)
+            ->get((string) config('services.google.userinfo_url'));
+
+        if (! $profileResponse->successful()) {
+            throw new RuntimeException('Não foi possível consultar o perfil Google.');
+        }
+
+        $id = trim((string) $profileResponse->json('sub'));
+        $email = mb_strtolower(trim((string) $profileResponse->json('email')));
+        $name = trim((string) ($profileResponse->json('name') ?: $profileResponse->json('given_name') ?: 'Usuário PRUMO'));
+        $avatar = trim((string) $profileResponse->json('picture'));
+        $emailVerified = $profileResponse->json('email_verified');
+
+        if ($id === '' || $email === '') {
+            throw new RuntimeException('A conta Google não forneceu um identificador e e-mail válidos.');
+        }
+        if (in_array($emailVerified, [false, 0, '0', 'false'], true)) {
+            throw new RuntimeException('O e-mail informado pelo Google ainda não foi verificado.');
+        }
+
+        return [
+            'id' => $id,
+            'email' => $email,
+            'name' => $name,
+            'avatar' => $avatar !== '' ? $avatar : null,
+        ];
+    }
+
+    public function redirectUri(): string
+    {
+        $configured = trim((string) config('services.google.redirect'));
+        if ($configured === '') {
+            return route('google.callback');
+        }
+        if (Str::startsWith($configured, ['http://', 'https://'])) {
+            return $configured;
+        }
+
+        return url('/'.ltrim($configured, '/'));
+    }
+}

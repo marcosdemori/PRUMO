@@ -1,0 +1,15 @@
+{
+  "name": "PRUMO - Sua barbearia sob controle",
+  "short_name": "PRUMO",
+  "description": "Agenda, comandas, financeiro, CRM e relacionamento para barbearias.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111315",
+  "theme_color": "#111315",
+  "orientation": "portrait-primary",
+  "icons": [
+    {"src":"/icons/prumo-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"/icons/prumo-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
