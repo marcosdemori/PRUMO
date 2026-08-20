@@ -21,16 +21,61 @@ class BackupService
         $descriptor = [0=>['pipe','r'],1=>['file',$sql,'wb'],2=>['pipe','w']];
         $previousPassword = getenv('MYSQL_PWD');
         putenv('MYSQL_PWD='.(string)($db['password'] ?? ''));
-        $process = @proc_open($command, $descriptor, $pipes, base_path());
+        $process = function_exists('proc_open') ? @proc_open($command, $descriptor, $pipes, base_path()) : false;
         if ($previousPassword === false) putenv('MYSQL_PWD'); else putenv('MYSQL_PWD='.$previousPassword);
-        if (! is_resource($process)) throw new RuntimeException('mysqldump não encontrado. Instale o cliente MariaDB/MySQL ou use o backup da hospedagem.');
-        fclose($pipes[0]); $error = stream_get_contents($pipes[2]); fclose($pipes[2]);
-        $code = proc_close($process);
-        if ($code !== 0 || ! is_file($sql) || filesize($sql) === 0) { @unlink($sql); throw new RuntimeException('Falha no mysqldump: '.trim($error)); }
+
+        if (is_resource($process)) {
+            fclose($pipes[0]); $error = stream_get_contents($pipes[2]); fclose($pipes[2]);
+            $code = proc_close($process);
+            if ($code !== 0 || ! is_file($sql) || filesize($sql) === 0) {
+                @unlink($sql);
+                $this->createWithPdo($sql, $db);
+            }
+        } else {
+            $this->createWithPdo($sql, $db);
+        }
         $data = ['created_at'=>now()->toIso8601String(),'version'=>config('prumo.version'),'database'=>$db['database'],'file'=>basename($sql),'bytes'=>filesize($sql),'sha256'=>hash_file('sha256',$sql)];
         file_put_contents($manifest, json_encode($data, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
         $this->prune(max(1,$keep));
         return $data + ['path'=>$sql,'manifest'=>$manifest];
+    }
+
+
+    private function createWithPdo(string $file, array $db): void
+    {
+        try {
+            $pdo = new \PDO(
+                'mysql:host='.$db['host'].';port='.$db['port'].';dbname='.$db['database'].';charset=utf8mb4',
+                $db['username'],
+                $db['password'],
+                [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]
+            );
+
+            $handle = fopen($file, 'wb');
+            if (! $handle) {
+                throw new RuntimeException('Não foi possível criar o arquivo de backup.');
+            }
+
+            fwrite($handle, "-- PRUMO backup PDO ".now()->toIso8601String()."\\n\\n");
+            $tables = $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
+
+            foreach ($tables as $table) {
+                $quoted = '`'.str_replace('`', '``', $table).'`';
+                $create = $pdo->query("SHOW CREATE TABLE {$quoted}")->fetch(\PDO::FETCH_ASSOC);
+                fwrite($handle, "DROP TABLE IF EXISTS {$quoted};\\n".$create['Create Table'].";\\n");
+
+                $rows = $pdo->query("SELECT * FROM {$quoted}");
+                while ($row = $rows->fetch(\PDO::FETCH_ASSOC)) {
+                    $values = array_map(fn($v) => $v === null ? 'NULL' : $pdo->quote((string)$v), array_values($row));
+                    fwrite($handle, "INSERT INTO {$quoted} VALUES (".implode(',', $values).");\\n");
+                }
+            }
+
+            fclose($handle);
+        } catch (\Throwable $e) {
+            @unlink($file);
+            throw new RuntimeException('Falha no backup compatível com hospedagem: '.$e->getMessage());
+        }
     }
 
     public function restore(string $file): void

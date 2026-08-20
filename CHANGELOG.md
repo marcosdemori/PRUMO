@@ -1,3 +1,18 @@
+## 1.1.4 - 2026-08-20
+
+### Corrigido
+- Backup privado agora possui fallback compatível com hospedagens compartilhadas como Hostinger, onde `proc_open` ou `mysqldump` podem estar indisponíveis.
+- O comando `prumo:backup` continua gerando manifesto com SHA-256 e passa a usar exportação via PDO quando necessário.
+- Production Check deixa de depender exclusivamente de ferramentas do sistema operacional para validar backups.
+
+### Compatibilidade
+- Migrations 001–012 preservadas sem alteração.
+- Sem alteração de banco de dados.
+- Compatível com MariaDB/MySQL em ambiente local e Hostinger.
+
+### Versão
+- Web/PWA/Mobile sincronizados em 1.1.4.
+
 ## 1.1.3 - 2026-08-20
 
 ### Corrigido

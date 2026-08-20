@@ -1,15 +1,15 @@
 {
-    "appId":  "br.com.megaonline.prumo",
-    "appName":  "PRUMO",
-    "webDir":  "www",
-    "server":  {
-                   "url":  "http://10.0.2.2:8000",
-                   "cleartext":  true,
-                   "androidScheme":  "https",
-                   "errorPath":  "index.html"
-               },
-    "android":  {
-                    "allowMixedContent":  true,
-                    "backgroundColor":  "#111315"
-                }
+  "appId": "br.com.megaonline.prumo",
+  "appName": "PRUMO",
+  "webDir": "www",
+  "server": {
+    "url": "https://noprumo.megaonline.app.br",
+    "cleartext": false,
+    "androidScheme": "https",
+    "errorPath": "index.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#111315"
+  }
 }
