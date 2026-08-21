@@ -47,6 +47,11 @@ class ProductionReadinessService
             $add('platform_admin', false, 'Não foi possível conferir administrador da plataforma.');
         }
 
+        $add('gateway_config', !empty(env('MERCADOPAGO_ACCESS_TOKEN')) || !empty(env('MERCADOPAGO_ENABLED')) === false, 'Gateway de pagamento configurado ou desativado explicitamente.', false);
+        $add('webhook_route', \Illuminate\Support\Facades\Route::has('webhooks.mercadopago'), 'Webhook de pagamento disponível.', false);
+        $add('mail_config', !empty(config('mail.default')), 'Configuração de e-mail disponível.', false);
+        $add('saas_tables', Schema::hasTable('saas_notifications') || Schema::hasTable('saas_plans'), 'Estruturas SaaS disponíveis.', false);
+
         $latest = $this->backups->latest();
         $recent = false; $backupIntegrity = false;
         if ($latest && isset($latest['created_at'])) {

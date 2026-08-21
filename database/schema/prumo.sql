@@ -748,3 +748,45 @@ CREATE TABLE IF NOT EXISTS company_profiles (
 -- v1.0.7 - schema estrutural preservado; migration 008 agora retoma estado parcial e usa indice curto da lista de espera
 
 -- v1.0.8 - sem alteração de schema; hotfix de views/contratos Blade e onboarding.
+
+
+-- v1.2.0 - eventos de cobrança SaaS
+CREATE TABLE IF NOT EXISTS saas_billing_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  company_id BIGINT UNSIGNED NOT NULL,
+  type VARCHAR(40) NOT NULL,
+  amount DECIMAL(12,2) NULL,
+  status VARCHAR(40) NOT NULL DEFAULT 'pending',
+  reference VARCHAR(255) NULL,
+  metadata JSON NULL,
+  occurred_at TIMESTAMP NULL,
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL,
+  PRIMARY KEY (id),
+  KEY saas_billing_events_company_id_status_index (company_id,status),
+  CONSTRAINT saas_billing_events_company_id_foreign FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- v1.2.3 - solicitações comerciais de alteração de plano
+CREATE TABLE IF NOT EXISTS saas_plan_change_requests (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  company_id BIGINT UNSIGNED NOT NULL,
+  current_plan_id BIGINT UNSIGNED NULL,
+  requested_plan_id BIGINT UNSIGNED NOT NULL,
+  requested_by_user_id BIGINT UNSIGNED NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  message TEXT NULL,
+  reviewed_by_platform_admin_id BIGINT UNSIGNED NULL,
+  reviewed_at TIMESTAMP NULL,
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL,
+  PRIMARY KEY (id),
+  KEY saas_plan_change_requests_company_id_status_index (company_id,status),
+  KEY saas_plan_change_requests_requested_plan_id_status_index (requested_plan_id,status),
+  CONSTRAINT saas_plan_change_requests_company_id_foreign FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+  CONSTRAINT saas_plan_change_requests_current_plan_id_foreign FOREIGN KEY (current_plan_id) REFERENCES saas_plans(id) ON DELETE SET NULL,
+  CONSTRAINT saas_plan_change_requests_requested_plan_id_foreign FOREIGN KEY (requested_plan_id) REFERENCES saas_plans(id) ON DELETE RESTRICT,
+  CONSTRAINT saas_plan_change_requests_requested_by_user_id_foreign FOREIGN KEY (requested_by_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT saas_plan_change_requests_reviewed_by_platform_admin_id_foreign FOREIGN KEY (reviewed_by_platform_admin_id) REFERENCES platform_admins(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

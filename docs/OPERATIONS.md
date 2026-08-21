@@ -58,3 +58,16 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 ```
+
+
+## Cobrança SaaS com Mercado Pago
+
+A v1.2.5 suporta Checkout Pro com ativação de assinatura exclusivamente após confirmação server-to-server do pagamento. Configure no ambiente de produção:
+
+```env
+MERCADOPAGO_ENABLED=true
+MERCADOPAGO_ACCESS_TOKEN=APP_USR-...
+MERCADOPAGO_WEBHOOK_SECRET=...
+```
+
+Webhook público do PRUMO: `https://noprumo.megaonline.app.br/webhooks/mercadopago`. O endpoint valida a assinatura HMAC, persiste idempotência e consulta o pagamento na API antes de alterar qualquer assinatura. Nunca use apenas o retorno do navegador como prova de pagamento.

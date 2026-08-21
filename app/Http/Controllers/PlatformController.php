@@ -8,6 +8,8 @@ use App\Models\CompanySubscription;
 use App\Models\CompanyProfile;
 use App\Models\PlatformAuditLog;
 use App\Models\SaasPlan;
+use App\Models\SaasBillingEvent;
+use App\Models\SaasPlanChangeRequest;
 use App\Models\User;
 use App\Services\PlatformAuditService;
 use App\Services\SaasService;
@@ -35,11 +37,14 @@ class PlatformController extends Controller
         $usage = $companies->mapWithKeys(fn($company) => [$company->id => $saas->usage($company->id)]);
         $plans = SaasPlan::orderBy('sort_order')->orderBy('monthly_price')->get();
         $subscriptions = CompanySubscription::whereHas('company', fn($q) => $q->where('active', true));
+        SaasBillingEvent::where('status','pending')->count();
         $metrics = [
             'companies' => Company::count(),
             'active' => (clone $subscriptions)->whereIn('status',['trial','active'])->count(),
             'trial' => (clone $subscriptions)->where('status','trial')->count(),
             'attention' => (clone $subscriptions)->whereIn('status',['past_due','suspended'])->count(),
+            'pending_billing' => SaasBillingEvent::where('status','pending')->count(),
+            'pending_plan_changes' => SaasPlanChangeRequest::where('status','pending')->count(),
             'mrr' => (float) CompanySubscription::where('company_subscriptions.status','active')->join('companies','companies.id','=','company_subscriptions.company_id')->where('companies.active',true)->join('saas_plans','saas_plans.id','=','company_subscriptions.saas_plan_id')->sum('saas_plans.monthly_price'),
         ];
         return view('platform.index', compact('companies','usage','plans','metrics'));
@@ -54,7 +59,29 @@ class PlatformController extends Controller
         $onboarding = $saas->onboarding($company->id);
         $state = $saas->accessState($company);
         $logs = PlatformAuditLog::with('admin.user')->where('company_id',$company->id)->latest('created_at')->limit(25)->get();
-        return view('platform.show', compact('company','owners','plans','usage','onboarding','state','logs'));
+        $pendingPlanChange = SaasPlanChangeRequest::with(['currentPlan','requestedPlan','requestedBy'])->where('company_id',$company->id)->where('status','pending')->latest('created_at')->first();
+        return view('platform.show', compact('company','owners','plans','usage','onboarding','state','logs','pendingPlanChange'));
+    }
+
+    public function billing(Request $request): View
+    {
+        $query = SaasBillingEvent::with('company')->latest('occurred_at');
+        if ($status = $request->string('status')->toString()) {
+            $query->where('status', $status);
+        }
+        if ($type = $request->string('type')->toString()) {
+            $query->where('type', $type);
+        }
+        $events = $query->limit(200)->get();
+        $metrics = [
+            'pending' => SaasBillingEvent::where('status','pending')->count(),
+            'paid' => SaasBillingEvent::where('status','paid')->count(),
+            'total' => SaasBillingEvent::count(),
+        ];
+        $planChangeRequests = SaasPlanChangeRequest::with(['company','currentPlan','requestedPlan','requestedBy'])
+            ->where('status','pending')->latest('created_at')->limit(100)->get();
+        $metrics['plan_changes'] = $planChangeRequests->count();
+        return view('platform.billing', compact('events','metrics','planChangeRequests'));
     }
 
     public function storeCompany(Request $request, PlatformAuditService $audit): RedirectResponse
@@ -113,6 +140,13 @@ class PlatformController extends Controller
         $subscription->cancelled_at = $data['status']==='cancelled' ? ($subscription->cancelled_at ?? now()) : null;
         if ($data['status']==='active' && ! $subscription->current_period_start) $subscription->current_period_start = now();
         $subscription->save();
+        SaasPlanChangeRequest::where('company_id',$company->id)->where('status','pending')->get()->each(function (SaasPlanChangeRequest $change) use ($subscription, $request) {
+            $change->update([
+                'status' => (int) $change->requested_plan_id === (int) $subscription->saas_plan_id ? 'approved' : 'rejected',
+                'reviewed_by_platform_admin_id' => $request->user()->platformAdmin->id,
+                'reviewed_at' => now(),
+            ]);
+        });
         $audit->log($request,'subscription.updated',$company->id,CompanySubscription::class,$subscription->id,['before'=>$before,'after'=>$subscription->only(['saas_plan_id','status','trial_ends_at','current_period_end','grace_until'])]);
         return back()->with('success','Assinatura atualizada.');
     }

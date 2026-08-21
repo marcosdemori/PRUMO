@@ -19,7 +19,7 @@ class CommercialReadinessService
         $add('landing', Route::has('landing'), 'Landing comercial publicada na rota principal.');
         $add('login', Route::has('login'), 'Acesso do cliente separado da landing.');
         $add('public_plans', SaasPlan::where('active',true)->where('slug','!=','legacy')->exists(), 'Existe ao menos um plano comercial ativo.');
-        $add('mobile_version', config('prumo.version') === '1.1.3', 'Versão comercial Web/Mobile sincronizada em 1.1.3.');
+        $add('mobile_version', config('prumo.version') === trim((string) file_get_contents(base_path('VERSION'))), 'Versão comercial Web/Mobile sincronizada em '.config('prumo.version').'.');
         $add('production_url', str_starts_with((string)config('prumo.production_url'),'https://'), 'URL oficial do PRUMO usa HTTPS.');
 
         $incomplete = 0;

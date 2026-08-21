@@ -1,6 +1,6 @@
 {
   "name": "prumo-mobile",
-  "version": "1.1.3",
+  "version": "2.4.0-RC1",
   "private": true,
   "description": "Aplicativo Android do PRUMO via Capacitor",
   "scripts": {

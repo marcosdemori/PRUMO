@@ -9,4 +9,9 @@ return [
         'token_url' => 'https://oauth2.googleapis.com/token',
         'userinfo_url' => 'https://openidconnect.googleapis.com/v1/userinfo',
     ],
+    'mercadopago' => [
+        'enabled' => (bool) env('MERCADOPAGO_ENABLED', false),
+        'access_token' => env('MERCADOPAGO_ACCESS_TOKEN'),
+        'webhook_secret' => env('MERCADOPAGO_WEBHOOK_SECRET'),
+    ],
 ];

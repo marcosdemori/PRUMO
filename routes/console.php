@@ -7,6 +7,7 @@ use App\Services\BackupService;
 use App\Services\CommercialReadinessService;
 use App\Services\MessageDeliveryService;
 use App\Services\ProductionReadinessService;
+use App\Services\SaasMonitorService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schedule;
@@ -117,4 +118,10 @@ Artisan::command('prumo:platform-admin {email} {--name=Administrador PRUMO}', fu
 })->purpose('Cria ou atualiza o administrador seguro da plataforma PRUMO');
 
 Schedule::command('prumo:heartbeat')->everyMinute()->withoutOverlapping(5);
+Artisan::command('prumo:saas-monitor', function (SaasMonitorService $monitor) {
+    $result = $monitor->run();
+    $this->info('Alertas SaaS criados: '.$result['created']);
+})->purpose('Monitora vencimentos e pendencias SaaS');
+
 Schedule::command('prumo:automations')->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('prumo:saas-monitor')->dailyAt('07:00')->withoutOverlapping(30);

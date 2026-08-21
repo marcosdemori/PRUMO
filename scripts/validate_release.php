@@ -48,7 +48,7 @@ $manifest = json_decode($read('public/manifest.webmanifest'), true);
 $assert(is_array($mobile), 'mobile/package.json válido');
 $assert(is_array($capacitor), 'capacitor.config.json válido');
 $assert(is_array($manifest), 'manifest.webmanifest válido');
-$assert(($mobile['version'] ?? null) === '1.1.3', 'Mobile sincronizado em 1.1.3');
+$assert(($mobile['version'] ?? null) === '1.2.5', 'Mobile sincronizado em 1.2.5');
 $assert(($mobile['dependencies']['@capacitor/core'] ?? null) === '8.5.0', 'Capacitor Core 8.5.0 preservado');
 $assert(($capacitor['appId'] ?? null) === 'br.com.megaonline.prumo', 'appId Android correto');
 $assert(($capacitor['server']['url'] ?? null) === 'https://noprumo.megaonline.app.br', 'Mobile aponta para HTTPS de produção');
@@ -56,12 +56,12 @@ $assert(($capacitor['android']['allowMixedContent'] ?? null) === false && ($capa
 $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO');
 
 foreach ([
-    ['config/prumo.php',"'version' => '1.1.3'",'versão Web 1.1.3'],
-    ['VERSION','1.1.3','VERSION em 1.1.3'],
-    ['mobile/scripts/apply-android-version.ps1',"versionName = '1.1.3'",'Android versionName 1.1.3'],
-    ['mobile/scripts/apply-android-version.ps1','$versionCode = 22','Android versionCode 22'],
-    ['public/service-worker.js','prumo-shell-v113','cache PWA v1.1.3'],
-    ['docs/mobile/ANDROID.md','versionCode: `22`','documentação Android versionCode 22'],
+    ['config/prumo.php',"'version' => '1.2.5'",'versão Web 1.2.5'],
+    ['VERSION','1.2.5','VERSION em 1.2.5'],
+    ['mobile/scripts/apply-android-version.ps1',"versionName = '1.2.5'",'Android versionName 1.2.5'],
+    ['mobile/scripts/apply-android-version.ps1','$versionCode = 25','Android versionCode 25'],
+    ['public/service-worker.js','prumo-shell-v125','cache PWA v1.2.5'],
+    ['docs/mobile/ANDROID.md','versionCode: `25`','documentação Android versionCode 25'],
 ] as [$p,$n,$l]) $contains($p,$n,$l);
 
 $bat=$read('PRUMO.bat');
@@ -248,7 +248,7 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v1.1.3'],['CHANGELOG.md','## 1.1.3 - 2026-08-20'],['docs/README.md','documentação canônica'],
+    ['README.md','PRUMO v1.2.5'],['CHANGELOG.md','## 1.1.3 - 2026-08-20'],['docs/README.md','documentação canônica'],
     ['docs/WINDOWS.md','PRUMO.bat'],['docs/OPERATIONS.md','prumo:backup --keep=14'],
     ['docs/DEPLOY_HOSTINGER.md','SESSION_ENCRYPT=true'],['docs/DEPLOY_HOSTINGER.md','prumo:production-check --strict'],
     ['docs/DEPLOY_HOSTINGER.md','/health/ready'],['docs/DEPLOY_HOSTINGER.md','schedule:run'],
@@ -349,7 +349,7 @@ if (is_file($root.'/composer.lock')) {
 // Todas as rotas usadas pelas views devem existir.
 preg_match_all("/->name\\(['\"]([^'\"]+)['\"]\\)/", $routes, $routeMatches);
 $namedRoutes = array_flip($routeMatches[1] ?? []);
-foreach (array_keys($namedRoutes) as $name) { if (in_array($name,['dashboard','companies.store','companies.show','companies.subscription.update','companies.toggle','plans.store','plans.update'],true)) $namedRoutes['platform.'.$name]=true; }
+foreach (array_keys($namedRoutes) as $name) { if (in_array($name,['dashboard','companies.store','companies.show','billing.index','companies.subscription.update','companies.toggle','plans.store','plans.update'],true)) $namedRoutes['platform.'.$name]=true; }
 $viewRoutes = [];
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/resources/views', FilesystemIterator::SKIP_DOTS));
 foreach ($iterator as $view) {
@@ -393,4 +393,4 @@ if ($errors) {
     fwrite(STDERR, "\nFalharam ".count($errors)." de {$checks} verificações.\n");
     exit(1);
 }
-echo "\nRelease PRUMO v1.1.3 aprovada em {$checks} verificações estáticas.\n";
+echo "\nRelease PRUMO v1.2.5 aprovada em {$checks} verificações estáticas.\n";

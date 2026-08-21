@@ -4,6 +4,9 @@
 @section('top-actions')<a class="btn ghost" href="{{ route('platform.dashboard') }}">← Empresas</a>@endsection
 @section('content')
 <div class="welcome-strip"><div><span>Agendamento público</span><strong>{{ url('/agendar/'.$company->slug) }}</strong></div><div class="signal"><i></i>{{ $state['message'] }}</div></div>
+@if($pendingPlanChange)
+<div class="release-banner plan-request-banner"><span><x-icon name="spark" size="18"/></span><div><strong>Alteração de plano solicitada</strong><small>{{ $pendingPlanChange->currentPlan?->name ?? 'Plano atual' }} → {{ $pendingPlanChange->requestedPlan?->name }} por {{ $pendingPlanChange->requestedBy?->name ?? 'cliente' }}@if($pendingPlanChange->message) · {{ $pendingPlanChange->message }}@endif</small></div><b>REVISAR</b></div>
+@endif
 <div class="stats-grid">
     <article class="stat-card"><span>Plano</span><strong>{{ $company->subscription?->plan?->name ?? '—' }}</strong><small>{{ $company->subscription?->status ?? 'sem assinatura' }}</small></article>
     <article class="stat-card"><span>Profissionais</span><strong>{{ $usage['professionals'] }}</strong><small>limite {{ $company->subscription?->plan?->max_professionals ?? '∞' }}</small></article>

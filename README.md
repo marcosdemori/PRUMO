@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v1.1.3</h1>
+  <h1>PRUMO v2.4.0-RC1</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -323,8 +323,8 @@ Configuração completa: [`docs/GOOGLE_LOGIN.md`](docs/GOOGLE_LOGIN.md).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versionName: `1.1.3`
-- versionCode: `22`
+- versionName: `1.2.5`
+- versionCode: `25`
 - Capacitor: `8.5.0`
 - produção: `https://noprumo.megaonline.app.br`
 

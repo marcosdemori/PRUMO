@@ -12,6 +12,7 @@
     </div>
     <span class="badge saas-status-{{ $subscription?->status ?? 'missing' }}">{{ strtoupper($subscription?->status ?? 'SEM ASSINATURA') }}</span>
 </div>
+<div class="account-plan-actions"><a class="btn primary" href="{{ route('account.plan') }}">Ver plano, limites e cobranças</a></div>
 
 <div class="stats-grid">
     <article class="stat-card"><span>Profissionais</span><strong>{{ $usage['professionals'] }}</strong><small>limite {{ $subscription?->plan?->max_professionals ?? '∞' }}</small></article>
@@ -30,7 +31,7 @@
             <div><span>Tolerância</span><strong>{{ $subscription?->grace_until?->format('d/m/Y H:i') ?? '—' }}</strong></div>
         </div>
         @if(! $state['allowed'])
-            <div class="inline-error account-block-message">O acesso operacional está temporariamente bloqueado. Entre em contato com a administração do PRUMO/MegaOnline para regularização. Seus dados permanecem preservados.</div>
+            <div class="inline-error account-block-message">O acesso operacional está temporariamente bloqueado. Entre em contato com a Administração PRUMO para regularização. Seus dados permanecem preservados.</div>
         @endif
     </section>
 

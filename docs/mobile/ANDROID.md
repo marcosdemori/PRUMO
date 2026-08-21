@@ -3,8 +3,8 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- versionName: `1.1.3`
-- versionCode: `22`
+- versionName: `1.2.5`
+- versionCode: `25`
 - Capacitor: `8.5.0`
 
 ## Arquitetura atual

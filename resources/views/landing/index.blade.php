@@ -50,6 +50,6 @@
 </section>
 <section class="landing-cta"><div><span>PRUMO 1.0</span><h2>Sua barbearia sob controle.</h2><p>Uma base única para agenda, operação, relacionamento e gestão.</p></div><a href="{{ route('login') }}" class="btn primary">Entrar no PRUMO</a></section>
 </main>
-<footer class="landing-footer"><div class="landing-logo"><span class="brand-mark"><i></i></span><strong>PRUMO</strong></div><p>Gestão para barbearias · {{ config('prumo.production_url') }}</p><small>© {{ now()->year }} PRUMO. Produto da MegaOnline.</small></footer>
+<footer class="landing-footer"><div class="landing-logo"><span class="brand-mark"><i></i></span><strong>PRUMO</strong></div><p>Gestão para barbearias · {{ config('prumo.production_url') }}</p><small>© {{ now()->year }} PRUMO. Plataforma PRUMO.</small></footer>
 @include('partials.service-worker')
 </body></html>

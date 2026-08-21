@@ -14,9 +14,13 @@ use App\Http\Controllers\FinancialEntryController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\MercadoPagoWebhookController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PlatformController;
+use App\Http\Controllers\SaasOperationsController;
+use App\Http\Controllers\SaasEnterpriseController;
+use App\Http\Controllers\SaasDashboardController;
 use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfessionalController;
@@ -30,6 +34,8 @@ use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
+Route::post('/webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:120,1')->name('payments.mercadopago.webhook');
+
 Route::get('/health/ready', [HealthController::class, 'ready'])->middleware('throttle:30,1')->name('health.ready');
 
 Route::get('/agendar/{company:slug}', [PublicBookingController::class, 'show'])->name('booking.show');
@@ -50,11 +56,21 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/conta', [AccountController::class, 'status'])->name('account.status');
+    Route::get('/conta/plano', [AccountController::class, 'plan'])->name('account.plan');
+    Route::get('/conta/assinatura', [SaasPortalController::class, 'index'])->name('account.subscription');
+    Route::post('/conta/plano/solicitar-alteracao', [AccountController::class, 'requestPlanChange'])->name('account.plan.change-request');
+    Route::post('/conta/plano/checkout/{plan}', [AccountController::class, 'checkout'])->name('account.plan.checkout');
 
     Route::prefix('plataforma')->name('platform.')->middleware('platform.admin')->group(function () {
         Route::get('/', [PlatformController::class, 'index'])->name('dashboard');
         Route::post('/empresas', [PlatformController::class, 'storeCompany'])->name('companies.store');
         Route::get('/empresas/{company}', [PlatformController::class, 'show'])->name('companies.show');
+        Route::get('/cobrancas', [PlatformController::class, 'billing'])->name('billing.index');
+        Route::get('/operacao-saas', [SaasOperationsController::class, 'index'])->name('operations.index');
+        Route::get('/dashboard-saas', [SaasDashboardController::class, 'index'])->name('saas.dashboard');
+        Route::get('/comunicacoes-saas', [\App\Http\Controllers\SaasNotificationsController::class, 'index'])->name('notifications.index');
+        Route::get('/financeiro-saas', [SaasFinanceController::class, 'index'])->name('finance.index');
+        Route::get('/suporte-saas', [SaasSupportController::class, 'index'])->name('support.index');
         Route::put('/empresas/{company}/assinatura', [PlatformController::class, 'updateSubscription'])->name('companies.subscription.update');
         Route::patch('/empresas/{company}/situacao', [PlatformController::class, 'toggleCompany'])->name('companies.toggle');
         Route::post('/planos', [PlatformController::class, 'storePlan'])->name('plans.store');
@@ -148,3 +164,5 @@ Route::middleware('auth')->group(function () {
         Route::get('/seguranca', [SecurityController::class, 'index'])->middleware('permission:security.view')->name('security.index');
     });
 });
+
+Route::get('/plataforma/enterprise', [SaasEnterpriseController::class, 'index'])->name('platform.enterprise');
