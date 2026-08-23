@@ -27,12 +27,12 @@ export function AuthProvider({children}:{children:React.ReactNode}){
       }
     }).finally(()=>setReady(true));
 
-    checkForAppUpdate().catch(()=>{});
     const appState=AppState.addEventListener('change',state=>{if(state==='active')checkForAppUpdate().catch(()=>{})});
     const listener=listenNotificationLinks();
     return()=>{appState.remove();listener.remove();};
   },[]);
 
+  useEffect(()=>{if(ready)checkForAppUpdate().catch(()=>{});},[ready]);
   useEffect(()=>{if(session)registerNotifications(session).catch(()=>{});},[session]);
 
   const value=useMemo<AuthValue>(()=>({

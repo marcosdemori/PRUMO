@@ -2,6 +2,10 @@
 
 ## 2.7.26 — interface em português do Brasil e validações amigáveis
 
+- O verificador de atualização Android passa a usar a versão/build realmente instalados informados pelo `expo-application`, com fallback para a configuração Expo embutida; isso evita comparação incorreta do `latest.json` em builds nativos.
+- O Perfil ganhou a ação **Verificar atualização**, exibindo também versão e build instalados e permitindo diagnosticar manualmente o canal Hostinger sem reiniciar o aplicativo.
+- A consulta de `latest.json` passa a validar estrutura, `version_code`, URL HTTPS confiável e a responder com mensagem amigável quando o canal estiver indisponível.
+- O pacote volta a preservar `bootstrap/cache` e as estruturas graváveis de `storage` por meio de marcadores `.gitignore`, evitando falha de inicialização do Laravel após deploy que recrie a árvore do projeto.
 - Adicionado catálogo nativo de traduções Laravel em `lang/pt_BR` para validação, autenticação, recuperação de senha e paginação; mensagens como `validation.required` deixam de chegar à interface.
 - Erros JSON de validação passam a retornar como mensagem principal o primeiro erro realmente traduzido, sem o resumo em inglês `(and N more errors)`.
 - O Mobile ganhou uma camada adicional de compatibilidade que converte chaves `validation.*` e mensagens de validação em inglês recebidas de backends antigos antes de exibi-las ao cliente.

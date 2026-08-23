@@ -5,6 +5,7 @@ import {api,ApiError,put} from '@/api';
 import {useAuth} from '@/auth';
 import {Button,ErrorText,Field,H1,Muted,Screen,SuccessText} from '@/components';
 import {birthDateToApi,formatBirthDate,formatBrazilianPhone,normalizeBrazilianPhone} from '@/masks';
+import {checkForAppUpdate,getInstalledAppVersion} from '@/updates';
 import {colors} from '@/theme';
 
 type ProfileForm={name:string;phone:string;birth_date:string;marketing_opt_in:boolean};
@@ -15,6 +16,8 @@ export default function Profile(){
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
   const [success,setSuccess]=useState('');
+  const [checkingUpdate,setCheckingUpdate]=useState(false);
+  const installedApp=getInstalledAppVersion();
 
   const load=useCallback(async()=>{
     if(!session)return;
@@ -74,6 +77,12 @@ export default function Profile(){
     }
   };
 
+  const verifyUpdate=async()=>{
+    setCheckingUpdate(true);
+    try{await checkForAppUpdate({interactive:true});}
+    finally{setCheckingUpdate(false);}
+  };
+
   const logout=async()=>{await signOut()};
 
   return <Screen><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -103,6 +112,8 @@ export default function Profile(){
     <ErrorText message={error}/>
     <SuccessText message={success}/>
     <Button title="Salvar perfil" onPress={save} loading={loading}/>
+    <Button title="Verificar atualização" kind="ghost" onPress={verifyUpdate} loading={checkingUpdate}/>
+    <Muted>Versão instalada: {installedApp.version} ({installedApp.build||'build desconhecido'})</Muted>
     <Button title="Sair do aplicativo" kind="ghost" onPress={logout}/>
   </ScrollView></Screen>;
 }
