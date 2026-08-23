@@ -15,7 +15,7 @@ Route::post('/v1/automation/inbound/{company:slug}', AutomationInboundController
 
 Route::prefix('v1/mobile')->middleware('throttle:120,1')->group(function () {
     Route::get('/status', [MobileCatalogController::class,'status'])->middleware('throttle:30,1');
-    Route::get('/companies', [MobileCatalogController::class,'companies'])->middleware('throttle:30,1');
+    Route::get('/companies', [MobileCatalogController::class,'companies'])->middleware('throttle:60,1');
     Route::post('/auth/register', [MobileAuthController::class,'register'])->middleware('throttle:mobile-auth');
     Route::post('/auth/verify', [MobileAuthController::class,'verify'])->middleware('throttle:mobile-auth');
     Route::post('/auth/resend', [MobileAuthController::class,'resend'])->middleware('throttle:mobile-auth');

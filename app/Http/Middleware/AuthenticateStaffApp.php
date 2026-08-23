@@ -19,7 +19,7 @@ class AuthenticateStaffApp
             return response()->json(['message' => 'Sessão inválida. Entre novamente.'], 401);
         }
 
-        $token = UserAppToken::with(['user.company.profile', 'user.branch', 'user.professional'])
+        $token = UserAppToken::with(['user.company.profile', 'user.company.subscription.plan', 'user.branch', 'user.professional'])
             ->where('token_hash', hash('sha256', $plain))
             ->first();
         $user = $token?->user;

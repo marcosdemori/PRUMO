@@ -4,8 +4,13 @@ import {basename,resolve} from 'node:path';
 
 const root=resolve(import.meta.dirname,'..');
 const source=process.argv[2]?resolve(process.argv[2]):'';
+const expectedVersion=String(process.argv[3]||'').trim();
+const expectedVersionCode=Number(process.argv[4]||0);
 if(!source||!existsSync(source)||!source.toLowerCase().endsWith('.apk')){
   console.error('[ERRO] Informe o caminho de um APK valido.');process.exit(2);
+}
+if(!expectedVersion||!Number.isInteger(expectedVersionCode)||expectedVersionCode<1){
+  console.error('[ERRO] Informe a versao e o versionCode capturados no inicio do build.');process.exit(4);
 }
 const header=readFileSync(source).subarray(0,2).toString('hex');
 if(header!=='504b'){console.error('[ERRO] O arquivo informado nao parece ser um APK valido.');process.exit(3);}
@@ -29,11 +34,17 @@ const rootEnv=readEnvFile(resolve(root,'.env'));
 const env=(name,fallback='')=>String(process.env[name]??rootEnv[name]??fallback).trim();
 
 const config=JSON.parse(readFileSync(resolve(root,'mobile/app.json'),'utf8')).expo;
-const version=String(config.version);
-const versionCode=Number(config.android.versionCode);
-if(!version||!Number.isInteger(versionCode)||versionCode<1){
-  console.error('[ERRO] Versao/versionCode invalidos em mobile/app.json.');process.exit(4);
+const currentVersion=String(config.version||'').trim();
+const currentVersionCode=Number(config.android?.versionCode||0);
+const artifactVersion=basename(source).match(/^PRUMO-(.+)-release\.apk$/i)?.[1]||'';
+if(artifactVersion!==expectedVersion){
+  console.error(`[ERRO] O APK ${basename(source)} pertence a ${artifactVersion||'versao desconhecida'}, mas o build foi iniciado como ${expectedVersion}.`);process.exit(6);
 }
+if(currentVersion!==expectedVersion||currentVersionCode!==expectedVersionCode){
+  console.warn(`[ATENCAO] A arvore fonte mudou durante o build (${currentVersion}/${currentVersionCode}); o pacote sera mantido atomicamente em ${expectedVersion}/${expectedVersionCode}.`);
+}
+const version=expectedVersion;
+const versionCode=expectedVersionCode;
 
 const output=resolve(root,'dist/mobile');
 rmSync(output,{recursive:true,force:true});

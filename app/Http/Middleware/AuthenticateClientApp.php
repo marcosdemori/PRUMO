@@ -19,7 +19,7 @@ class AuthenticateClientApp
             return response()->json(['message' => 'Sessão inválida. Entre novamente.'], 401);
         }
 
-        $token = ClientAppToken::with(['account.company.profile', 'account.client'])
+        $token = ClientAppToken::with(['account.company.profile', 'account.company.subscription.plan', 'account.client'])
             ->where('token_hash', hash('sha256', $plain))
             ->first();
         $account = $token?->account;

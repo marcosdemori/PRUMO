@@ -8,11 +8,21 @@ use App\Models\Professional;
 use App\Models\ProfessionalSchedule;
 use App\Models\RecurrenceSale;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class BusinessInsightService
 {
     public function dashboard(int $companyId): array
+    {
+        return Cache::remember(
+            "prumo:business-insights:v1:{$companyId}",
+            now()->addSeconds(30),
+            fn () => $this->calculateDashboard($companyId),
+        );
+    }
+
+    private function calculateDashboard(int $companyId): array
     {
         $now = now();
         $monthStart = $now->copy()->startOfMonth();

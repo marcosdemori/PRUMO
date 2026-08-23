@@ -108,7 +108,10 @@ O canal Hostinger agora segue o mesmo padrão operacional consolidado do MegaMon
 3. **Publicar pacote pronto** — envia `PRUMO.apk`, `index.html` e `.htaccess`, valida o destino e publica `latest.json` por último;
 4. **Listar arquivos publicados** — permite conferir o diretório remoto sem abrir outro programa.
 
-`scripts/publish-mobile-hostinger.ps1` aceita FTP, FTPS e SFTP. Senhas nunca são gravadas no projeto. Em FTP/FTPS o PowerShell usa `Read-Host -AsSecureString`; em SFTP o Windows OpenSSH usa chave configurada ou solicita a senha no terminal. Falhas ficam em `storage/logs/hostinger-upload.log` e a Central não fecha. Se preferir enviar manualmente, os arquivos gerados em `dist/mobile` vão para o caminho que corresponde a:
+`scripts/publish-mobile-hostinger.ps1` aceita FTP, FTPS e SFTP. Para hospedagem Web/Cloud da Hostinger, o padrão do hPanel é **FTP simples na porta 21**, usando como host o **IP FTP** mostrado em `Sites > Dashboard > Contas FTP`; para SFTP/SSH, use a porta **65002** quando esse acesso estiver habilitado. Senhas nunca são gravadas no projeto. Em FTP/FTPS o PowerShell usa `Read-Host -AsSecureString`; em SFTP o Windows OpenSSH usa chave configurada ou solicita a senha no terminal. Falhas ficam em `storage/logs/hostinger-upload.log` e a Central não fecha.
+Se o servidor responder **530**, a conexão chegou à Hostinger, mas o login foi recusado. Confirme que host/IP e usuário pertencem ao mesmo plano, use a senha **FTP** exata (não a senha do hPanel) e, se necessário, redefina a senha em `Contas FTP`. Depois use `Mobile > Ferramentas avançadas > Testar conexão Hostinger`; se o APK já foi compilado, use `Publicar pacote pronto na Hostinger` para reenviar sem gastar outro build.
+Se o upload terminar e a Hostinger responder **550** somente na conferência `SIZE`, o publicador não trata mais isso como arquivo ausente: ele baixa o arquivo remoto em streaming e compara o **SHA-256** com o pacote local. Apenas divergência real de conteúdo ou outro erro FTP interrompe a ativação.
+ Se preferir enviar manualmente, os arquivos gerados em `dist/mobile` vão para o caminho que corresponde a:
 
 `https://updates.megaonline.app.br/android/prumo-app`
 

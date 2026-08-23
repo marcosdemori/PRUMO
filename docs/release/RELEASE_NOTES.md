@@ -1,52 +1,62 @@
-# PRUMO 2.7.16
+# PRUMO 2.7.25
 
-Release de compatibilidade do build Android no Windows. O Expo prebuild usa o caminho físico do projeto para preservar o autolinking, e Gradle/CMake/Ninja continuam usando o alias curto via `SUBST` para evitar o limite de 260 caracteres.
+## Ajustes desta revisão
 
-## Separação correta entre Expo e toolchain nativo
+- corrigida a publicação Hostinger quando o servidor aceita o upload, mas responde `550` ao comando FTP `SIZE`;
+- `PRUMO.apk` e `latest.json` usam fallback de validação SHA-256 via download FTP em streaming quando `SIZE` estiver indisponível;
+- divergência de hash continua bloqueando a ativação do `latest.json`, mantendo a publicação fail-safe;
+- `hostinger-publish` reaproveita o pacote em `dist/mobile`, sem exigir nova compilação depois de erro de canal;
+- autenticação FTP continua validada antes da remessa e erros `530` permanecem diagnosticados como credencial/host recusado;
+- APK e `latest.json` continuam usando a versão capturada atomicamente no início da compilação;
+- CMake volta a `CMAKE_OBJECT_PATH_MAX=240` após o log real mostrar mais avisos com `180`;
+- WhatsApp e nascimento permanecem formatados no Mobile, sem alterar o contrato da API;
+- nenhuma migration e nenhuma dependência nova.
 
-- `expo prebuild` executa em `D:\...\PRUMO\mobile`, onde o autolinking consegue subir até o `package.json`;
-- a unidade `P:` aponta para a raiz do PRUMO e Gradle executa em `P:\mobile\android` (ou outra letra reservada), reduzindo os caminhos usados pelo CMake/Ninja;
-- o script de preparação incremental roda pelo caminho físico e altera os mesmos arquivos vistos pelo alias; aliases legados que apontavam direto para `mobile` são migrados automaticamente;
-- Android Studio abre o projeto pelo alias curto para manter a mesma proteção.
+## Workspace Android físico
 
-## Caminho curto para CMake/Ninja
+- build local sincronizado para `<drive>:\MobileApp\PRUMO\build`;
+- caches dedicados em `<drive>:\MobileApp\PRUMO\cache\gradle`, `npm`, `expo` e temporários;
+- nenhuma junction e nenhuma unidade `SUBST` são usadas no novo fluxo;
+- Robocopy sincroniza somente fontes/configuração e preserva dependências/Android gerado do workspace entre builds;
+- aliases/junctions legados são removidos apenas quando pertencem comprovadamente a esta instalação;
+- `prepare_android_local_build.mjs` recebe `--mobile-root`, evitando qualquer mistura entre o projeto original e o workspace;
+- `CMAKE_OBJECT_PATH_MAX=240` é aplicado ao Android gerado;
+- Ninja 1.13.2 é baixado uma única vez, validado por SHA-256, usado temporariamente pelo CMake do Android SDK e restaurado ao final;
+- `mobile clean` também remove `MobileApp\PRUMO`, sem tocar código-fonte, `.env` ou assinatura persistente.
 
-- a Central reserva automaticamente uma letra livre entre `P:` e `Z:` e aponta para `mobile`;
-- somente Gradle/CMake/Ninja executam pelo alias curto; `expo prebuild` permanece no caminho físico do projeto para manter o autolinking correto;
-- a letra escolhida e persistida em `%USERPROFILE%\.prumo\android\build-drive.txt`;
-- unidades existentes nao sao substituidas;
-- na primeira migracao, somente caches `.cxx` com caminhos absolutos antigos sao removidos;
-- o fingerprint nativo força um unico prebuild de migracao e depois volta a reutilizar `mobile/android`.
+## Velocidade e estabilidade
 
-Release de robustez do build Android no Windows. Corrige o contrato de retorno do executor Gradle no PowerShell 5.1 e preserva o modo incremental introduzido na release anterior.
+- `/api/v1/mobile/companies` aplica acesso SaaS válido no próprio SQL e não executa mais uma consulta de assinatura por resultado;
+- autenticação Mobile carrega `subscription.plan` junto da empresa e o `SaasService` reutiliza a relação;
+- `Qualquer disponível` carrega agendas, agendamentos e bloqueios em lote, mantendo o custo de banco constante conforme aumenta o número de profissionais;
+- Home e Agendamento compartilham cache em memória de `/bootstrap` por 60 segundos; pull-to-refresh ignora o cache;
+- busca de empresas, horários e agenda profissional cancelam requisições obsoletas;
+- BI operacional usa cache de 30 segundos e resumo CRM Web usa 60 segundos;
+- automações reaproveitam configuração já carregada e deduplicam a fila de forma segura sob concorrência;
+- nenhuma migration ou pacote novo.
 
-## Executor Gradle no PowerShell 5.1
+## Descoberta e seleção de barbearia
 
-- a saída textual de `gradlew.bat` é exibida e gravada em log sem contaminar o pipeline de retorno da função;
-- `Invoke-GradleDetailed` passa a devolver sempre um único objeto de resultado (`Success`, `ExitCode`, `Log`);
-- o diagnóstico profundo seleciona explicitamente o objeto de resultado e não tenta acessar `.Success` em uma coleção de linhas do console;
-- o fluxo normal continua sem `compileReleaseJavaWithJavac` separado, portanto não paga o custo extra do diagnóstico profundo;
-- não há migration nova nesta correção.
+- a entrada sem sessão abre `Encontre sua barbearia` em vez do formulário de login;
+- `/api/v1/mobile/companies` pesquisa nome, slug interno, cidade e UF e continua retornando apenas empresas ativas, com agendamento habilitado e acesso SaaS válido;
+- resultados exibem nome, cidade/UF e tagline; o slug continua sendo usado somente internamente;
+- as cinco últimas barbearias selecionadas são mantidas no SecureStore;
+- cada resultado abre `barbearia/[slug]`, com ações para entrar, criar conta e continuar com Google;
+- a rota dinâmica prepara deep links `prumo://barbearia/<slug>` e QR codes sem nova tabela.
 
-## Build Android incremental
+## Autenticação do cliente
 
-- o fingerprint de dependências ignora `name/version` do pacote raiz e considera o grafo npm; um bump de release não executa mais `npm ci` por si só;
-- `node_modules` existente e íntegro é reaproveitado e migra automaticamente para o novo fingerprint;
-- o projeto `mobile/android` recebe fingerprint da configuração nativa e pode ser reaproveitado entre tentativas;
-- `versionName` e `versionCode` são sincronizados diretamente no `build.gradle`, portanto uma troca apenas de versão não exige novo `expo prebuild`;
-- `expo export` e `:app:compileReleaseJavaWithJavac` deixaram de rodar na rotina normal e ficam disponíveis somente com `PRUMO_MOBILE_DEEP_PREFLIGHT=1`;
-- `assembleRelease` usa daemon, `--build-cache` e `--parallel`;
-- caches compilados dos plugins React Native/Expo só são removidos quando Foojay/Gradle realmente mudam;
-- release compila apenas `armeabi-v7a` e `arm64-v8a`, evitando trabalho de x86/x86_64 destinado a emuladores;
-- falhas do Gradle continuam registradas com `--console=plain --stacktrace` e resumo automático do erro real.
+- login, cadastro e recuperação de senha não exibem mais o campo `Código da barbearia`;
+- a empresa selecionada é apresentada por nome/localização e o slug é enviado à API de forma transparente;
+- o cliente pode trocar de barbearia sem digitar identificador técnico;
+- o modo profissional permanece separado e acessível pela tela de descoberta;
+- logout do cliente retorna à descoberta; logout profissional retorna ao acesso da equipe.
 
-## Toolchain e validação
+## Compatibilidade
 
-- JDK 17 continua priorizado para React Native 0.86/Expo 57;
-- Platform 36, Build-Tools 36.0.0 e NDK 27.1.12297006 continuam validados antes do build;
-- `expo-application ~57.0.2` permanece dependência direta para `expo-notifications`;
-- `NODE_ENV=production` é definido automaticamente em `release`/`publish`;
-- não há migration nova nesta correção.
+- nenhuma migration nova;
+- Google OAuth continua usando o backend e recebe o `company_slug` selecionado internamente;
+- build Android usa workspace físico curto `MobileApp\PRUMO`, JDK 17, Gradle incremental e assinatura persistente.
 
 ## Assinatura Android/EAS
 
@@ -62,7 +72,7 @@ Release de robustez do build Android no Windows. Corrige o contrato de retorno d
 - removido o workaround legado que apagava o bloco Foojay do `@react-native/gradle-plugin`;
 - React Native `0.86.2` volta a usar o `foojay-resolver-convention` oficial `1.0.0`;
 - Gradle Wrapper é validado/fixado em `9.3.1` para esta combinação homologada;
-- o Gradle usa `GRADLE_USER_HOME=%USERPROFILE%\.prumo\gradle`, isolado de caches de outros projetos;
+- o Gradle usa `GRADLE_USER_HOME=<drive>:\MobileApp\PRUMO\cache\gradle`, isolado de caches de outros projetos;
 - caches compilados dos included builds do React Native/Expo só são renovados quando o toolchain realmente muda;
 - builds locais usam `--no-configuration-cache`;
 - instalações antigas com o comentário de workaround são reparadas automaticamente, sem reinstalar `node_modules` apenas para restaurar o plugin.
@@ -93,7 +103,7 @@ Release de robustez do build Android no Windows. Corrige o contrato de retorno d
 - a publicação própria foi centralizada em `scripts/publish-mobile-hostinger.ps1`;
 - foram removidos o publicador Node/`basic-ftp` e o `scripts/package.json` que existiam apenas para esse fluxo;
 - a Central oferece configurar, testar, publicar e listar o canal Hostinger;
-- suporte a FTP, FTPS e SFTP, com FTPS como padrão recomendado;
+- suporte a FTP, FTPS e SFTP, com FTP/21 como padrão do hPanel e SFTP/65002 quando habilitado;
 - configuração não secreta usa somente o `.env` principal;
 - senha FTP/FTPS é solicitada com `Read-Host -AsSecureString` e nunca é gravada;
 - SFTP reutiliza o OpenSSH do Windows e pode usar chave configurada;
@@ -109,22 +119,22 @@ Release de robustez do build Android no Windows. Corrige o contrato de retorno d
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2711`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2725`.
 
 ## Administração e experiência Mobile
 
 - Administração da plataforma preserva o mesmo dataset e componentes, com drawer e cards responsivos em telas pequenas;
 - filtros, onboarding e planos foram ajustados para evitar overflow no celular;
-- o código usado pelo cliente no aplicativo aparece explicitamente na Administração;
+- o cliente escolhe a barbearia por nome, cidade ou UF; o slug técnico permanece interno ao sistema;
 - formulários Mobile usam redimensionamento do teclado Android;
-- busca pública de barbearias aceita nome ou slug.
+- busca pública de barbearias aceita nome, cidade ou UF e lista somente empresas ativas, com agendamento habilitado e acesso SaaS válido.
 
 ## Identificação
 
-- versão do aplicativo: `2.7.16`;
-- Android `versionCode`: `27016`;
-- iOS `buildNumber`: `27016`;
-- cache PWA: `prumo-shell-v2716`;
+- versão do aplicativo: `2.7.25`;
+- Android `versionCode`: `27025`;
+- iOS `buildNumber`: `27025`;
+- cache PWA: `prumo-shell-v2725`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

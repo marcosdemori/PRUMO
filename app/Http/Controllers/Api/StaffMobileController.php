@@ -34,7 +34,7 @@ class StaffMobileController extends Controller
     public function login(Request $request, SaasService $saas): JsonResponse
     {
         $data=$request->validate(['email'=>['required','email'],'password'=>['required','string'],'device_name'=>['nullable','string','max:100']]);
-        $user=User::with(['company','branch','professional'])->whereRaw('LOWER(email) = ?',[mb_strtolower(trim($data['email']))])->first();
+        $user=User::with(['company.subscription.plan','company.profile','branch','professional'])->whereRaw('LOWER(email) = ?',[mb_strtolower(trim($data['email']))])->first();
         if (! $user || ! $user->active || ! $user->company?->active || ! Hash::check($data['password'],$user->password)) return response()->json(['message'=>'E-mail ou senha inválidos.'],422);
         if (! in_array($user->role,['owner','admin','reception','barber'],true)) return response()->json(['message'=>'Este perfil não possui acesso ao aplicativo operacional.'],403);
         if ($user->role==='barber' && ! $user->professional?->active) return response()->json(['message'=>'Vincule este usuário a um profissional ativo antes de acessar o aplicativo.'],403);
@@ -53,7 +53,7 @@ class StaffMobileController extends Controller
         ]);
 
         $userId = $codes->consume('staff', $data['code']);
-        $user = User::with(['company','branch','professional'])->find($userId);
+        $user = User::with(['company.subscription.plan','company.profile','branch','professional'])->find($userId);
         if (! $user || ! $user->active || ! $user->company?->active) return response()->json(['message'=>'Este acesso não está mais disponível.'],403);
         if (! in_array($user->role,['owner','admin','reception','barber'],true)) return response()->json(['message'=>'Este perfil não possui acesso ao aplicativo operacional.'],403);
         if ($user->role==='barber' && ! $user->professional?->active) return response()->json(['message'=>'Vincule este usuário a um profissional ativo antes de acessar o aplicativo.'],403);

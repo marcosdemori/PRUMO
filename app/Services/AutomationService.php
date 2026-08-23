@@ -30,7 +30,7 @@ class AutomationService
         return $this->queueAppointmentMessage($appointment, 'confirmation', $settings->confirmation_template, [
             'confirm_link' => $this->signedActionLink('booking.appointment.confirm', $appointment),
             'cancel_link' => $this->signedActionLink('booking.appointment.cancel', $appointment),
-        ], now());
+        ], now(), $settings);
     }
 
     public function runScheduled(?int $companyId = null): array
@@ -51,14 +51,14 @@ class AutomationService
 
             foreach ($appointments as $appointment) {
                 if ($settings->confirmation_enabled && $appointment->status === 'scheduled') {
-                    $stats['created'] += $this->queueAppointmentConfirmation($appointment) ? 1 : 0;
+                    $stats['created'] += $this->queueAppointmentMessage($appointment, 'confirmation', $settings->confirmation_template, [], now(), $settings) ? 1 : 0;
                 }
                 $hours = now()->diffInMinutes($appointment->scheduled_at, false) / 60;
                 if ($settings->reminder_24h_enabled && $hours > 2 && $hours <= 24) {
-                    $stats['created'] += $this->queueAppointmentMessage($appointment, 'reminder_24h', $settings->reminder_template, [], now()) ? 1 : 0;
+                    $stats['created'] += $this->queueAppointmentMessage($appointment, 'reminder_24h', $settings->reminder_template, [], now(), $settings) ? 1 : 0;
                 }
                 if ($settings->reminder_2h_enabled && $hours > 0 && $hours <= 2) {
-                    $stats['created'] += $this->queueAppointmentMessage($appointment, 'reminder_2h', $settings->reminder_template, [], now()) ? 1 : 0;
+                    $stats['created'] += $this->queueAppointmentMessage($appointment, 'reminder_2h', $settings->reminder_template, [], now(), $settings) ? 1 : 0;
                 }
             }
 
@@ -100,10 +100,10 @@ class AutomationService
             ->filter(fn (WaitlistEntry $entry) => $this->matchesDayPeriod($entry->day_period, $appointment->scheduled_at));
 
         $created = 0;
+        $companySlug = Company::whereKey($appointment->company_id)->value('slug');
         foreach ($entries as $entry) {
             $client = $entry->client;
             if (! $client?->phone) continue;
-            $companySlug = Company::whereKey($appointment->company_id)->value('slug');
             $bookingLink = route('booking.show', [
                 'company' => $companySlug,
                 'service_id' => $appointment->service_id,
@@ -160,9 +160,9 @@ class AutomationService
         return $created;
     }
 
-    private function queueAppointmentMessage(Appointment $appointment, string $type, ?string $customTemplate, array $extra, Carbon $scheduledFor): ?MessageOutbox
+    private function queueAppointmentMessage(Appointment $appointment, string $type, ?string $customTemplate, array $extra, Carbon $scheduledFor, ?AutomationSetting $settings = null): ?MessageOutbox
     {
-        $settings = $this->settings($appointment->company_id);
+        $settings ??= $this->settings($appointment->company_id);
         $client = $appointment->client;
         if (! $client?->phone) return null;
         $message = $this->render($customTemplate ?: $this->defaultTemplate($type), array_merge([
@@ -179,22 +179,25 @@ class AutomationService
 
     private function queueRaw(AutomationSetting $settings, ?Client $client, string $type, string $message, string $dedupeKey, Carbon $scheduledFor, ?Appointment $appointment = null, ?WaitlistEntry $waitlist = null, ?string $recipient = null): ?MessageOutbox
     {
-        if (MessageOutbox::where('dedupe_key', $dedupeKey)->exists()) return null;
-        return MessageOutbox::create([
-            'company_id' => $settings->company_id,
-            'client_id' => $client?->id,
-            'appointment_id' => $appointment?->id,
-            'waitlist_entry_id' => $waitlist?->id,
-            'type' => $type,
-            'channel' => 'whatsapp',
-            'delivery_mode' => $settings->delivery_mode,
-            'status' => 'pending',
-            'recipient' => $recipient ?: $client?->phone,
-            'message' => $message,
-            'scheduled_for' => $scheduledFor,
-            'dedupe_key' => $dedupeKey,
-            'context' => ['client_name' => $client?->name],
-        ]);
+        $outbox = MessageOutbox::firstOrCreate(
+            ['dedupe_key' => $dedupeKey],
+            [
+                'company_id' => $settings->company_id,
+                'client_id' => $client?->id,
+                'appointment_id' => $appointment?->id,
+                'waitlist_entry_id' => $waitlist?->id,
+                'type' => $type,
+                'channel' => 'whatsapp',
+                'delivery_mode' => $settings->delivery_mode,
+                'status' => 'pending',
+                'recipient' => $recipient ?: $client?->phone,
+                'message' => $message,
+                'scheduled_for' => $scheduledFor,
+                'context' => ['client_name' => $client?->name],
+            ],
+        );
+
+        return $outbox->wasRecentlyCreated ? $outbox : null;
     }
 
     private function signedActionLink(string $route, Appointment $appointment): string

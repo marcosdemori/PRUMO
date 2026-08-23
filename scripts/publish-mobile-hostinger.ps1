@@ -98,7 +98,7 @@ function Prompt-Value {
 function Get-Protocol {
     param([hashtable]$Config)
     $value = (Get-ConfigValue $Config 'PRUMO_HOSTINGER_PROTOCOL').ToLowerInvariant()
-    if (-not $value) { $value = (Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_PROTOCOL' 'ftps').ToLowerInvariant() }
+    if (-not $value) { $value = (Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_PROTOCOL' 'ftp').ToLowerInvariant() }
     if ($value -notin @('ftp', 'ftps', 'sftp')) { throw 'PRUMO_HOSTINGER_PROTOCOL deve ser ftp, ftps ou sftp.' }
     return $value
 }
@@ -127,7 +127,7 @@ function Validate-Config {
         foreach ($name in @('PRUMO_HOSTINGER_SSH_HOST', 'PRUMO_HOSTINGER_SSH_USER', 'PRUMO_HOSTINGER_SSH_REMOTE_DIR')) {
             if (-not (Get-ConfigValue $Config $name)) { throw "$name nao configurada." }
         }
-        $port = [int](Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_PORT' '22')
+        $port = [int](Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_PORT' '65002')
         if ($port -lt 1 -or $port -gt 65535) { throw 'Porta SSH invalida.' }
     } else {
         foreach ($name in @('PRUMO_HOSTINGER_FTP_HOST', 'PRUMO_HOSTINGER_FTP_USER', 'PRUMO_HOSTINGER_FTP_REMOTE_DIR')) {
@@ -156,12 +156,12 @@ function Configure-Channel {
 
     if ($protocol -eq 'sftp') {
         Upsert-EnvValue 'PRUMO_HOSTINGER_SSH_HOST' (Prompt-Value 'Host SSH/SFTP' (Get-ConfigValue $config 'PRUMO_HOSTINGER_SSH_HOST'))
-        Upsert-EnvValue 'PRUMO_HOSTINGER_SSH_PORT' (Prompt-Value 'Porta SSH/SFTP' (Get-ConfigValue $config 'PRUMO_HOSTINGER_SSH_PORT' '22'))
+        Upsert-EnvValue 'PRUMO_HOSTINGER_SSH_PORT' (Prompt-Value 'Porta SSH/SFTP' (Get-ConfigValue $config 'PRUMO_HOSTINGER_SSH_PORT' '65002'))
         Upsert-EnvValue 'PRUMO_HOSTINGER_SSH_USER' (Prompt-Value 'Usuario SSH/SFTP' (Get-ConfigValue $config 'PRUMO_HOSTINGER_SSH_USER'))
         Upsert-EnvValue 'PRUMO_HOSTINGER_SSH_REMOTE_DIR' (Prompt-Value 'Diretorio remoto' (Get-ConfigValue $config 'PRUMO_HOSTINGER_SSH_REMOTE_DIR' '/android/prumo-app'))
         Upsert-EnvValue 'PRUMO_HOSTINGER_SSH_KEY' (Prompt-Value 'Chave SSH opcional' (Get-ConfigValue $config 'PRUMO_HOSTINGER_SSH_KEY'))
     } else {
-        Upsert-EnvValue 'PRUMO_HOSTINGER_FTP_HOST' (Prompt-Value 'Host FTP/FTPS' (Get-ConfigValue $config 'PRUMO_HOSTINGER_FTP_HOST'))
+        Upsert-EnvValue 'PRUMO_HOSTINGER_FTP_HOST' (Prompt-Value 'Host/IP FTP/FTPS do hPanel' (Get-ConfigValue $config 'PRUMO_HOSTINGER_FTP_HOST'))
         Upsert-EnvValue 'PRUMO_HOSTINGER_FTP_PORT' (Prompt-Value 'Porta FTP/FTPS' (Get-ConfigValue $config 'PRUMO_HOSTINGER_FTP_PORT' '21'))
         Upsert-EnvValue 'PRUMO_HOSTINGER_FTP_USER' (Prompt-Value 'Usuario FTP/FTPS' (Get-ConfigValue $config 'PRUMO_HOSTINGER_FTP_USER'))
         Upsert-EnvValue 'PRUMO_HOSTINGER_FTP_REMOTE_DIR' (Prompt-Value 'Diretorio remoto' (Get-ConfigValue $config 'PRUMO_HOSTINGER_FTP_REMOTE_DIR' '/android/prumo-app'))
@@ -189,10 +189,10 @@ function Get-FtpCredential {
 
 function Get-FtpUri {
     param([hashtable]$Config, [string]$RemotePath)
-    $host = Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_HOST'
+    $serverHost = Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_HOST'
     $port = [int](Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_PORT' '21')
     $clean = '/' + $RemotePath.TrimStart('/')
-    return [Uri]("ftp://{0}:{1}{2}" -f $host, $port, $clean)
+    return [Uri]("ftp://{0}:{1}{2}" -f $serverHost, $port, $clean)
 }
 
 function New-FtpRequest {
@@ -207,6 +207,33 @@ function New-FtpRequest {
     $request.ReadWriteTimeout = 30000
     $request.EnableSsl = (Get-Protocol $Config) -eq 'ftps'
     return $request
+}
+
+function Assert-FtpAuthentication {
+    param([hashtable]$Config)
+    try {
+        $request = New-FtpRequest $Config '/' ([System.Net.WebRequestMethods+Ftp]::ListDirectory)
+        $response = $request.GetResponse()
+        $response.Close()
+    } catch [System.Net.WebException] {
+        $status = 0
+        $description = ''
+        $response = $_.Exception.Response
+        if ($response) {
+            try {
+                $status = [int]$response.StatusCode
+                $description = [string]$response.StatusDescription
+            } finally {
+                $response.Close()
+            }
+        }
+        if ($status -eq 530 -or $_.Exception.Message -match '\b530\b') {
+            $serverHost = Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_HOST'
+            $user = Get-ConfigValue $Config 'PRUMO_HOSTINGER_FTP_USER'
+            throw ("Hostinger recusou o login FTP (530). Host configurado: {0}; usuario: {1}. No hPanel, confirme Sites > Dashboard > Contas FTP e use o IP FTP/servidor do mesmo plano, o usuario FTP exato e a senha FTP (nao a senha do painel/SSH). Se houver duvida, redefina a senha FTP e teste o canal antes de recompilar. {2}" -f $serverHost, $user, $description.Trim())
+        }
+        throw
+    }
 }
 
 function Ensure-FtpDirectory {
@@ -257,6 +284,67 @@ function Get-FtpFileSize {
     try { return [int64]$response.ContentLength } finally { $response.Close() }
 }
 
+function Get-FtpFileSha256 {
+    param([hashtable]$Config, [string]$RemotePath)
+    $request = New-FtpRequest $Config $RemotePath ([System.Net.WebRequestMethods+Ftp]::DownloadFile)
+    $response = $request.GetResponse()
+    $stream = $null
+    $sha256 = $null
+    try {
+        $stream = $response.GetResponseStream()
+        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+        $hashBytes = $sha256.ComputeHash($stream)
+        return ([BitConverter]::ToString($hashBytes)).Replace('-', '').ToLowerInvariant()
+    } finally {
+        if ($sha256) { $sha256.Dispose() }
+        if ($stream) { $stream.Dispose() }
+        $response.Close()
+    }
+}
+
+function Assert-FtpRemoteFileMatches {
+    param(
+        [hashtable]$Config,
+        [string]$LocalPath,
+        [string]$RemotePath,
+        [string]$DisplayName
+    )
+
+    $localSize = (Get-Item -LiteralPath $LocalPath).Length
+    $sizeUnavailable = $false
+    try {
+        $remoteSize = Get-FtpFileSize $Config $RemotePath
+        if ($remoteSize -ge 0) {
+            if ($localSize -ne $remoteSize) {
+                throw ("{0} remoto nao corresponde ao pacote local: local {1}, remoto {2}." -f $DisplayName, $localSize, $remoteSize)
+            }
+            return
+        }
+        $sizeUnavailable = $true
+    } catch [System.Net.WebException] {
+        $status = 0
+        $ftpResponse = $_.Exception.Response
+        if ($ftpResponse) {
+            try { $status = [int]$ftpResponse.StatusCode } finally { $ftpResponse.Close() }
+        }
+        if ($status -eq 550 -or $_.Exception.Message -match '\b550\b') {
+            $sizeUnavailable = $true
+        } else {
+            throw
+        }
+    }
+
+    if (-not $sizeUnavailable) { return }
+
+    Write-Log 'ATENCAO' ("Servidor FTP nao disponibilizou SIZE para {0}; validando integridade por SHA-256 via download FTP." -f $DisplayName)
+    $localHash = (Get-FileHash -LiteralPath $LocalPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $remoteHash = Get-FtpFileSha256 $Config $RemotePath
+    if ($localHash -ne $remoteHash) {
+        throw ("SHA-256 remoto divergente em {0}: local {1}, remoto {2}." -f $DisplayName, $localHash, $remoteHash)
+    }
+    Write-Log 'OK' ("Integridade remota validada por SHA-256: {0}." -f $DisplayName)
+}
+
 function Get-FtpList {
     param([hashtable]$Config, [string]$RemoteDir)
     $request = New-FtpRequest $Config $RemoteDir ([System.Net.WebRequestMethods+Ftp]::ListDirectoryDetails)
@@ -269,16 +357,16 @@ function Get-FtpList {
 
 function Get-SshArgs {
     param([hashtable]$Config)
-    $host = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_HOST'
+    $serverHost = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_HOST'
     $user = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_USER'
-    $port = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_PORT' '22'
+    $port = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_PORT' '65002'
     $args = @('-p', $port, '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ServerAliveInterval=15')
     $key = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_KEY'
     if ($key) {
         if (-not (Test-Path -LiteralPath $key)) { throw ("Chave SSH nao encontrada: {0}" -f $key) }
         $args += @('-i', $key)
     }
-    $args += ("{0}@{1}" -f $user, $host)
+    $args += ("{0}@{1}" -f $user, $serverHost)
     return $args
 }
 
@@ -294,13 +382,13 @@ function Invoke-Ssh {
 function Send-SftpFile {
     param([hashtable]$Config, [string]$LocalPath, [string]$RemotePath)
     $scp = Get-Command 'scp.exe' -ErrorAction Stop
-    $host = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_HOST'
+    $serverHost = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_HOST'
     $user = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_USER'
-    $port = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_PORT' '22'
+    $port = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_PORT' '65002'
     $args = @('-P', $port, '-o', 'StrictHostKeyChecking=accept-new')
     $key = Get-ConfigValue $Config 'PRUMO_HOSTINGER_SSH_KEY'
     if ($key) { $args += @('-i', $key) }
-    $args += @($LocalPath, ("{0}@{1}:{2}" -f $user, $host, $RemotePath))
+    $args += @($LocalPath, ("{0}@{1}:{2}" -f $user, $serverHost, $RemotePath))
     & $scp.Source @args
     if ($LASTEXITCODE -ne 0) { throw ("SFTP/SCP falhou com codigo {0}." -f $LASTEXITCODE) }
 }
@@ -334,6 +422,11 @@ function Test-Channel {
     $name = 'prumo-channel-test-{0}.txt' -f ([Guid]::NewGuid().ToString('N'))
     $content = 'PRUMO-' + ([Guid]::NewGuid().ToString('N'))
     $temp = Join-Path ([IO.Path]::GetTempPath()) $name
+    if ($protocol -ne 'sftp') {
+        Write-Log 'INFO' 'Validando autenticacao FTP antes de testar diretorios/remessa.'
+        Assert-FtpAuthentication $config
+        Write-Log 'OK' 'Autenticacao FTP aceita pelo servidor.'
+    }
     [IO.File]::WriteAllText($temp, $content, (New-Object Text.UTF8Encoding($false)))
     try {
         foreach ($remoteDir in (Get-CandidateRemoteDirs $config)) {
@@ -388,10 +481,7 @@ function Assert-RemoteApkMatches {
         return
     }
 
-    $remoteSize = Get-FtpFileSize $Config ($RemoteDir.TrimEnd('/') + '/PRUMO.apk')
-    if ($localSize -ne $remoteSize) {
-        throw ("PRUMO.apk remoto nao corresponde ao pacote local: local {0}, remoto {1}." -f $localSize, $remoteSize)
-    }
+    Assert-FtpRemoteFileMatches $Config $localApk ($RemoteDir.TrimEnd('/') + '/PRUMO.apk') 'PRUMO.apk'
 }
 
 function Stage-Package {
@@ -401,6 +491,11 @@ function Stage-Package {
     $protocol = Get-Protocol $config
     $remoteDir = Get-RemoteDir $config
     $baseUrl = Get-ReleaseBaseUrl $config
+    if ($protocol -ne 'sftp') {
+        Write-Log 'INFO' 'Validando autenticacao FTP antes do upload do APK.'
+        Assert-FtpAuthentication $config
+        Write-Log 'OK' 'Autenticacao FTP aceita pelo servidor.'
+    }
     Write-Log 'INFO' ("Preparando APK no canal por {0} em {1}, sem ativar latest.json" -f $protocol.ToUpperInvariant(), $remoteDir)
     $order = @('PRUMO.apk', 'index.html', '.htaccess')
 
@@ -437,10 +532,10 @@ function Activate-Package {
     if ($protocol -eq 'sftp') {
         Send-SftpFile $config (Join-Path $distDir 'latest.json') ($remoteDir.TrimEnd('/') + '/latest.json')
     } else {
-        Send-FtpFile $config (Join-Path $distDir 'latest.json') ($remoteDir.TrimEnd('/') + '/latest.json')
-        $localSize = (Get-Item -LiteralPath (Join-Path $distDir 'latest.json')).Length
-        $remoteSize = Get-FtpFileSize $config ($remoteDir.TrimEnd('/') + '/latest.json')
-        if ($localSize -ne $remoteSize) { throw ("Tamanho remoto divergente em latest.json: local {0}, remoto {1}." -f $localSize, $remoteSize) }
+        $localLatest = Join-Path $distDir 'latest.json'
+        $remoteLatest = $remoteDir.TrimEnd('/') + '/latest.json'
+        Send-FtpFile $config $localLatest $remoteLatest
+        Assert-FtpRemoteFileMatches $config $localLatest $remoteLatest 'latest.json'
     }
 
     try {

@@ -7,7 +7,6 @@ use App\Models\Company;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Services\AvailabilityService;
-use App\Services\SaasService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,14 +23,26 @@ class MobileCatalogController extends Controller
         ], 200, ['Cache-Control'=>'no-store']);
     }
 
-    public function companies(Request $request, SaasService $saas): JsonResponse
+    public function companies(Request $request): JsonResponse
     {
-        $query=Company::with('profile')->where('active',true)->whereHas('profile',fn($q)=>$q->where('booking_enabled',true));
+        $query=Company::query()
+            ->select(['id','name','slug'])
+            ->with(['profile:id,company_id,city,state,tagline,booking_enabled'])
+            ->where('active',true)
+            ->whereHas('profile',fn($q)=>$q->where('booking_enabled',true))
+            ->whereHas('subscription',fn($q)=>$q->allowsAccess());
         if ($search=trim((string)$request->query('q'))) {
-            $like='%'.str_replace(['%','_'],['\\%','\\_'],$search).'%';
-            $query->where(fn($q)=>$q->where('name','like',$like)->orWhere('slug','like',$like));
+            $terms=array_slice(array_values(array_filter(preg_split('/\s+/u',$search) ?: [])),0,5);
+            foreach ($terms as $term) {
+                $like='%'.str_replace(['%','_'],['\\%','\\_'],$term).'%';
+                $query->where(function ($q) use ($like) {
+                    $q->where('name','like',$like)
+                        ->orWhere('slug','like',$like)
+                        ->orWhereHas('profile',fn($profile)=>$profile->where('city','like',$like)->orWhere('state','like',$like));
+                });
+            }
         }
-        $items=$query->orderBy('name')->limit(30)->get()->filter(fn($company)=>$saas->canAccess($company))->values()->map(fn($company)=>[
+        $items=$query->orderBy('name')->limit(30)->get()->map(fn($company)=>[
             'name'=>$company->name,'slug'=>$company->slug,'city'=>$company->profile?->city,'state'=>$company->profile?->state,'tagline'=>$company->profile?->tagline,
         ]);
         return response()->json(['companies'=>$items]);
@@ -65,8 +76,9 @@ class MobileCatalogController extends Controller
         $service=Service::where('company_id',$company->id)->where('active',true)->findOrFail($data['service_id']);
         $date=Carbon::parse($data['date'])->startOfDay();
         abort_if($date->gt(now()->addDays(60)->startOfDay()),422,'Escolha uma data nos próximos 60 dias.');
-        $professionals=Professional::where('company_id',$company->id)->where('active',true)->orderBy('name')->get();
-        $slots=$professionals->flatMap(fn($professional)=>$availability->slots($professional,$service,$date)->map(fn($slot)=>[
+        $professionals=Professional::where('company_id',$company->id)->where('active',true)->orderBy('name')->get(['id','company_id','name','color']);
+        $slotsByProfessional=$availability->slotsForProfessionals($professionals,$service,$date);
+        $slots=$professionals->flatMap(fn($professional)=>$slotsByProfessional->get($professional->id,collect())->map(fn($slot)=>[
             'starts_at'=>$slot->toIso8601String(),'professional'=>['id'=>$professional->id,'name'=>$professional->name,'color'=>$professional->color],
         ]))->sortBy('starts_at')->unique('starts_at')->values();
         return response()->json(['slots'=>$slots]);

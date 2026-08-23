@@ -22,9 +22,35 @@ class MobileApplicationTest extends TestCase
         $this->getJson('/api/v1/mobile/status')
             ->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('version', '2.7.16')
+            ->assertJsonPath('version', '2.7.25')
             ->assertJsonPath('api', 'v1/mobile')
             ->assertJsonPath('api_revision', 1);
+    }
+
+    public function test_public_company_discovery_searches_name_city_and_state_without_exposing_technical_input(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $this->getJson('/api/v1/mobile/companies?q=Modelo')
+            ->assertOk()->assertJsonPath('companies.0.slug','barbearia-modelo');
+        $this->getJson('/api/v1/mobile/companies?q=Cachoeiro')
+            ->assertOk()->assertJsonPath('companies.0.name','Barbearia Modelo');
+        $this->getJson('/api/v1/mobile/companies?q=ES')
+            ->assertOk()->assertJsonPath('companies.0.city','Cachoeiro de Itapemirim');
+        $this->getJson('/api/v1/mobile/companies?q=Cachoeiro%20ES')
+            ->assertOk()->assertJsonPath('companies.0.slug','barbearia-modelo');
+    }
+
+
+    public function test_public_company_discovery_hides_barbershops_without_saas_access(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::where('slug', 'barbearia-modelo')->firstOrFail();
+        $company->subscription()->update(['status' => 'suspended', 'suspended_at' => now()]);
+
+        $this->getJson('/api/v1/mobile/companies?q=Modelo')
+            ->assertOk()
+            ->assertJsonCount(0, 'companies');
     }
 
     public function test_register_returns_friendly_message_for_unknown_company_code(): void
@@ -32,7 +58,7 @@ class MobileApplicationTest extends TestCase
         $this->postJson('/api/v1/mobile/auth/register', [
             'company_slug'=>'nao-existe','name'=>'Cliente Mobile','phone'=>'28999998877',
             'email'=>'mobile@example.test','password'=>'SenhaMobile123','terms'=>true,
-        ])->assertNotFound()->assertJsonPath('message','Barbearia não encontrada ou indisponível. Confira o código informado.');
+        ])->assertNotFound()->assertJsonPath('message','Barbearia não encontrada ou indisponível. Escolha outra barbearia e tente novamente.');
     }
 
     public function test_client_can_register_and_must_verify_email(): void
@@ -68,11 +94,11 @@ class MobileApplicationTest extends TestCase
         $package=json_decode(file_get_contents(base_path('mobile/package.json')),true);
         $app=json_decode(file_get_contents(base_path('mobile/app.json')),true);
         $this->assertSame('expo-router/entry',$package['main']);
-        $this->assertSame('2.7.16',$package['version']);
-        $this->assertSame('2.7.16',$app['expo']['version']);
-        $this->assertSame(27016,$app['expo']['android']['versionCode']);
+        $this->assertSame('2.7.25',$package['version']);
+        $this->assertSame('2.7.25',$app['expo']['version']);
+        $this->assertSame(27025,$app['expo']['android']['versionCode']);
         $this->assertSame('resize',$app['expo']['android']['softwareKeyboardLayoutMode']);
-        $this->assertSame('27016',$app['expo']['ios']['buildNumber']);
+        $this->assertSame('27025',$app['expo']['ios']['buildNumber']);
         $this->assertStringContainsString('npx --yes eas-cli@latest build',$package['scripts']['build:android:preview']);
         $this->assertStringContainsString('--no-wait',$package['scripts']['build:android:preview']);
         $this->assertSame('marcosdemori',$app['expo']['owner']);
@@ -84,6 +110,15 @@ class MobileApplicationTest extends TestCase
         $this->assertSame('~6.0.3',$package['devDependencies']['typescript']);
         $this->assertFileExists(base_path('mobile/src/updates.ts'));
         $this->assertFileExists(base_path('mobile/src/date.ts'));
+        $this->assertFileExists(base_path('mobile/src/companies.ts'));
+        $this->assertFileExists(base_path('mobile/app/companies.tsx'));
+        $this->assertFileExists(base_path('mobile/app/barbearia/[slug].tsx'));
+        $discovery=file_get_contents(base_path('mobile/app/companies.tsx'));
+        $this->assertStringContainsString('Encontre sua barbearia',$discovery);
+        $this->assertStringContainsString('Nome da barbearia ou cidade',$discovery);
+        $this->assertStringNotContainsString('Código da barbearia',file_get_contents(base_path('mobile/app/login.tsx')));
+        $this->assertStringNotContainsString('Código da barbearia',file_get_contents(base_path('mobile/app/register.tsx')));
+        $this->assertStringNotContainsString('Código da barbearia',file_get_contents(base_path('mobile/app/password.tsx')));
         $this->assertStringContainsString('API_TIMEOUT_MS=20000',file_get_contents(base_path('mobile/src/api.ts')));
         $this->assertStringContainsString('AbortController',file_get_contents(base_path('mobile/src/updates.ts')));
         $this->assertStringContainsString('localDateKey',file_get_contents(base_path('mobile/app/(tabs)/schedule.tsx')));

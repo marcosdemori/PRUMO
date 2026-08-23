@@ -14,6 +14,7 @@ use App\Services\ClientAppAuthService;
 use Carbon\Carbon;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AgendaTest extends TestCase
@@ -40,6 +41,26 @@ class AgendaTest extends TestCase
         $this->assertFalse($slots->contains('09:00'));
         $this->assertFalse($slots->contains('09:30'));
         $this->assertTrue($slots->contains('10:00'));
+    }
+
+
+    public function test_bulk_availability_keeps_query_count_constant_for_multiple_professionals(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::where('slug', 'barbearia-modelo')->firstOrFail();
+        $professionals = Professional::where('company_id', $company->id)->where('active', true)->get();
+        $service = Service::where('company_id', $company->id)->where('name', 'Corte')->firstOrFail();
+        $date = Carbon::parse('next monday')->startOfDay();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $slots = app(AvailabilityService::class)->slotsForProfessionals($professionals, $service, $date);
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $this->assertCount($professionals->count(), $slots);
+        $this->assertLessThanOrEqual(3, $queryCount, 'A busca em lote deve usar no máximo agenda + agendamentos + bloqueios.');
+        $this->assertTrue($slots->contains(fn ($professionalSlots) => $professionalSlots->isNotEmpty()));
     }
 
     public function test_public_booking_creates_client_appointment_and_history(): void

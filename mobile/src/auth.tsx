@@ -4,6 +4,7 @@ import React,{createContext,useContext,useEffect,useMemo,useState} from 'react';
 import {AppState} from 'react-native';
 import {post} from './api';
 import {clearStoredPushToken,getStoredPushToken,listenNotificationLinks,registerNotifications} from './notifications';
+import {clearClientBootstrapCache} from './catalog';
 import {checkForAppUpdate} from './updates';
 
 export type Session={kind:'client'|'staff';token:string;expires_at:string;profile_required?:boolean;company:{id:number;name:string;slug?:string};client?:{id:number;name:string;email:string};user?:{id:number;name:string;email:string;role:string;professional?:{id:number;name:string;color:string}|null}};
@@ -46,9 +47,11 @@ export function AuthProvider({children}:{children:React.ReactNode}){
           await post(current.kind==='staff'?'/staff/auth/logout':'/auth/logout',{push_token:pushToken||undefined},current.token);
         }catch{}
       }
+      clearClientBootstrapCache(current?.token);
       await Promise.allSettled([SecureStore.deleteItemAsync(KEY),clearStoredPushToken()]);
       setSession(null);
-      router.replace('/login');
+      if(current?.kind==='staff') router.replace({pathname:'/login',params:{mode:'staff'}});
+      else router.replace('/companies');
     },
   }),[session,ready]);
 

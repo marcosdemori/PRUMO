@@ -16,8 +16,13 @@ use Illuminate\Validation\ValidationException;
 
 class SaasService
 {
-    public function subscription(int $companyId): ?CompanySubscription
+    public function subscription(Company|int $company): ?CompanySubscription
     {
+        if ($company instanceof Company && $company->relationLoaded('subscription')) {
+            return $company->subscription;
+        }
+
+        $companyId = $company instanceof Company ? $company->id : $company;
         return CompanySubscription::with('plan')->where('company_id', $companyId)->first();
     }
 
@@ -25,7 +30,7 @@ class SaasService
     {
         $companyModel = $company instanceof Company ? $company : Company::find($company);
         if (! $companyModel || ! $companyModel->active) return ['allowed'=>false, 'reason'=>'company_inactive', 'message'=>'A conta desta barbearia está desativada.'];
-        $subscription = $this->subscription($companyModel->id);
+        $subscription = $this->subscription($companyModel);
         if (! $subscription) return ['allowed'=>false, 'reason'=>'subscription_missing', 'message'=>'A assinatura do PRUMO precisa ser configurada.'];
 
         $now = now();

@@ -3,18 +3,32 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- release: `2.7.16`
-- versão do aplicativo: `2.7.16`
-- versionCode/buildNumber: `27016`
+- release: `2.7.25`
+- versão do aplicativo: `2.7.25`
+- versionCode/buildNumber: `27025`
 - stack: React Native 0.86, Expo 57 e Expo Router
 
 ## Build Windows com caminho curto
 
-O `expo prebuild` deve executar pelo caminho físico da pasta `mobile`; o autolinking do Expo não é executado a partir da raiz de uma unidade `SUBST`. Depois do prebuild, a unidade curta aponta para a raiz do PRUMO e Gradle/CMake/Ninja usam `P:\mobile\android` (ou equivalente) para evitar o limite de 260 caracteres do Ninja sem transformar `mobile` na raiz lógica do drive.
+O build local usa um **workspace físico curto**, no mesmo padrão operacional atual do FitPulse. Em um projeto instalado no drive `D:`, a Central cria e mantém:
+
+```text
+D:\MobileApp\PRUMO\build
+D:\MobileApp\PRUMO\cache\gradle
+D:\MobileApp\PRUMO\cache\npm
+D:\MobileApp\PRUMO\cache\expo
+D:\MobileApp\PRUMO\cache\gradle-runtime-temp
+D:\MobileApp\PRUMO\cache\temp
+D:\MobileApp\PRUMO\tools\ninja
+```
+
+A pasta `mobile` do projeto é sincronizada para `D:\MobileApp\PRUMO\build` sem copiar `node_modules`, `android`, `dist`, logs ou caches gerados; esses diretórios são mantidos no workspace para builds consecutivos. `expo prebuild`, React Native Codegen, Gradle, CMake e Ninja executam todos nessa mesma raiz física curta. **Nenhuma junction e nenhuma unidade `SUBST` são usadas.**
+
+Na primeira execução, aliases `SUBST` e o junction legado criados apenas por versões anteriores desta instalação são removidos com segurança. O Gradle/npm/Expo passam a usar caches dedicados em `D:\MobileApp\PRUMO\cache`. O CMake recebe `CMAKE_OBJECT_PATH_MAX=240`; o Ninja 1.13.2 oficial é cacheado com validação SHA-256, aplicado temporariamente ao CMake do Android SDK e restaurado ao final. O ambiente físico tem limite automático de 8 GB, com medição completa no máximo a cada 24 horas; temporários descartáveis da execução são removidos ao final. Se as dependências forem reinstaladas, resíduos CMake conhecidos são renovados antes da compilação.
 
 ## Arquitetura
 
-O aplicativo renderiza componentes nativos e consome APIs Laravel versionadas. Ele não abre a página Web em WebView. Na entrada, o usuário escolhe **Sou cliente** ou **Sou profissional**; a sessão direciona para uma navegação própria.
+O aplicativo renderiza componentes nativos e consome APIs Laravel versionadas. Ele não abre a página Web em WebView. Na entrada sem sessão, o cliente pesquisa e escolhe a barbearia por nome, cidade ou UF. O acesso profissional permanece separado. O slug da empresa é interno e não precisa ser conhecido pelo cliente.
 
 - Cliente: `/api/v1/mobile`
 - Profissional/equipe: `/api/v1/mobile/staff`
@@ -28,6 +42,13 @@ No emulador Android, configure:
 `EXPO_PUBLIC_API_URL=http://10.0.2.2:8000/api/v1/mobile`
 
 Em aparelho físico, use o IP da máquina na rede local. O token é mantido no SecureStore, nunca em AsyncStorage.
+
+## Descoberta de barbearias
+
+O cliente entra pela tela **Encontre sua barbearia**. A busca reutiliza `GET /api/v1/mobile/companies?q=` e aceita nome, cidade e UF. A seleção é mantida internamente pelo slug, enquanto a interface mostra apenas nome e localização.
+
+As últimas cinco escolhas são salvas no SecureStore. A rota `barbearia/[slug]` permite abrir diretamente um estabelecimento e prepara deep links como `prumo://barbearia/barbearia-modelo`.
+
 
 ## Central Windows
 
@@ -86,6 +107,8 @@ GRADLE_USER_HOME=%USERPROFILE%\.prumo\gradle
 
 A combinação homologada nesta versão é React Native `0.86.2` + Gradle `9.3.1` + `foojay-resolver-convention` `1.0.0`. A Central valida também Android SDK Platform 36, Build-Tools 36.0.0, NDK 27.1.12297006 e as Command-line Tools. No modo normal, Metro e compilação Java rodam uma única vez dentro de `assembleRelease`; para diagnóstico profundo, defina `PRUMO_MOBILE_DEEP_PREFLIGHT=1` e a Central executará também `expo export` e `:app:compileReleaseJavaWithJavac` separados. O projeto Android gerado é reaproveitado quando a configuração nativa não mudou, e o cache isolado só é invalidado quando a combinação homologada realmente muda.
 
+O `gradle.properties` gerado mantém heap máximo de 2 GiB e usa `MaxMetaspaceSize=1024m`, evitando o descarte do daemon observado com 512 MiB em compilações Expo/React Native maiores.
+
 ## APK debug local
 
 Use **Mobile e Android → APK debug local** ou:
@@ -97,7 +120,7 @@ PRUMO.bat mobile debug
 A Central valida o ambiente, reaproveita o projeto Android quando possivel (executando `expo prebuild` somente quando necessario), aplica a configuracao Gradle incremental e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
 
 ```text
-mobile\dist\PRUMO-2.7.16-debug.apk
+mobile\dist\PRUMO-2.7.25-debug.apk
 mobile\dist\SHA256SUMS-DEBUG.txt
 mobile\logs\prumo-mobile-debug-<data-hora>.log
 ```
@@ -147,7 +170,7 @@ PRUMO.bat mobile release
 gera:
 
 ```text
-mobile\dist\PRUMO-2.7.16-release.apk
+mobile\dist\PRUMO-2.7.25-release.apk
 mobile\dist\SHA256SUMS-RELEASE.txt
 ```
 
@@ -186,7 +209,8 @@ Fluxo recomendado:
 
 O fluxo manual com APK existente continua disponível como contingência.
 
-`scripts/publish-mobile-hostinger.ps1` suporta FTP, FTPS ou SFTP. A senha nao e gravada no projeto. O teste envia somente um arquivo temporario, tenta os layouts remotos usuais e confirma o mesmo arquivo pela URL HTTPS publica antes de registrar o diretorio correto no `.env`.
+`scripts/publish-mobile-hostinger.ps1` suporta FTP, FTPS ou SFTP. Na Hostinger Web/Cloud, use por padrao o IP FTP do hPanel na porta 21; SFTP usa a porta 65002 quando o acesso remoto estiver habilitado. A senha nao e gravada no projeto. O teste envia somente um arquivo temporario, tenta os layouts remotos usuais e confirma o mesmo arquivo pela URL HTTPS publica antes de registrar o diretorio correto no `.env`.
+Alguns servidores FTP aceitam upload/download, mas respondem `550` ao comando `SIZE`. Nessa situação o PRUMO usa automaticamente SHA-256 por download FTP em streaming para validar `PRUMO.apk` e `latest.json`, sem liberar atualização com arquivo divergente.
 
 A publicacao envia `PRUMO.apk`, `index.html` e `.htaccess` antes do `latest.json`; o manifesto e enviado por ultimo para evitar anunciar uma nova versao antes de o APK terminar de subir. O script valida o destino remoto e a URL HTTPS e registra falhas em `storage/logs/hostinger-upload.log`.
 
@@ -194,7 +218,7 @@ Variaveis canonicas no `.env` principal:
 
 ```env
 PRUMO_MOBILE_RELEASE_BASE_URL=https://updates.megaonline.app.br/android/prumo-app
-PRUMO_HOSTINGER_PROTOCOL=ftps
+PRUMO_HOSTINGER_PROTOCOL=ftp
 PRUMO_HOSTINGER_FTP_HOST=
 PRUMO_HOSTINGER_FTP_PORT=21
 PRUMO_HOSTINGER_FTP_USER=

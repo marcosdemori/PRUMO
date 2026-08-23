@@ -19,11 +19,11 @@ $required = [
     'public/css/prumo.css','public/js/prumo.js','public/manifest.webmanifest','public/service-worker.js',
     'mobile/package.json','mobile/package-lock.json','mobile/app.json','mobile/app.config.js','mobile/eas.json','mobile/.easignore','mobile/tsconfig.json','mobile/.env.example','mobile/README.md','mobile/scripts/Gerar-Apk.ps1','docs/mobile/ANDROID.md',
     'mobile/assets/icon-source.png','mobile/assets/logo.png','mobile/assets/adaptive-icon.png','mobile/assets/notification-icon.png','mobile/assets/splash.png',
-    'mobile/app/_layout.tsx','mobile/app/login.tsx','mobile/app/register.tsx','mobile/app/verify.tsx','mobile/app/password.tsx','mobile/app/(tabs)/index.tsx','mobile/app/(tabs)/schedule.tsx','mobile/app/(tabs)/appointments.tsx','mobile/app/(tabs)/benefits.tsx','mobile/app/(tabs)/profile.tsx',
-    'mobile/app/(staff)/_layout.tsx','mobile/app/(staff)/index.tsx','mobile/app/(staff)/agenda.tsx','mobile/app/(staff)/service.tsx','mobile/app/(staff)/commissions.tsx','mobile/app/(staff)/account.tsx','mobile/src/api.ts','mobile/src/auth.tsx','mobile/src/date.ts','mobile/src/notifications.ts','mobile/src/updates.ts','mobile/src/google-auth.ts',
+    'mobile/app/_layout.tsx','mobile/app/companies.tsx','mobile/app/barbearia/[slug].tsx','mobile/app/login.tsx','mobile/app/register.tsx','mobile/app/verify.tsx','mobile/app/password.tsx','mobile/app/(tabs)/index.tsx','mobile/app/(tabs)/schedule.tsx','mobile/app/(tabs)/appointments.tsx','mobile/app/(tabs)/benefits.tsx','mobile/app/(tabs)/profile.tsx',
+    'mobile/app/(staff)/_layout.tsx','mobile/app/(staff)/index.tsx','mobile/app/(staff)/agenda.tsx','mobile/app/(staff)/service.tsx','mobile/app/(staff)/commissions.tsx','mobile/app/(staff)/account.tsx','mobile/src/api.ts','mobile/src/auth.tsx','mobile/src/catalog.ts','mobile/src/companies.ts','mobile/src/date.ts','mobile/src/notifications.ts','mobile/src/updates.ts','mobile/src/google-auth.ts',
     'docs/README.md','docs/WINDOWS.md','docs/ARCHITECTURE.md','docs/OPERATIONS.md','docs/DEPLOY_HOSTINGER.md','docs/GOOGLE_LOGIN.md','docs/TROUBLESHOOTING_MARIADB_WINDOWS.md','docs/mobile/ANDROID.md','docs/brand/IDENTIDADE.md','docs/brand/PRUMO_identidade_visual.png','docs/product/ROADMAP.md','docs/release/RELEASE_NOTES.md','docs/release/HOMOLOGACAO_COMERCIAL.md','database/schema/prumo.sql',
     'scripts/validate_release.php','scripts/create_local_database.php','scripts/check_database_connection.php','scripts/check_production_mobile.ps1','scripts/repair_local_mariadb_auth.ps1','scripts/stop_local_processes.ps1','scripts/prepare_mobile_distribution.mjs','scripts/prepare_android_local_build.mjs','scripts/publish-mobile-hostinger.ps1',
-    'app/Services/AutomationService.php','app/Services/BackupService.php','app/Services/CashRegisterService.php','app/Services/ClientInsightService.php',
+    'app/Services/AutomationService.php','app/Services/AvailabilityService.php','app/Services/BackupService.php','app/Services/CashRegisterService.php','app/Services/ClientInsightService.php',
     'app/Services/FinanceService.php','app/Services/HealthService.php','app/Services/MessageDeliveryService.php','app/Services/OrderService.php',
     'app/Services/PermissionService.php','app/Services/PlatformAuditService.php','app/Services/PrivacyService.php','app/Services/ProductionReadinessService.php',
     'app/Services/RecurrenceService.php','app/Services/SaasService.php','app/Services/SecurityAuditService.php','app/Services/OnboardingService.php','app/Services/CommercialReadinessService.php','app/Services/GoogleOAuthService.php','app/Services/MobileGoogleCodeService.php',
@@ -34,8 +34,8 @@ $required = [
     'app/Models/ClientAppAccount.php','app/Models/ClientAppToken.php','app/Models/ClientAppVerification.php','database/migrations/2026_08_22_000001_create_client_mobile_auth_tables.php','database/migrations/2026_08_22_030000_add_google_auth_to_client_app_accounts.php','database/migrations/2026_08_22_040000_harden_google_mobile_auth.php',
     'app/Http/Controllers/AuthController.php','app/Http/Controllers/GoogleAuthController.php','app/Http/Controllers/BookingGoogleAuthController.php','app/Http/Controllers/MobileGoogleAuthController.php','app/Http/Controllers/HealthController.php','app/Http/Controllers/PrivacyController.php',
     'app/Http/Controllers/SecurityController.php','app/Http/Controllers/PlatformController.php','app/Http/Controllers/SettingsController.php','app/Http/Controllers/LandingController.php','app/Http/Controllers/OnboardingController.php',
-    'app/Http/Controllers/ClientController.php','app/Http/Controllers/AppointmentController.php','app/Http/Controllers/OrderController.php',
-    'app/Models/TenantAuditLog.php','app/Models/SecurityEvent.php','app/Models/DataPrivacyRequest.php','app/Models/User.php','app/Models/CompanyProfile.php',
+    'app/Http/Controllers/ClientController.php','app/Http/Controllers/AppointmentController.php','app/Http/Controllers/OrderController.php','app/Http/Controllers/DashboardController.php',
+    'app/Models/TenantAuditLog.php','app/Models/SecurityEvent.php','app/Models/DataPrivacyRequest.php','app/Models/User.php','app/Models/CompanyProfile.php','app/Models/CompanySubscription.php',
     'resources/views/auth/google-register.blade.php','resources/views/partials/service-worker.blade.php','resources/views/privacy/index.blade.php','resources/views/security/index.blade.php','resources/views/errors/database.blade.php','resources/views/layouts/app.blade.php','resources/views/landing/index.blade.php','resources/views/onboarding/index.blade.php','resources/views/components/icon.blade.php',
     'resources/views/clients/show.blade.php','resources/views/appointments/index.blade.php','resources/views/settings/index.blade.php',
     'tests/Feature/GoogleAuthenticationTest.php','tests/Feature/MobileGoogleAuthenticationTest.php','tests/Feature/GoogleOAuthDependencyTest.php','tests/Feature/MobileNavigationTest.php','tests/Feature/AutomationMigrationRecoveryTest.php','tests/Feature/ViewContractsTest.php','tests/Feature/WindowsCentralTest.php','tests/Feature/LocalDatabaseGuardTest.php','tests/Feature/MariaDbRepairTest.php','tests/Feature/MariaDbArgumentsTest.php','tests/Feature/MariaDbAliasTest.php','tests/Feature/CommercialReleaseTest.php','tests/Feature/ProductionReadinessTest.php','tests/Feature/SaasPlatformTest.php','tests/Feature/AutomationTest.php',
@@ -75,16 +75,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.16', 'VERSION canônico em 2.7.16');
+$assert($canonicalVersion === '2.7.25', 'VERSION canônico em 2.7.25');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27016, 'Android versionCode 27016');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27016', 'iOS buildNumber 27016');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2715') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2715'), 'assets PWA sincronizados com build 27016');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27025, 'Android versionCode 27025');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27025', 'iOS buildNumber 27025');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2725') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2725'), 'assets PWA sincronizados com build 27025');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -95,6 +95,37 @@ $assert(str_contains($mobile['scripts']['build:android:production'] ?? '','--no-
 $assert(str_contains($mobile['scripts']['build:android:local'] ?? '','scripts/Gerar-Apk.ps1') && str_contains($mobile['scripts']['build:android:local'] ?? '','-BuildType debug'), 'npm build local delega ao gerador Mobile único');
 $assert(str_contains($mobile['scripts']['build:android:release'] ?? '','scripts/Gerar-Apk.ps1') && str_contains($mobile['scripts']['build:android:release'] ?? '','-BuildType release'), 'npm build release delega ao gerador Mobile único');
 $assert(str_contains($mobile['scripts']['publish:android:hostinger'] ?? '','scripts/Gerar-Apk.ps1') && str_contains($mobile['scripts']['publish:android:hostinger'] ?? '','-BuildType publish'), 'npm publish Hostinger delega ao gerador Mobile único');
+$mobileGenerator=$read('mobile/scripts/Gerar-Apk.ps1');
+$assert(str_contains($mobileGenerator,'Initialize-PhysicalAndroidBuildWorkspace') && str_contains($mobileGenerator,"MobileApp\PRUMO"), 'gerador Mobile usa workspace fisico curto em MobileApp\PRUMO');
+$assert(str_contains($mobileGenerator,'Sync-MobileProjectToPhysicalBuild') && str_contains($mobileGenerator,"'robocopy.exe'"), 'gerador Mobile sincroniza fontes para workspace fisico com Robocopy');
+$assert(str_contains($mobileGenerator,'Remove-LegacyPrumoSubstMappings') && str_contains($mobileGenerator,'Remove-LegacyPrumoBuildJunction'), 'gerador Mobile migra SUBST/junction legados com seguranca');
+$assert(str_contains($mobileGenerator,'short-build-path=physical-workspace-v1'), 'fingerprint nativo usa schema physical-workspace-v1');
+$assert(! str_contains($mobileGenerator,'New-PrumoDirectoryJunction'), 'gerador Mobile nao cria junction no fluxo atual');
+$assert(str_contains($mobileGenerator,'$script:androidBuildMobileRoot'), 'expo prebuild usa workspace fisico controlado pelo gerador');
+
+$availability=$read('app/Services/AvailabilityService.php');
+$assert(str_contains($availability,'slotsForProfessionals'), 'disponibilidade Mobile possui cálculo em lote por profissionais');
+$assert(str_contains($availability, "where('scheduled_at', '<', \$dayEnd)") && str_contains($availability, "where('end_at', '>', \$dayStart)"), 'disponibilidade usa sobreposição real de intervalos');
+$catalogController=$read('app/Http/Controllers/Api/MobileCatalogController.php');
+$assert(str_contains($catalogController, "whereHas('subscription',fn(\$q)=>\$q->allowsAccess())"), 'descoberta filtra acesso SaaS antes do limite SQL');
+$assert(str_contains($catalogController,'slotsForProfessionals'), 'qualquer profissional usa disponibilidade em lote');
+$subscriptionModel=$read('app/Models/CompanySubscription.php');
+$assert(str_contains($subscriptionModel,'scopeAllowsAccess'), 'assinatura centraliza escopo de acesso público');
+$clientMiddleware=$read('app/Http/Middleware/AuthenticateClientApp.php');
+$staffMiddleware=$read('app/Http/Middleware/AuthenticateStaffApp.php');
+$assert(str_contains($clientMiddleware,'account.company.subscription.plan'), 'sessão cliente eager-load da assinatura SaaS');
+$assert(str_contains($staffMiddleware,'user.company.subscription.plan'), 'sessão profissional eager-load da assinatura SaaS');
+$mobileApi=$read('mobile/src/api.ts');
+$assert(str_contains($mobileApi,'API_CANCELLED_STATUS=499') && str_contains($mobileApi,'cancelledByCaller'), 'API Mobile diferencia cancelamento do usuário de timeout');
+$assert(is_file($root.'/mobile/src/catalog.ts') && str_contains($read('mobile/src/catalog.ts'),'CLIENT_BOOTSTRAP_TTL_MS=60000'), 'Mobile reutiliza bootstrap do cliente por 60 segundos');
+$assert(str_contains($read('mobile/src/catalog.ts'),'generation') && str_contains($read('mobile/app/(tabs)/index.tsx'),'loadGeneration'), 'Mobile impede resposta antiga de sobrescrever refresh mais novo');
+$assert(str_contains($read('mobile/app/companies.tsx'),'controller.abort()'), 'busca de barbearias cancela requisição obsoleta');
+$assert(str_contains($read('mobile/app/(tabs)/schedule.tsx'),'slotsRequest.current?.abort()'), 'agenda cliente cancela busca de horários obsoleta');
+$assert(str_contains($read('mobile/app/(staff)/agenda.tsx'),'requestRef.current?.abort()'), 'agenda profissional cancela data obsoleta');
+$assert(str_contains($read('app/Services/AutomationService.php'),'firstOrCreate(') && str_contains($read('app/Services/AutomationService.php'),"['dedupe_key' => \$dedupeKey]"), 'fila de automações deduplica de forma concorrente');
+$assert(str_contains($read('app/Services/BusinessInsightService.php'),'Cache::remember'), 'BI operacional possui cache curto');
+$assert(str_contains($read('app/Http/Controllers/DashboardController.php'),'prumo:dashboard-crm:v1:'), 'dashboard Web cacheia resumo CRM curto');
+
 $assert(! array_key_exists('userInterfaceStyle',$expo['expo']), 'configuração de tema que exigia dependência ausente foi removida');
 $assert(! array_key_exists('splash',$expo['expo']), 'configuração antiga de splash removida');
 $plugins=json_encode($expo['expo']['plugins'] ?? [], JSON_UNESCAPED_SLASHES);
@@ -109,16 +140,22 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.16', 'versão Mobile 2.7.16');
+$assert(($expo['expo']['version'] ?? null) === '2.7.25', 'versão Mobile 2.7.25');
+$mobileMasks=$read('mobile/src/masks.ts');
+$mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
+$mobileRegister=$read('mobile/app/register.tsx');
+$assert(str_contains($mobileMasks,'formatBrazilianPhone') && str_contains($mobileMasks,'birthDateToApi'), 'máscaras Mobile centralizadas para telefone e nascimento');
+$assert(str_contains($mobileProfile,'placeholder="(00) 00000-0000"') && str_contains($mobileProfile,'placeholder="DD/MM/AAAA"'), 'Perfil Mobile usa formatos brasileiros legíveis');
+$assert(str_contains($mobileProfile,'SuccessText') && str_contains($mobileRegister,'formatBrazilianPhone'), 'feedback de perfil e cadastro reutilizam máscaras sem duplicação');
 $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO');
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.16','VERSION em 2.7.16'],
-    ['public/service-worker.js','prumo-shell-v2716','cache PWA v2.7.16'],
-    ['public/service-worker.js','/css/prumo.css?v=2715','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2715','cache PWA pré-carrega JS da release atual'],
-    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27016`','documentação Android versionCode 27016'],
+    ['VERSION','2.7.25','VERSION em 2.7.25'],
+    ['public/service-worker.js','prumo-shell-v2725','cache PWA v2.7.25'],
+    ['public/service-worker.js','/css/prumo.css?v=2725','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2725','cache PWA pré-carrega JS da release atual'],
+    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27025`','documentação Android versionCode 27025'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -152,6 +189,7 @@ $productionDiag=$read('scripts/check_production_mobile.ps1');
 foreach (['/health/ready','/api/v1/mobile/status','/api/v1/mobile/auth/register','/api/v1/mobile/auth/login','/api/v1/mobile/staff/auth/login'] as $needle) $assert(str_contains($productionDiag,$needle),'diagnóstico de produção cobre '.$needle);
 $mobileGenerator=$read('mobile/scripts/Gerar-Apk.ps1');
 foreach (['npm ci','package-lock-only','Get-DependencyFingerprint','typecheck','Resolve-JavaHome','Resolve-AndroidSdk','assembleDebug','assembleRelease','Read-SigningEnv','prepare_mobile_distribution.mjs','publish-mobile-hostinger.ps1','Start-Transcript','SHA256SUMS-DEBUG.txt','SHA256SUMS-RELEASE.txt'] as $needle) $assert(str_contains($mobileGenerator,$needle),'gerador Mobile cobre '.$needle);
+$assert(str_contains($read('scripts/prepare_android_local_build.mjs'), "MaxMetaspaceSize=1024m"), 'Gradle reserva Metaspace suficiente para preservar o daemon');
 $assert(str_contains($mobileGenerator,'Assert-MobileRuntimeDependencies') && str_contains($mobileGenerator,"'expo-application'"), 'gerador Mobile valida expo-application antes do Gradle');
 $assert(str_contains($mobileGenerator, '$env:NODE_ENV = \'production\''), 'build release define NODE_ENV=production antes do Expo/Metro');
 $assert(str_contains($mobileGenerator,'Get-DependencyFingerprint') && str_contains($mobileGenerator,'Get-NativeConfigurationFingerprint'), 'gerador Mobile usa fingerprints incrementais de dependencias e projeto Android');
@@ -161,11 +199,15 @@ $assert(! str_contains($mobileGenerator, "package-lock.json') -Raw | ConvertFrom
 $assert(str_contains($mobileGenerator,'PRUMO_MOBILE_DEEP_PREFLIGHT') && str_contains($mobileGenerator,'Bundle Expo separado dispensado'), 'preflights pesados ficam opcionais no modo rapido');
 $assert(str_contains($mobileGenerator,"'--build-cache','--parallel'") && ! str_contains($mobileGenerator,"'assembleRelease','--no-daemon'"), 'assembleRelease reutiliza daemon/build cache e paralelismo');
 $assert(str_contains($mobileGenerator,'expo prebuild foi dispensado'), 'gerador reaproveita projeto Android quando configuracao nativa nao mudou');
-$assert(str_contains($mobileGenerator,'Initialize-ShortAndroidBuildPath') && str_contains($mobileGenerator,"Require-Command 'subst.exe'") && str_contains($mobileGenerator,'build-drive.txt'), 'gerador Mobile usa alias SUBST persistente para evitar limite de caminho do CMake/Ninja');
-$assert(str_contains($mobileGenerator, '$legacyTarget') && str_contains($mobileGenerator, '\\mobile\\android') && str_contains($mobileGenerator, 'Alias legado'), 'alias curto aponta para raiz do PRUMO e migra mapeamento legado que apontava direto para mobile');
-$assert(str_contains($mobileGenerator,'Reset-NativeCxxCachesForShortPath') && str_contains($mobileGenerator,'short-build-path=subst-v3'), 'migracao para caminho curto renova somente caches CMake e invalida o fingerprint nativo uma vez');
-$assert(str_contains($mobileGenerator, "@('expo', 'prebuild', '--platform', 'android', '--no-install') \$mobileRoot") && str_contains($mobileGenerator, '$script:androidBuildDir'), 'Expo prebuild usa caminho fisico e Gradle usa alias curto');
-$assert(str_contains($mobileGenerator, 'expo-modules-autolinking') && str_contains($mobileGenerator, 'Gradle/CMake/Ninja usam o alias curto'), 'gerador documenta a separacao de caminhos que evita autolinking em P:\\ e limite de 260 caracteres');
+$assert(str_contains($mobileGenerator,'Initialize-PhysicalAndroidBuildWorkspace') && str_contains($mobileGenerator,'Sync-MobileProjectToPhysicalBuild'), 'gerador Mobile prepara copia fisica curta antes do Android local');
+$assert(str_contains($mobileGenerator,'Remove-LegacyPrumoSubstMappings') && str_contains($mobileGenerator,'Get-SubstMappings'), 'gerador remove somente aliases SUBST legados ligados ao PRUMO');
+$assert(str_contains($mobileGenerator,'Reset-NativeCxxCachesForPhysicalWorkspace') && str_contains($mobileGenerator,'short-build-path=physical-workspace-v1'), 'migracao para workspace fisico renova caches CMake e invalida fingerprint nativo uma vez');
+$assert(str_contains($mobileGenerator, "@('expo', 'prebuild', '--clean', '--platform', 'android', '--no-install') \$script:androidBuildMobileRoot") && str_contains($mobileGenerator, '$script:androidBuildDir'), 'Expo prebuild limpo e Gradle usam a mesma copia fisica curta quando a configuracao nativa muda');
+$assert(str_contains($mobileGenerator,'Ensure-ModernNinja') && str_contains($mobileGenerator,'1.13.2') && str_contains($mobileGenerator,'Restore-AndroidSdkNinja'), 'gerador prepara Ninja moderno com restauracao do SDK');
+$assert(str_contains($mobileGenerator,'07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65'), 'download do Ninja 1.13.2 possui SHA-256 fixado');
+$assert(str_contains($mobileGenerator,'Enforce-PhysicalWorkspaceQuota') && str_contains($mobileGenerator,'physicalWorkspaceMaxBytes = [int64](8GB)') && str_contains($mobileGenerator,'physicalWorkspaceQuotaHours = 24'), 'workspace Mobile controla quota de 8 GB com medicao de 24 horas');
+$assert(str_contains($mobileGenerator,'Remove-PhysicalRunTemp') && str_contains($mobileGenerator,'Falha ao limpar temporarios descartaveis'), 'temporarios descartaveis do workspace sao limpos no finally');
+$assert(str_contains($mobileGenerator,'$script:dependenciesChanged') && str_contains($mobileGenerator,"Clear-NativeCxxCaches 'atualizar dependencias'"), 'mudanca real de dependencias renova residuos CMake');
 foreach (['Assert-AndroidSdkIntegrity','Repair-NestedSdkDirectory','android-36','build-tools\\36.0.0','27.1.12297006','cmdline-tools\\latest'] as $needle) $assert(str_contains($mobileGenerator,$needle),'preflight Android valida SDK com '.$needle);
 foreach (['Test-ReleaseBundle',"'expo','export'",'compileReleaseJavaWithJavac','Invoke-GradleDetailed','Show-GradleFailureSummary','--console=plain','--stacktrace'] as $needle) $assert(str_contains($mobileGenerator,$needle),'diagnostico Gradle antecipado cobre '.$needle);
 $assert(str_contains($mobileGenerator,'$info.Major -eq 17') && str_contains($mobileGenerator,'React Native 0.86 recomenda JDK 17'), 'gerador Mobile prioriza JDK 17 e avisa sobre fallback superior');
@@ -178,6 +220,8 @@ $assert(str_contains($signingScript,'Invoke-KeytoolCaptured') && str_contains($s
 $assert(str_contains($signingScript,'Copy-KeystoreToPersistentStorage') && str_contains($signingScript,'Keystore preservada fora do projeto'), 'JKS importada e preservada fora do projeto');
 $assert(str_contains($mobileGenerator,'-Action ensure'),'gerador Mobile resolve assinatura automaticamente no primeiro release/publish');
 $androidPrepare=$read('scripts/prepare_android_local_build.mjs');
+$assert(str_contains($androidPrepare,'--mobile-root') && str_contains($androidPrepare,'resolve(rawArgs[mobileRootArgIndex + 1])'), 'preparo Android aceita workspace Mobile explicito');
+$assert(str_contains($androidPrepare,'cmakeObjectLimit = 240') && str_contains($androidPrepare,'PRUMO Windows short-path CMake') && str_contains($androidPrepare,'CMAKE_OBJECT_PATH_MAX=${cmakeObjectLimit}'), 'preparo Android limita caminho de objetos CMake no Windows');
 foreach (['--release-signing','PRUMO local release signing','signingConfigs.prumoRelease','PRUMO_MOBILE_KEYSTORE_FILE'] as $needle) $assert(str_contains($androidPrepare,$needle),'preparo Android release cobre '.$needle);
 foreach (['foojay-resolver-convention','1.0.0','9.3.1','legacyMarker','officialDeclaration'] as $needle) $assert(str_contains($androidPrepare,$needle),'toolchain Android homologado cobre '.$needle);
 foreach (['includedBuildCaches','@react-native', 'expo-gradle-plugin'] as $needle) $assert(str_contains($androidPrepare,$needle),'reparador Android limpa cache compilado de included build: '.$needle);
@@ -186,7 +230,7 @@ $assert(! str_contains($androidPrepare,'contents.replace(pluginDeclaration, mark
 $assert(str_contains($androidPrepare,'org.gradle.daemon') && str_contains($androidPrepare,'org.gradle.parallel') && str_contains($androidPrepare,'org.gradle.caching'), 'preparo Android ativa Gradle incremental');
 $assert(str_contains($androidPrepare,"armeabi-v7a,arm64-v8a") && str_contains($androidPrepare,'versionCodePattern'), 'release Android limita ABIs a ARM e sincroniza versao sem novo prebuild');
 $assert(str_contains($androidPrepare,'settingsChanged || wrapperChanged'), 'cache de plugins Gradle so e limpo quando toolchain muda');
-foreach (['.prumo\gradle','GRADLE_USER_HOME','prumo-toolchain.txt','--no-configuration-cache','react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=5'] as $needle) $assert(str_contains($mobileGenerator,$needle),'gerador Mobile isola Gradle com '.$needle);
+foreach (['MobileApp\\PRUMO','cache\\gradle','GRADLE_USER_HOME','prumo-toolchain.txt','--no-configuration-cache','react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=7'] as $needle) $assert(str_contains($mobileGenerator,$needle),'gerador Mobile isola Gradle no workspace fisico com '.$needle);
 $assert(str_contains($mobileGenerator,"Require-Command 'npx.cmd'"),'gerador Mobile valida npx antes do prebuild');
 $assert(str_contains($read('mobile/.easignore'),'dist/') && str_contains($read('mobile/.easignore'),'logs/'),'EAS ignora artefatos e logs locais do Mobile');
 foreach (['/mobile/dist/','/mobile/logs/','/dist/mobile/','*.apk','*.aab'] as $needle) $assert(str_contains($read('.gitignore'),$needle),'gitignore protege artefato local '.$needle);
@@ -414,8 +458,8 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.16'],['CHANGELOG.md','## 2.7.16'],['docs/README.md','documentação canônica'],
-    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.16'],
+    ['README.md','PRUMO v2.7.25'],['CHANGELOG.md','## 2.7.25'],['docs/README.md','documentação canônica'],
+    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.25'],
     ['docs/WINDOWS.md','PRUMO.bat'],['docs/OPERATIONS.md','prumo:backup --keep=14'],
     ['docs/DEPLOY_HOSTINGER.md','SESSION_ENCRYPT=true'],['docs/DEPLOY_HOSTINGER.md','prumo:production-check --strict'],
     ['docs/DEPLOY_HOSTINGER.md','/health/ready'],['docs/DEPLOY_HOSTINGER.md','schedule:run'],
@@ -515,7 +559,12 @@ foreach (['platform-company-table','data-label="Empresa"'] as $needle) $assert(s
 foreach (['.platform-company-table td:before','.platform-sidebar{display:none}','.platform-mobile-topbar{display:flex;'] as $needle) $assert(str_contains($mobileCss,$needle),'CSS da plataforma Mobile contém '.$needle);
 $assert(str_contains($read('mobile/src/api.ts'),'servidor do PRUMO está desatualizado'),'Mobile converte 404 de rota ausente em mensagem de atualização do backend');
 $assert(str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'),"'api_revision'=>1"),'status Mobile informa revisão da API');
-$assert(str_contains($read('app/Http/Controllers/Api/MobileAuthController.php'),'Barbearia não encontrada ou indisponível'),'cadastro Mobile trata código de empresa inválido de forma amigável');
+$assert(str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'),"orWhereHas('profile'"),'descoberta Mobile pesquisa cidade e UF no perfil da empresa');
+$assert(str_contains($read('mobile/app/companies.tsx'),'Encontre sua barbearia'),'Mobile cliente inicia pela descoberta de barbearias');
+$assert(str_contains($read('mobile/src/companies.ts'),'prumo.client.recent-companies'),'Mobile guarda barbearias recentes no SecureStore');
+$assert(str_contains($read('mobile/app/barbearia/[slug].tsx'),'Continuar com Google'),'perfil Mobile da barbearia oferece entrada Google');
+foreach (['mobile/app/login.tsx','mobile/app/register.tsx','mobile/app/password.tsx'] as $companyUiFile) $assert(! str_contains($read($companyUiFile),'Código da barbearia'),'cliente não digita código técnico em '.$companyUiFile);
+$assert(str_contains($read('app/Http/Controllers/Api/MobileAuthController.php'),'Barbearia não encontrada ou indisponível'),'cadastro Mobile trata empresa indisponível de forma amigável');
 $assert(! str_contains($read('app/Services/GoogleOAuthService.php'),'54321'),'OAuth Google do PRUMO não aponta para Supabase local');
 $mobileGoogleController=$read('app/Http/Controllers/MobileGoogleAuthController.php');
 $mobileGoogleCode=$read('app/Services/MobileGoogleCodeService.php');
@@ -525,7 +574,14 @@ foreach (['Str::random(96)',"hash('sha256'",'lockForUpdate','delete()'] as $need
 foreach (['openAuthSessionAsync','/mobile/google','prumo://google'] as $needle) $assert(str_contains($mobileGoogleHook,$needle),'app Mobile usa ponte Google segura: '.$needle);
 $assert(! str_contains($mobileGoogleHook,'GOOGLE_CLIENT_SECRET'),'APK não referencia segredo Google');
 $assert(str_contains($read('scripts/prepare_mobile_distribution.mjs'),"const filename='PRUMO.apk'"),'distribuição Android usa nome estável PRUMO.apk');
+$assert(str_contains($read('scripts/prepare_mobile_distribution.mjs'),'expectedVersion') && str_contains($read('scripts/prepare_mobile_distribution.mjs'),'artifactVersion'), 'distribuicao Android trava versao no snapshot do build');
+$assert(str_contains($mobileGenerator,'Versoes inconsistentes antes do build') && str_contains($mobileGenerator, '$artifact, $version, [string]$versionCode'), 'gerador Mobile valida consistencia e passa versao atomica ao empacotador');
 $publisher=$read('scripts/publish-mobile-hostinger.ps1');
+$assert(! preg_match('/\$host\b/i', $publisher), 'publicador Hostinger nao colide com a variavel automatica $Host do PowerShell');
+$assert(str_contains($publisher, '$serverHost'), 'publicador Hostinger usa nome seguro para host remoto');
+$assert(str_contains($publisher, 'Assert-FtpAuthentication') && str_contains($publisher, 'Hostinger recusou o login FTP (530)'), 'publicador Hostinger diagnostica autenticacao 530 antes do upload');
+$assert(str_contains($publisher, 'Assert-FtpRemoteFileMatches') && str_contains($publisher, 'Get-FtpFileSha256') && str_contains($publisher, 'Servidor FTP nao disponibilizou SIZE'), 'publicador Hostinger faz fallback SHA-256 quando FTP SIZE retorna 550');
+$assert(str_contains($publisher, "PRUMO_HOSTINGER_SSH_PORT' '65002"), 'publicador Hostinger usa SFTP 65002 por padrao');
 foreach (["[ValidateSet('configure', 'test', 'stage', 'activate', 'publish', 'list')]",'PRUMO_HOSTINGER_PROTOCOL','PRUMO_MOBILE_RELEASE_BASE_URL','Read-Host', '-AsSecureString', 'Assert-DistributionPackage'] as $needle) $assert(str_contains($publisher,$needle),'publicador Hostinger PowerShell cobre '.$needle);
 foreach (['ftp','ftps','sftp'] as $needle) $assert(str_contains($publisher,"'$needle'"),'publicador Hostinger suporta '.$needle);
 $assert(str_contains($publisher,"\$remote -eq '/'"),'publicador Hostinger bloqueia raiz remota');
@@ -538,7 +594,8 @@ $assert(str_contains($mobileGenerator,"\$publishAction = if (\$apiAligned) { 'pu
 $assert(! is_file($root.'/scripts/publish_mobile_hostinger.mjs'),'publicador Hostinger Node antigo foi removido');
 $assert(! is_file($root.'/scripts/package.json'),'scripts não possui package.json apenas para basic-ftp');
 foreach (['PRUMO_MOBILE_RELEASE_BASE_URL','PRUMO_HOSTINGER_PROTOCOL','PRUMO_HOSTINGER_FTP_HOST','PRUMO_HOSTINGER_FTP_PORT','PRUMO_HOSTINGER_FTP_USER','PRUMO_HOSTINGER_FTP_REMOTE_DIR','PRUMO_HOSTINGER_SSH_HOST','PRUMO_HOSTINGER_SSH_PORT','PRUMO_HOSTINGER_SSH_USER','PRUMO_HOSTINGER_SSH_REMOTE_DIR','PRUMO_HOSTINGER_SSH_KEY'] as $needle) $assert(str_contains($read('.env.example'),$needle),'env principal documenta '.$needle);
-$assert(str_contains($read('.env.example'),'PRUMO_HOSTINGER_PROTOCOL=ftps'),'env principal recomenda FTPS');
+$assert(str_contains($read('.env.example'),'PRUMO_HOSTINGER_PROTOCOL=ftp'),'env principal usa FTP/21 como padrao Hostinger');
+$assert(str_contains($read('.env.example'),'PRUMO_HOSTINGER_SSH_PORT=65002'),'env principal usa porta SFTP Hostinger 65002');
 $assert(str_contains($read('scripts/prepare_mobile_distribution.mjs'),'PRUMO_MOBILE_RELEASE_BASE_URL'),'preparo de distribuição reaproveita URL canônica do .env');
 $assert(str_contains($read('mobile/src/updates.ts'),'TRUSTED_APK_PREFIX'),'atualizador restringe APK ao domínio oficial');
 $assert(str_contains($read('mobile/src/updates.ts'),'UPDATE_TIMEOUT_MS=10000'),'atualizador Android possui timeout');

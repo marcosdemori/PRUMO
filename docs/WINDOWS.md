@@ -94,12 +94,13 @@ O APK oficial local assinado também fica em `mobile\dist`. `PRUMO.bat mobile pu
 
 ## Publicação Android na Hostinger
 
-No menu **Mobile e Android**, configure e teste o canal antes da primeira publicação. `scripts\publish-mobile-hostinger.ps1` suporta FTP, FTPS e SFTP, usa exclusivamente o `.env` principal para configuração não secreta e nunca grava a senha. O teste valida o caminho remoto contra `https://updates.megaonline.app.br/android/prumo-app`; a publicação envia `latest.json` por último e registra diagnóstico em `storage\logs\hostinger-upload.log`.
+No menu **Mobile e Android**, configure e teste o canal antes da primeira publicação. `scripts\publish-mobile-hostinger.ps1` suporta FTP, FTPS e SFTP, usa FTP/21 como padrão do hPanel (SFTP/65002 quando habilitado), usa exclusivamente o `.env` principal para configuração não secreta e nunca grava a senha. O teste valida o caminho remoto contra `https://updates.megaonline.app.br/android/prumo-app`; a publicação envia `latest.json` por último e registra diagnóstico em `storage\logs\hostinger-upload.log`.
 
 
 ## Publicação segura quando a API está atrasada
 
 `PRUMO.bat mobile publish` continua gerando o APK mesmo se o diagnóstico detectar que o Laravel de produção está em versão anterior. Nesse caso o arquivo `PRUMO.apk` é enviado e validado na Hostinger, porém `latest.json` não é alterado. Isso permite concluir o build e o upload sem anunciar aos usuários uma versão incompatível com a API.
+Se a Hostinger devolver `550` apenas ao consultar o tamanho remoto (`SIZE`) depois de um upload aceito, o publicador usa SHA-256 por download FTP em streaming como fallback de integridade. O pacote em `dist\mobile` continua preservado para nova tentativa sem recompilar.
 
 Depois de publicar a mesma base Laravel no servidor e executar as migrations/caches, use:
 
@@ -111,6 +112,6 @@ A ativação repete o diagnóstico da API, confirma que o APK remoto corresponde
 
 ## Build Android e cache Gradle do PRUMO
 
-Para evitar o limite legado de 260 caracteres do Ninja/CMake no Windows, a Central cria automaticamente um alias curto via `SUBST` para a pasta `mobile` (preferencialmente `P:`). O projeto não é movido nem copiado. A letra escolhida fica em `%USERPROFILE%\.prumo\android\build-drive.txt` e é reutilizada; letras já ocupadas são ignoradas. Na primeira migração, apenas caches `.cxx` que podem guardar caminhos absolutos antigos são renovados.
+Para evitar o limite legado de caminhos do Ninja/CMake sem quebrar o React Native Codegen, a Central segue o mesmo padrão atual do FitPulse e cria um **ambiente físico curto**, sem junction e sem unidade virtual. No drive `D:`, a estrutura é `D:\MobileApp\PRUMO\build` para o projeto de compilação e `D:\MobileApp\PRUMO\cache` para Gradle, npm, Expo e temporários. A fonte continua em `D:\Projetos\...\PRUMO\mobile`; antes do build ela é sincronizada por Robocopy para o workspace físico, preservando `node_modules` e Android gerado do workspace entre execuções.
 
-Os builds locais usam um cache Gradle próprio em `%USERPROFILE%\.prumo\gradle`. Isso evita incompatibilidades de scripts Kotlin causadas por caches compartilhados entre projetos. Para React Native 0.86.2, a Central valida Gradle 9.3.1 e Foojay 1.0.0. O build normal preserva daemon, build cache e caches dos plugins, reaproveita `mobile\android` quando a configuração nativa não mudou e não executa bundle/compilação Java duplicados. Use `set PRUMO_MOBILE_DEEP_PREFLIGHT=1` apenas quando precisar do diagnóstico profundo. Não remova manualmente o bloco `foojay-resolver-convention` de `node_modules/@react-native/gradle-plugin/settings.gradle.kts`; instalações antigas com esse workaround são reparadas automaticamente.
+Aliases `SUBST` das 2.7.15/2.7.16 e o junction da 2.7.17-2.7.19 são removidos somente quando os marcadores confirmam que pertencem a esta instalação do PRUMO. Para React Native 0.86.2, a Central valida Gradle 9.3.1 e Foojay 1.0.0, aplica `CMAKE_OBJECT_PATH_MAX=240` e mantém Ninja 1.13.2 em `D:\MobileApp\PRUMO\tools`; quando o Ninja do SDK é antigo, ele é substituído apenas durante o build e restaurado no `finally`. O ambiente dedicado tem limite automático de 8 GB, com medição completa reaproveitada por até 24 horas; temporários descartáveis de cada execução são removidos no `finally`, e mudanças reais de dependências invalidam resíduos CMake conhecidos antes da próxima compilação. O build normal preserva daemon, build cache e caches dos plugins e não executa bundle/compilação Java duplicados. Use `set PRUMO_MOBILE_DEEP_PREFLIGHT=1` apenas quando precisar do diagnóstico profundo.

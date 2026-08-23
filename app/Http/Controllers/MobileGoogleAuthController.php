@@ -30,7 +30,7 @@ class MobileGoogleAuthController extends Controller
         if ($data['mode'] === 'client') {
             $slug = trim((string) ($data['company_slug'] ?? ''));
             if ($slug === '') {
-                return $this->backToApp(['error' => 'Informe o código da barbearia antes de continuar com Google.']);
+                return $this->backToApp(['error' => 'Escolha uma barbearia antes de continuar com Google.']);
             }
 
             $company = Company::with('profile')->where('slug', $slug)->where('active', true)->first();

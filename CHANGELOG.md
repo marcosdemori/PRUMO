@@ -1,5 +1,112 @@
 # Changelog
 
+## 2.7.25 — compatibilidade FTP 550 e validação remota resiliente
+
+- Corrigida a falha após upload bem-sucedido na Hostinger quando o servidor FTP responde `550` ao comando `SIZE`: o publicador passa a reconhecer que o recurso pode estar indisponível mesmo com o arquivo existente.
+- Quando `SIZE` não está disponível, a integridade de `PRUMO.apk` e `latest.json` é validada por SHA-256 usando download FTP em streaming, sem carregar o APK inteiro na memória.
+- Erros FTP diferentes de `550` continuam interrompendo a publicação; divergência de hash também bloqueia a ativação, preservando o fail-safe do `latest.json`.
+- O fluxo `hostinger-publish` continua reaproveitando `dist/mobile`, permitindo republicar um pacote já compilado sem executar Gradle novamente.
+- `CMAKE_OBJECT_PATH_MAX` retorna a `240`: o log real do Windows mostrou que `180` aumentava os avisos `cannot be safely placed`; o workspace físico curto e Ninja 1.13.2 continuam sendo a proteção principal contra caminhos longos.
+- Corrigido no histórico o título da revisão de máscaras, que pertence à `2.7.23`.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2725`; Android/iOS build `27025`.
+
+## 2.7.24 — publicação Hostinger e release Android atômico
+
+- Publicador Hostinger passa a validar a autenticação FTP antes de criar diretórios ou enviar o APK e traduz `530` em diagnóstico específico de host/IP, usuário e senha FTP, sem confundir falha de login com caminho remoto.
+- Defaults e assistente foram alinhados ao hPanel: FTP simples na porta `21` como padrão e SFTP/SSH na porta `65002`; FTP/FTPS/SFTP continuam suportados.
+- O pacote de atualização agora usa a versão e o `versionCode` capturados no início do build, impedindo que uma atualização da árvore fonte durante uma compilação longa misture APK `2.7.x` com `latest.json` de outra versão.
+- O gerador aborta antes de compilar se `VERSION`, `mobile/package.json`, `mobile/app.json`, Android `versionCode` e iOS `buildNumber` estiverem inconsistentes.
+- `CMAKE_OBJECT_PATH_MAX` foi reduzido de `240` para `180`, forçando o CMake a aplicar hashing mais cedo nos objetos gerados pelo Codegen e eliminando o aviso observado no `react-native-gesture-handler` mesmo dentro de `D:\MobileApp\PRUMO`.
+- Em falha de autenticação, o pacote pronto permanece em `dist/mobile`, permitindo corrigir/testar o canal e publicar sem recompilar o APK.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2724`; Android/iOS build `27024`.
+
+## 2.7.23 — máscaras de telefone e nascimento no Mobile
+
+- Campo WhatsApp do Perfil e do cadastro passa a formatar números brasileiros durante a digitação, como `(28) 99995-9005`, aceitando somente o tamanho útil e enviando à API apenas os dígitos.
+- Campo Nascimento deixa de expor a serialização ISO do Laravel (`1970-08-18T03:00:00.000000Z`) e passa a exibir/editar `DD/MM/AAAA`; no salvamento, o Mobile converte de volta para `AAAA-MM-DD`.
+- Datas inválidas e WhatsApp sem DDD são bloqueados no próprio aplicativo com mensagem objetiva antes da chamada à API.
+- O retorno `Perfil atualizado.` passa a usar o estado visual de sucesso em vez da cor de erro.
+- Máscaras foram centralizadas em `mobile/src/masks.ts`, evitando duplicação entre cadastro e perfil.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2723`; Android/iOS build `27023`.
+
+## 2.7.22 — hotfix da publicação Hostinger no PowerShell
+
+- Corrigida a publicação FTP/FTPS/SFTP no Windows: variáveis locais `$host` foram renomeadas para `$serverHost`, evitando colisão case-insensitive com a variável automática somente leitura `$Host` do PowerShell.
+- O erro `Não é possível substituir a variável Host porque ela é somente leitura ou constante` deixa de interromper o envio imediatamente após preparar `PRUMO.apk`.
+- Adicionada regressão estática para impedir que o publicador Hostinger volte a declarar `$host`.
+- Gradle passa a usar `MaxMetaspaceSize=1024m` mantendo heap de 2 GiB, evitando que o daemon seja descartado após builds Expo/React Native pesados por esgotamento do Metaspace.
+- Mantidos o workspace Android físico `MobileApp\PRUMO`, a quota de 8 GB, caches incrementais e todas as otimizações da 2.7.21.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2722`; Android/iOS build `27022`.
+
+## 2.7.21 — estabilidade do workspace Android físico
+
+- O workspace `D:\MobileApp\PRUMO` passa a ter quota automática de 8 GB, medida no máximo uma vez a cada 24 horas; ao exceder o limite, somente o ambiente gerado é recriado.
+- Temporários descartáveis de cada execução em `cache\temp\<timestamp>` agora são removidos no `finally`, inclusive quando o build falha; caches persistentes de Gradle/npm/Expo continuam preservados.
+- Quando o grafo npm precisa ser reinstalado, resíduos `.cxx` conhecidos são removidos antes do próximo Gradle, evitando caminhos/artefatos CMake presos a dependências antigas.
+- Quando a configuração nativa muda, o Expo Prebuild passa a usar `--clean`; builds consecutivos sem mudança continuam dispensando o prebuild pelo fingerprint.
+- Mantidos o workspace físico curto, `CMAKE_OBJECT_PATH_MAX=240`, Ninja 1.13.2 validado por SHA-256, restauração do Ninja do SDK e ausência de junction/SUBST no fluxo atual.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2721`; Android/iOS build `27021`.
+
+## 2.7.20 — workspace Android físico no padrão FitPulse
+
+- O build Android local deixa de criar/reutilizar junctions curtos como `D:\P` e passa a sincronizar o Mobile para `<drive>:\MobileApp\PRUMO\build`.
+- Expo Prebuild, React Native Codegen, Gradle, CMake e Ninja passam a trabalhar na mesma cópia física curta, sem `SUBST` e sem junction no fluxo atual.
+- Caches dedicados de Gradle, npm e Expo ficam organizados em `<drive>:\MobileApp\PRUMO\cache`; temporários e ferramentas Android auxiliares também ficam fora da árvore do projeto.
+- A sincronização usa Robocopy e preserva `node_modules` e o Android gerado dentro do workspace para acelerar builds consecutivos, copiando de volta o `package-lock.json` se o npm precisar sincronizá-lo.
+- O gerador remove somente aliases `SUBST` e junctions antigos que os marcadores persistentes confirmem pertencer a esta instalação do PRUMO.
+- `prepare_android_local_build.mjs` recebe `--mobile-root`, impedindo mistura entre caminhos da árvore original e do workspace físico.
+- `CMAKE_OBJECT_PATH_MAX=240` passa a ser aplicado ao Android gerado para encurtar caminhos de objetos nativos.
+- Ninja 1.13.2 é armazenado em `MobileApp\PRUMO\tools`, validado por SHA-256 antes do uso, aplicado temporariamente ao CMake do Android SDK e restaurado no encerramento do build.
+- O comando de limpeza remove o ambiente `MobileApp\PRUMO` sem apagar código-fonte, `.env`, `node_modules` do projeto ou assinatura Android persistente.
+- Mantidas as otimizações de desempenho/concorrência da 2.7.19 e a descoberta de barbearias da 2.7.18; nenhuma migration ou dependência nova.
+- PWA sincronizado em `v2720`; Android/iOS build `27020`.
+
+## 2.7.19 — pente fino de velocidade, estabilidade e concorrência
+
+- Descoberta pública de barbearias passa a filtrar assinatura válida diretamente no SQL, eliminando consultas N+1 e evitando que empresas suspensas ocupem o limite de resultados antes do filtro.
+- Sessões Mobile cliente/profissional carregam a assinatura junto da empresa; o `SaasService` reutiliza a relação já carregada e evita uma consulta extra em praticamente toda chamada autenticada.
+- Busca de horários com `Qualquer disponível` foi reescrita em lote: agendas, compromissos e bloqueios de todos os profissionais são carregados em apenas três consultas, em vez de três consultas por profissional.
+- Disponibilidade passa a testar sobreposição real (`scheduled_at < fim` e `end_at > início`), cobrindo corretamente atendimentos que atravessem a borda do dia.
+- Mobile ganhou cache em memória de 60 segundos para `/bootstrap`, compartilhado entre início e agendamento e invalidado no logout; atualização manual força refresh.
+- O cache de bootstrap e a tela inicial passaram a ignorar respostas antigas quando existe um refresh mais novo em andamento, evitando regressão visual de dados em redes lentas.
+- Pesquisas de barbearias e horários agora cancelam requisições anteriores; respostas lentas antigas não sobrescrevem a seleção mais recente e cancelamento interno não é exibido como falso timeout.
+- Agenda profissional aplica o mesmo cancelamento de requisições ao trocar rapidamente de data.
+- Ao trocar serviço/profissional com uma data já escolhida, os horários são recarregados automaticamente sem exigir novo toque no dia.
+- Reenvio do código de verificação ganhou estado de carregamento e mensagem de sucesso separada do erro, impedindo duplo envio acidental e feedback vermelho incorreto.
+- BI operacional recebe cache curto de 30 segundos e o resumo CRM do dashboard Web cache de 60 segundos, reduzindo consultas repetidas sem transformar os indicadores em dados permanentemente defasados.
+- Fila de automações reaproveita `AutomationSetting` já carregado no scheduler, remove consulta repetida do slug dentro da lista de espera e usa `firstOrCreate` no `dedupe_key`, tornando a deduplicação resistente a dois workers concorrentes.
+- Adicionadas regressões para descoberta SaaS e disponibilidade em lote; nenhuma migration ou dependência nova.
+- PWA sincronizado em `v2719`; Android/iOS build `27019`.
+
+## 2.7.18 — descoberta de barbearias no aplicativo cliente
+
+- O aplicativo cliente deixa de exigir que a pessoa conheça ou digite o slug/código técnico da barbearia.
+- Nova entrada `Encontre sua barbearia`, com busca pública por nome, cidade ou UF e cards com nome, localização e descrição.
+- A seleção abre um perfil da barbearia com ações para entrar, criar conta ou continuar com Google; o `company_slug` permanece interno e invisível ao cliente.
+- As últimas barbearias escolhidas são lembradas com SecureStore para acesso rápido, sem alterar o isolamento multiempresa.
+- Login, cadastro e recuperação de senha passam a receber a empresa selecionada e exibem somente nome/localização, com opção `Trocar`.
+- O modo profissional continua separado e pode ser acessado diretamente pela tela de descoberta.
+- Adicionada rota nativa `barbearia/[slug]`, preparando deep links como `prumo://barbearia/<slug>` e QR codes por estabelecimento.
+- O endpoint público `/api/v1/mobile/companies` foi ampliado para pesquisar também `city` e `state`, reaproveitando `CompanyProfile` e sem migration nova.
+- Mensagens de autenticação deixam de orientar o usuário a conferir um código técnico de barbearia.
+- PWA sincronizado em `v2718`; Android/iOS build `27018`.
+
+## 2.7.17 — build Android com junction no mesmo drive
+
+- Corrigida a falha `this and base files have different roots` do React Native Codegen, provocada quando o CLI era resolvido em `P:\...` e os módulos autolinkados permaneciam em `D:\...`.
+- Removida a estratégia de build por unidade `SUBST`; o gerador agora cria um junction NTFS curto diretamente no mesmo drive do projeto, preferencialmente `D:\P -> ...\PRUMO\mobile`.
+- `expo prebuild`, React Native Codegen, Gradle, CMake e Ninja passam a executar pelo mesmo caminho curto, evitando raízes diferentes e reduzindo os caminhos de objetos nativos.
+- Aliases `SUBST` legados que apontam para este PRUMO são removidos automaticamente; mapeamentos de outros projetos/usuários não são alterados.
+- O junction escolhido é persistido em `%USERPROFILE%\.prumo\android\build-junction.txt`, validado antes de reutilizar e nunca sobrescreve pasta real existente.
+- Caches `.cxx` são renovados uma única vez na migração `junction-v1`; dependências, Gradle cache e assinatura persistente são preservados.
+- O fingerprint nativo foi atualizado para `junction-v1`, garantindo um único prebuild de migração e retomando o build incremental nas execuções seguintes.
+- PWA sincronizado em `v2717`; Android/iOS build `27017`.
+
 ## 2.7.16 — Expo prebuild compatível com alias curto no Windows
 
 - Corrigida a falha `Couldn't find "package.json" up from path "P:\\"` do `expo-modules-autolinking` quando o prebuild era iniciado na raiz da unidade `SUBST`.
@@ -21,7 +128,7 @@
 - Mantidas as otimizações de dependências, daemon/build cache, ABIs ARM, assinatura persistente e publicação automática Hostinger.
 - Versão sincronizada em `2.7.15`, Android/iOS build `27015` e cache PWA `v2715`.
 
-## 2.7.15 — fingerprint compatível com package-lock v3 no PowerShell 5.1
+## 2.7.14 — fingerprint compatível com package-lock v3 no PowerShell 5.1
 
 - Corrigida a causa real do erro imediato `o valor do argumento "name" não é válido`: o Windows PowerShell 5.1 não consegue converter com `ConvertFrom-Json` o objeto `packages` do `package-lock.json` v3 porque ele contém a chave raiz vazia `""`.
 - O fingerprint de dependências deixa de desserializar o `package-lock.json`; o lockfile passa a ser normalizado como texto bruto, neutralizando apenas as duas ocorrências da versão do aplicativo raiz.
@@ -30,7 +137,7 @@
 - Adicionada regressão para proibir `ConvertFrom-Json` do `package-lock.json` dentro do gerador Mobile.
 - Versão sincronizada em `2.7.15`, Android/iOS build `27015` e cache PWA `v2715`.
 
-## 2.7.15 — compatibilidade do fingerprint com Windows PowerShell 5.1
+## 2.7.13 — compatibilidade do fingerprint com Windows PowerShell 5.1
 
 - Corrigido erro imediato `o valor do argumento "name" não é válido` no gerador Mobile ao calcular o fingerprint de dependências no Windows PowerShell 5.1.
 - O cálculo incremental não usa mais o indexador `PSObject.Properties['nome']` para propriedades opcionais ausentes; a leitura agora é explícita e compatível com PowerShell 5.1.

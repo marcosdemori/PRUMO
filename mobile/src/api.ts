@@ -1,6 +1,7 @@
 export const API_URL=(process.env.EXPO_PUBLIC_API_URL||'https://noprumo.megaonline.app.br/api/v1/mobile').replace(/\/$/,'');
 export const WEB_URL=(process.env.EXPO_PUBLIC_WEB_URL||API_URL.replace(/\/api\/v1\/mobile$/,'')).replace(/\/$/,'');
 const API_TIMEOUT_MS=20000;
+export const API_CANCELLED_STATUS=499;
 
 export class ApiError extends Error {
   constructor(message:string,public status:number,public fields?:Record<string,string[]>){super(message);}
@@ -10,11 +11,10 @@ export async function api<T>(path:string,options:RequestInit={},token?:string|nu
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),API_TIMEOUT_MS);
   const originalSignal=options.signal;
-  const abortFromCaller=()=>controller.abort();
-  if(originalSignal){
-    if(originalSignal.aborted)controller.abort();
-    else originalSignal.addEventListener('abort',abortFromCaller,{once:true});
-  }
+  let cancelledByCaller=!!originalSignal?.aborted;
+  const abortFromCaller=()=>{cancelledByCaller=true;controller.abort()};
+  if(originalSignal&&!originalSignal.aborted)originalSignal.addEventListener('abort',abortFromCaller,{once:true});
+  if(cancelledByCaller)controller.abort();
 
   try{
     const response=await fetch(`${API_URL}${path}`,{
@@ -34,6 +34,7 @@ export async function api<T>(path:string,options:RequestInit={},token?:string|nu
     return body as T;
   }catch(error){
     if(error instanceof ApiError)throw error;
+    if(cancelledByCaller||originalSignal?.aborted)throw new ApiError('Solicitação cancelada.',API_CANCELLED_STATUS);
     if(controller.signal.aborted)throw new ApiError('A conexão demorou demais. Verifique sua internet e tente novamente.',0);
     throw new ApiError('Não foi possível conectar ao PRUMO. Verifique sua internet e tente novamente.',0);
   }finally{

@@ -35,3 +35,14 @@ Os dados operacionais são isolados por `company_id` e, quando aplicável, `bran
 ## Banco
 
 MariaDB/MySQL com migrations Laravel. O snapshot `database/schema/prumo.sql` é apenas referência; atualizações devem ser realizadas por migrations.
+## Otimizacoes de leitura Mobile (2.7.19)
+
+- A descoberta de barbearias filtra `active`, `booking_enabled` e acesso SaaS valido antes do `LIMIT`, evitando N+1 e resultados que desapareceriam apos a consulta.
+- O middleware Mobile carrega a assinatura junto da empresa para o `SaasService` reutilizar a relacao.
+- O modo `Qualquer disponivel` consulta agendas, compromissos e bloqueios em lote e calcula os slots em memoria por profissional.
+- O aplicativo compartilha um cache curto do `/bootstrap` e cancela buscas obsoletas de descoberta/horarios, reduzindo trafego e condicoes de corrida em redes lentas.
+
+
+## Workspace Android local (2.7.22)
+
+O build Android local é isolado em `<drive>:\MobileApp\PRUMO\build`, uma cópia física curta da pasta `mobile`. Não há junction ou SUBST. Expo/Codegen/Gradle/CMake/Ninja trabalham na mesma identidade de caminho, enquanto caches Gradle/npm/Expo permanecem em `<drive>:\MobileApp\PRUMO\cache`. Artefatos e logs são copiados de volta para a árvore original. A raiz gerada possui quota automática de 8 GB, verificada no máximo a cada 24 horas; temporários por execução são descartados no encerramento e caches CMake são renovados quando as dependências mudam.

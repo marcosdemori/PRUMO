@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.16</h1>
+  <h1>PRUMO v2.7.25</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -36,51 +36,19 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.16
+## Destaques da 2.7.25
 
-- corrigido o autolinking do Expo: `expo prebuild` roda pelo caminho físico do projeto, enquanto Gradle/CMake/Ninja usam a unidade `SUBST`;
-- o alias curto agora aponta para a raiz do PRUMO e o build usa `P:\mobile\android`, evitando que `mobile` seja a raiz lógica do drive e mantendo o caminho nativo curto;
-- aliases legados da 2.7.15 (`P:` apontando direto para `mobile`) são migrados automaticamente;
-- isso elimina `Couldn't find package.json up from path "P:\\"` sem reintroduzir o erro de caminho maior que 260 caracteres do Ninja;
-- Android Studio também é aberto pelo alias curto para que builds iniciados pela IDE mantenham a proteção de caminho;
-- build Android usa automaticamente um alias curto via `SUBST` para evitar o limite de 260 caracteres do Ninja/CMake no Windows, sem mover o projeto;
-- caches `.cxx` antigos são renovados somente na primeira migração para o caminho curto, preservando `node_modules` e o cache Gradle;
-- corrigida a causa real do erro de argumento `name` no Windows PowerShell 5.1: o fingerprint não usa mais `ConvertFrom-Json` no `package-lock.json` v3, que contém a chave raiz vazia `packages[""]` e não pode ser desserializada corretamente pelo PowerShell 5.1;
-- build Android incremental: evita `npm ci`, `expo prebuild`, bundle duplicado e preflight Java quando nada relevante mudou;
-- Gradle com daemon, paralelismo e build cache preservados entre tentativas;
-- release Android limitado aos ABIs ARM usados em aparelhos físicos, reduzindo trabalho nativo;
-- diagnóstico profundo continua disponível com `PRUMO_MOBILE_DEEP_PREFLIGHT=1`.
-
-- O build Android agora captura o erro real do Gradle em log dedicado e exibe automaticamente `What went wrong`/`Caused by` quando a compilação falha.
-- O diagnóstico profundo de bundle/Java continua disponível sob demanda, sem duplicar trabalho no build normal.
-- O gerador prioriza **JDK 17**, recomendado pelo React Native 0.86 e usado pela imagem oficial do Expo SDK 57; JDK superior vira fallback com aviso.
-- Android SDK Platform 36, Build-Tools 36.0.0 e NDK 27.1 são verificados antes da compilação, com reparo seguro de estruturas acidentalmente aninhadas.
-- A Central alerta quando `Android SDK Command-line Tools (latest)` está ausente, reduzindo o risco do aviso de SDK XML incompatível observado no Windows.
-- Corrigido o bundle Android release que falhava com `Unable to resolve module expo-application` dentro de `expo-notifications`.
-- `expo-application ~57.0.2` voltou a ser dependência direta e o `package-lock.json` foi sincronizado.
-- O gerador Mobile agora valida módulos Expo críticos antes do prebuild/Gradle, evitando descobrir dependência ausente somente na etapa de bundle.
-- Builds release/publicação definem `NODE_ENV=production` automaticamente para Expo/Metro.
-- Corrigido o build Android que falhava em `com.facebook.react.settings`/`KotlinScriptHost`: o PRUMO não remove mais o plugin Foojay do React Native.
-- React Native `0.86.2` usa novamente o Foojay oficial `1.0.0` com Gradle Wrapper `9.3.1`.
-- O Gradle do PRUMO agora usa cache persistente e isolado em `%USERPROFILE%\.prumo\gradle`, evitando colisão com caches Kotlin/Gradle de outros projetos.
-- Instalações que ainda tenham o workaround antigo em `node_modules` são reparadas automaticamente no próximo build, sem reinstalar os 559 pacotes apenas por isso.
-- A importação de JKS/EAS continua validando separadamente senha do keystore, alias e senha da chave e preservando a keystore em `%USERPROFILE%\.prumo\android`.
-
-- Central Windows reorganizada no padrão operacional do MegaMonetis, mantendo `PRUMO.bat` como único launcher;
-- rotina Android centralizada em `mobile/scripts/Gerar-Apk.ps1`, com logs, fingerprint das dependências, typecheck, JDK/SDK, APK debug, release local assinado, Android Studio e EAS;
-- nova opção **Gerar APK oficial + publicar na Hostinger — automático**, que executa build, empacotamento, upload e validação em uma única rotina;
-- assinatura Android persistente fica fora do projeto; no primeiro build oficial a própria Central reutiliza uma chave anterior/EAS ou cria automaticamente a primeira chave oficial, e depois reaproveita sempre a mesma;
-- `npm run build:android:local`, `build:android:release` e `publish:android:hostinger` delegam ao mesmo gerador, sem segunda implementação do build;
-- artefatos locais ficam em `mobile/dist` e logs em `mobile/logs`, ambos acessíveis pela Central;
-- publicação Hostinger unificada em PowerShell com configurar/testar/publicar/listar e suporte a FTP, FTPS e SFTP;
-- `latest.json` é publicado por último e senhas de FTP/FTPS e assinatura não entram no projeto;
-- diagnóstico remoto da Web/API continua obrigatório antes da distribuição do APK;
-- permanecem as melhorias anteriores de responsividade SaaS, BI, agenda centralizada, WhatsApp conversacional, avaliações e PIX integrado.
-
-### Publicação Mobile em duas fases quando necessário
-
-O comando `PRUMO.bat mobile publish` é automático, mas não libera um APK incompatível: se a Web/API de produção estiver atrasada, ele gera e envia o `PRUMO.apk` normalmente e preserva o `latest.json`. Após atualizar o Laravel, `PRUMO.bat mobile hostinger-activate` libera a versão sem recompilar.
-
+- publicação Hostinger passa a tratar `550` no comando FTP `SIZE` como limitação do servidor, não como falha automática do upload;
+- quando `SIZE` não está disponível, `PRUMO.apk` e `latest.json` são conferidos por SHA-256 via download FTP em streaming antes de liberar a atualização;
+- `hostinger-publish` continua reaproveitando `dist/mobile`, portanto uma falha de canal pode ser corrigida e republicada sem recompilar o APK;
+- release Mobile permanece atômico: APK e manifesto usam a versão capturada no início do build e não podem misturar versões se a pasta fonte mudar durante o Gradle;
+- consistência de VERSION/package/app/buildCode continua verificada antes da compilação;
+- `CMAKE_OBJECT_PATH_MAX` retorna a `240`, pois o log real mostrou que `180` aumentava os avisos do Codegen; o workspace físico curto e Ninja 1.13.2 continuam sendo as proteções principais;
+- WhatsApp no cadastro e no Perfil usa máscara brasileira em tempo real, enquanto a API recebe somente os dígitos;
+- nascimento é exibido em `DD/MM/AAAA` e convertido para `AAAA-MM-DD` somente no envio;
+- descoberta de barbearias, disponibilidade em lote, cache de bootstrap e proteções contra respostas fora de ordem permanecem ativas;
+- build Android usa `D:\MobileApp\PRUMO\build`, com caches dedicados, quota de 8 GB, sem junction e sem `SUBST`;
+- nenhuma migration e nenhuma dependência nova.
 
 ## Visão geral
 
@@ -395,9 +363,9 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.16`
-- release: `2.7.16`
-- versionCode/buildNumber: `27016`
+- versão do aplicativo: `2.7.25`
+- release: `2.7.25`
+- versionCode/buildNumber: `27025`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

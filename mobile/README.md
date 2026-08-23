@@ -1,3 +1,7 @@
+## Build Android físico no Windows
+
+A Central sincroniza este diretório para `<drive>:\MobileApp\PRUMO\build` antes de builds Android locais. Dependências, Android gerado e caches ficam fora da árvore Git em `MobileApp\PRUMO`, sem junction/SUBST. Artefatos finais e logs continuam voltando para `mobile\dist` e `mobile\logs` no projeto original.
+
 # PRUMO Mobile para Android e iOS
 
 A pasta `mobile` contem o unico aplicativo oficial do PRUMO em React Native + Expo. Nao existe BAT proprio dentro desta pasta: toda a administracao Windows fica concentrada em `PRUMO.bat`, na raiz.
@@ -13,6 +17,16 @@ mobile/
 ├── eas.json                 Perfis de build EAS
 └── package-lock.json        Lockfile canonico do Mobile
 ```
+
+## Experiencia do cliente
+
+Ao abrir o aplicativo sem sessao, o cliente entra em **Encontre sua barbearia**. A busca aceita nome, cidade ou UF e nao exibe o slug tecnico da empresa. Depois da escolha, o perfil da barbearia oferece login, cadastro e Google; as ultimas cinco barbearias ficam no SecureStore para acesso rapido.
+
+A rota `barbearia/[slug]` tambem permite deep links como `prumo://barbearia/barbearia-modelo`, preparando QR codes e links diretos por estabelecimento. O acesso de profissionais continua separado.
+
+## Velocidade e estabilidade
+
+O catalogo autenticado (`/bootstrap`) e reutilizado em memoria por ate 60 segundos entre Inicio e Agendamento; o gesto de atualizar ignora o cache. Pesquisas de barbearias, horarios e datas da agenda profissional cancelam a requisicao anterior quando a selecao muda, evitando respostas antigas sobrescrevendo a tela. O modo **Qualquer disponivel** calcula os horarios dos profissionais em lote no backend.
 
 ## Central Windows
 

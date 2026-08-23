@@ -1,12 +1,19 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const args = new Set(process.argv.slice(2));
+const rawArgs = process.argv.slice(2);
+const args = new Set(rawArgs);
 const enableReleaseSigning = args.has('--release-signing');
-
-const mobileRoot = join(root, 'mobile');
+const mobileRootArgIndex = rawArgs.indexOf('--mobile-root');
+if (mobileRootArgIndex >= 0 && !rawArgs[mobileRootArgIndex + 1]) {
+  console.error('[ERRO] --mobile-root exige um caminho.');
+  process.exit(1);
+}
+const mobileRoot = mobileRootArgIndex >= 0
+  ? resolve(rawArgs[mobileRootArgIndex + 1])
+  : join(root, 'mobile');
 const reactNativePackage = JSON.parse(readFileSync(join(mobileRoot, 'package.json'), 'utf8'));
 const reactNativeVersion = String(reactNativePackage.dependencies?.['react-native'] || '').trim();
 const supportedGradleByReactNative = new Map([
@@ -122,6 +129,7 @@ function setGradleProperty(name, value) {
 setGradleProperty('org.gradle.daemon', 'true');
 setGradleProperty('org.gradle.parallel', 'true');
 setGradleProperty('org.gradle.caching', 'true');
+setGradleProperty('org.gradle.jvmargs', '-Xmx2048m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8');
 // Release distribuido nao precisa dos ABIs x86/x86_64 de emulador.
 setGradleProperty('reactNativeArchitectures', enableReleaseSigning ? 'armeabi-v7a,arm64-v8a' : 'armeabi-v7a,arm64-v8a,x86,x86_64');
 if (gradleProperties !== originalGradleProperties) writeFileSync(gradlePropertiesFile, gradleProperties, 'utf8');
@@ -138,6 +146,29 @@ if (!expectedVersionName || !Number.isInteger(expectedVersionCode) || expectedVe
 const appGradleVersionFile = join(mobileRoot, 'android', 'app', 'build.gradle');
 let appGradleVersionText = readFileSync(appGradleVersionFile, 'utf8');
 const originalAppGradleVersionText = appGradleVersionText;
+
+// Em Windows o Codegen do React Native produz nomes de objetos muito longos.
+// Informar o limite ao CMake permite que ele encurte/hash caminhos antes de o
+// Ninja atingir o limite Win32 de 260 caracteres.
+const cmakePathMarker = '// PRUMO Windows short-path CMake';
+const cmakeObjectLimit = 240;
+const cmakeObjectArgument = `-DCMAKE_OBJECT_PATH_MAX=${cmakeObjectLimit}`;
+if (!appGradleVersionText.includes(cmakePathMarker)) {
+  const defaultConfigPattern = /(\s+defaultConfig\s*\{\r?\n)/;
+  if (!defaultConfigPattern.test(appGradleVersionText)) {
+    console.error('[ERRO] Nao foi possivel localizar defaultConfig no build.gradle para configurar CMAKE_OBJECT_PATH_MAX.');
+    process.exit(1);
+  }
+  const cmakeConfig = `        ${cmakePathMarker}\n        externalNativeBuild {\n            cmake {\n                arguments "${cmakeObjectArgument}"\n            }\n        }\n`;
+  appGradleVersionText = appGradleVersionText.replace(defaultConfigPattern, `$1${cmakeConfig}`);
+  console.log(`[OK] CMAKE_OBJECT_PATH_MAX=${cmakeObjectLimit} aplicado em ${appGradleVersionFile}.`);
+} else if (!appGradleVersionText.includes(cmakeObjectArgument)) {
+  const oldCmakeObjectArgument = /-DCMAKE_OBJECT_PATH_MAX=\d+/g;
+  appGradleVersionText = appGradleVersionText.replace(oldCmakeObjectArgument, cmakeObjectArgument);
+  console.log(`[OK] CMAKE_OBJECT_PATH_MAX atualizado para ${cmakeObjectLimit} em ${appGradleVersionFile}.`);
+} else {
+  console.log(`[FAST] CMAKE_OBJECT_PATH_MAX=${cmakeObjectLimit} ja configurado.`);
+}
 const versionCodePattern = /versionCode\s+\d+/;
 const versionNamePattern = /versionName\s+"[^"]+"/;
 if (!versionCodePattern.test(appGradleVersionText) || !versionNamePattern.test(appGradleVersionText)) {

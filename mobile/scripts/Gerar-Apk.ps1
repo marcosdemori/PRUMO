@@ -7,25 +7,34 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$mobileRoot = Split-Path -Parent $PSScriptRoot
-$projectRoot = Split-Path -Parent $mobileRoot
+$sourceMobileRoot = Split-Path -Parent $PSScriptRoot
+$mobileRoot = $sourceMobileRoot
+$projectRoot = Split-Path -Parent $sourceMobileRoot
 $androidDir = Join-Path $mobileRoot 'android'
-$distDir = Join-Path $mobileRoot 'dist'
-$logDir = Join-Path $mobileRoot 'logs'
+$distDir = Join-Path $sourceMobileRoot 'dist'
+$logDir = Join-Path $sourceMobileRoot 'logs'
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $logFile = Join-Path $logDir ("prumo-mobile-{0}-{1}.log" -f $BuildType, $timestamp)
 $dependencyMarker = Join-Path $mobileRoot 'node_modules\.prumo-dependencies-v2.sha256'
 $nativeMarker = Join-Path $mobileRoot '.prumo-native.sha256'
 $signingEnvFile = Join-Path $env:USERPROFILE '.prumo\android\signing.env'
-$gradleUserHome = Join-Path $env:USERPROFILE '.prumo\gradle'
-$gradleToolchainMarker = Join-Path $gradleUserHome '.prumo-toolchain.txt'
-$expectedGradleToolchain = 'react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=5'
+$gradleUserHome = '' # definido pelo workspace fisico Android local
+$gradleToolchainMarker = ''
+$expectedGradleToolchain = 'react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=7'
 $shortBuildStateDir = Join-Path $env:USERPROFILE '.prumo\android'
-$shortBuildDriveMarker = Join-Path $shortBuildStateDir 'build-drive.txt'
-$shortBuildSchemaMarker = Join-Path $shortBuildStateDir 'build-path-schema.txt'
+$shortBuildDriveMarker = Join-Path $shortBuildStateDir 'build-drive.txt' # legado SUBST
+$shortBuildJunctionMarker = Join-Path $shortBuildStateDir 'build-junction.txt' # legado junction
+$shortBuildSchemaMarker = Join-Path $shortBuildStateDir 'build-path-schema.txt' # legado junction
 $script:androidBuildMobileRoot = $mobileRoot
 $script:androidBuildDir = $androidDir
-$script:androidBuildDrive = ''
+$script:physicalBuildBase = ''
+$script:physicalBuildRoot = ''
+$script:physicalCacheRoot = ''
+$script:physicalRunTemp = ''
+$script:ninjaReplacement = $null
+$script:dependenciesChanged = $false
+$script:physicalWorkspaceMaxBytes = [int64](8GB)
+$script:physicalWorkspaceQuotaHours = 24
 $transcriptStarted = $false
 
 function Write-Section {
@@ -149,7 +158,7 @@ function Get-NativeConfigurationFingerprint {
     $normalizedApp = $app | ConvertTo-Json -Depth 100 -Compress
     $configPath = Join-Path $mobileRoot 'app.config.js'
     $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -LiteralPath $configPath -Raw } else { '' }
-    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`nshort-build-path=subst-v3`n" + (Get-DependencyFingerprint))
+    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`nshort-build-path=physical-workspace-v1`n" + (Get-DependencyFingerprint))
 }
 
 function Test-DependencyInstallCurrent {
@@ -198,6 +207,8 @@ function Assert-MobileRuntimeDependencies {
 
 function Ensure-MobileDependencies {
     param([string]$NpmCommand)
+
+    $script:dependenciesChanged = $false
 
     $hasExpo = Test-Path -LiteralPath (Join-Path $mobileRoot 'node_modules\expo\package.json') -PathType Leaf
     $current = Test-DependencyInstallCurrent
@@ -254,6 +265,74 @@ function Ensure-MobileDependencies {
         Pop-Location
     }
     Save-DependencyInstallFingerprint
+    $script:dependenciesChanged = $true
+}
+
+
+function Format-ByteSize {
+    param([long]$Bytes)
+    if ($Bytes -ge 1GB) { return ('{0:N2} GB' -f ($Bytes / 1GB)) }
+    if ($Bytes -ge 1MB) { return ('{0:N2} MB' -f ($Bytes / 1MB)) }
+    if ($Bytes -ge 1KB) { return ('{0:N2} KB' -f ($Bytes / 1KB)) }
+    return ("{0} B" -f $Bytes)
+}
+
+function Get-DirectorySizeBytes {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return [int64]0 }
+    [int64]$total = 0
+    Get-ChildItem -LiteralPath $Path -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
+        $total += [int64]$_.Length
+    }
+    return $total
+}
+
+function Enforce-PhysicalWorkspaceQuota {
+    param([object]$Paths)
+
+    $quotaMarker = Join-Path $Paths.Base '.prumo-quota-check.txt'
+    $now = [DateTimeOffset]::UtcNow
+    $mustMeasure = $true
+    if (Test-Path -LiteralPath $quotaMarker -PathType Leaf) {
+        try {
+            $lines = @(Get-Content -LiteralPath $quotaMarker -ErrorAction Stop)
+            if ($lines.Count -ge 1 -and -not [string]::IsNullOrWhiteSpace([string]$lines[0])) {
+                $lastCheck = [DateTimeOffset]::Parse([string]$lines[0], [Globalization.CultureInfo]::InvariantCulture)
+                if (($now - $lastCheck).TotalHours -lt $script:physicalWorkspaceQuotaHours) {
+                    $mustMeasure = $false
+                }
+            }
+        } catch {
+            $mustMeasure = $true
+        }
+    }
+
+    if (-not $mustMeasure) {
+        Write-Host ("Verificacao de quota do cache reutilizada; nova medicao em ate {0} hora(s)." -f $script:physicalWorkspaceQuotaHours) -ForegroundColor DarkGray
+        return
+    }
+
+    [int64]$size = Get-DirectorySizeBytes $Paths.Base
+    if ($size -gt $script:physicalWorkspaceMaxBytes) {
+        Write-Warning ("O ambiente dedicado do PRUMO atingiu {0}, acima do limite de {1}. Ele sera recriado para impedir crescimento continuo." -f (Format-ByteSize $size), (Format-ByteSize $script:physicalWorkspaceMaxBytes))
+        $resolvedBase = [IO.Path]::GetFullPath($Paths.Base).TrimEnd('\\')
+        if ((Split-Path -Leaf $resolvedBase) -ne 'PRUMO' -or (Split-Path -Leaf (Split-Path -Parent $resolvedBase)) -ne 'MobileApp') {
+            throw ("Protecao de limpeza recusou caminho inesperado: {0}" -f $resolvedBase)
+        }
+        Remove-Item -LiteralPath $resolvedBase -Recurse -Force -ErrorAction Stop
+        $size = 0
+    } else {
+        Write-Host ("Ambiente dedicado medido: {0}; limite automatico: {1}." -f (Format-ByteSize $size), (Format-ByteSize $script:physicalWorkspaceMaxBytes)) -ForegroundColor DarkGray
+    }
+
+    New-Item -ItemType Directory -Force -Path $Paths.Base | Out-Null
+    Set-Content -LiteralPath $quotaMarker -Value @($now.ToString('o'), [string]$size) -Encoding ASCII
+}
+
+function Remove-PhysicalRunTemp {
+    if ([string]::IsNullOrWhiteSpace($script:physicalRunTemp)) { return }
+    if (-not (Test-Path -LiteralPath $script:physicalRunTemp -PathType Container)) { return }
+    Remove-Item -LiteralPath $script:physicalRunTemp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 function Get-SubstMappings {
@@ -272,17 +351,216 @@ function Get-SubstMappings {
     return $mappings
 }
 
-function Reset-NativeCxxCachesForShortPath {
-    param([string]$DriveLetter)
-
-    New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
-    $schema = "subst-v3|$DriveLetter"
-    $current = ''
-    if (Test-Path -LiteralPath $shortBuildSchemaMarker -PathType Leaf) {
-        $current = (Get-Content -LiteralPath $shortBuildSchemaMarker -Raw -ErrorAction SilentlyContinue).Trim()
+function Remove-LegacyPrumoSubstMappings {
+    # 2.7.15/2.7.16 usavam SUBST. Removemos somente aliases que apontam
+    # para esta instalacao do PRUMO; qualquer outro SUBST do usuario e preservado.
+    $substCommand = Get-Command 'subst.exe' -ErrorAction SilentlyContinue
+    if (-not $substCommand) { return }
+    $projectTarget = (Resolve-Path -LiteralPath $projectRoot).Path.TrimEnd('\\')
+    $mobileTarget = (Resolve-Path -LiteralPath $sourceMobileRoot).Path.TrimEnd('\\')
+    $mappings = Get-SubstMappings
+    foreach ($letter in @($mappings.Keys)) {
+        $mapped = [string]$mappings[$letter]
+        $isPrumoProject = [string]::Equals($mapped, $projectTarget, [StringComparison]::OrdinalIgnoreCase)
+        $isPrumoMobile = [string]::Equals($mapped, $mobileTarget, [StringComparison]::OrdinalIgnoreCase)
+        if (-not ($isPrumoProject -or $isPrumoMobile)) { continue }
+        & $substCommand ("{0}:" -f $letter) /d | Out-Null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host ("[INFO] Alias SUBST legado {0}: removido; o PRUMO agora usa ambiente fisico em MobileApp." -f $letter) -ForegroundColor Yellow
+        }
     }
-    if ($current -eq $schema) { return }
+    if (Test-Path -LiteralPath $shortBuildDriveMarker -PathType Leaf) {
+        Remove-Item -LiteralPath $shortBuildDriveMarker -Force -ErrorAction SilentlyContinue
+    }
+}
 
+function Test-LegacyPrumoJunction {
+    param([string]$Path, [string]$ExpectedTarget)
+    if ([string]::IsNullOrWhiteSpace($Path) -or [string]::IsNullOrWhiteSpace($ExpectedTarget)) { return $false }
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if ($null -eq $item) { return $false }
+    if (-not (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq [IO.FileAttributes]::ReparsePoint)) { return $false }
+
+    $targetProperty = Find-PSObjectProperty $item 'Target'
+    if ($null -ne $targetProperty -and $null -ne $targetProperty.Value) {
+        $rawTarget = @($targetProperty.Value) | Select-Object -First 1
+        if ($rawTarget) {
+            $actualTarget = [string]$rawTarget
+            if (-not [IO.Path]::IsPathRooted($actualTarget)) {
+                $actualTarget = [IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $Path) $actualTarget))
+            }
+            return [string]::Equals($actualTarget.TrimEnd('\\'), $ExpectedTarget.TrimEnd('\\'), [StringComparison]::OrdinalIgnoreCase)
+        }
+    }
+
+    # Em algumas versoes do Windows PowerShell a propriedade Target nao e exposta.
+    # Nesse caso so aceitamos remover o link persistido se a raiz dele identificar
+    # exatamente o Mobile atual por package.json + app.json.
+    return (Test-Path -LiteralPath (Join-Path $Path 'package.json') -PathType Leaf) -and
+           (Test-Path -LiteralPath (Join-Path $Path 'app.json') -PathType Leaf)
+}
+
+function Remove-LegacyPrumoBuildJunction {
+    if (-not (Test-Path -LiteralPath $shortBuildJunctionMarker -PathType Leaf)) { return }
+    $savedLine = (Get-Content -LiteralPath $shortBuildJunctionMarker -Raw -ErrorAction SilentlyContinue).Trim()
+    $parts = @($savedLine -split '\|', 2)
+    $linkPath = if ($parts.Count -gt 0) { [string]$parts[0] } else { '' }
+    $savedTarget = if ($parts.Count -gt 1) { [string]$parts[1] } else { '' }
+    $currentTarget = (Resolve-Path -LiteralPath $sourceMobileRoot).Path.TrimEnd('\\')
+    $belongsToCurrentProject = $savedTarget -and [string]::Equals($savedTarget.TrimEnd('\\'), $currentTarget, [StringComparison]::OrdinalIgnoreCase)
+
+    # Um marcador de outra copia do PRUMO nao deve ser alterado por esta instalacao.
+    if (-not $belongsToCurrentProject) { return }
+
+    if (-not $linkPath -or -not (Test-Path -LiteralPath $linkPath)) {
+        Remove-Item -LiteralPath $shortBuildJunctionMarker -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $shortBuildSchemaMarker -Force -ErrorAction SilentlyContinue
+        return
+    }
+
+    if (-not (Test-LegacyPrumoJunction $linkPath $currentTarget)) {
+        Write-Warning ("O marcador legado aponta para {0}, mas o caminho nao foi reconhecido como junction seguro. Nada foi removido." -f $linkPath)
+        return
+    }
+
+    # RMDIR remove somente o junction, nunca o conteudo do destino.
+    $commandLine = ('rmdir "{0}"' -f $linkPath)
+    & $env:ComSpec /d /s /c $commandLine *> $null
+    if ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $linkPath)) {
+        Write-Host ("[INFO] Junction legado removido: {0}." -f $linkPath) -ForegroundColor Yellow
+        Remove-Item -LiteralPath $shortBuildJunctionMarker -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $shortBuildSchemaMarker -Force -ErrorAction SilentlyContinue
+    } else {
+        Write-Warning ("Nao foi possivel remover o junction legado {0}; o marcador foi preservado para nova tentativa." -f $linkPath)
+    }
+}
+
+function Get-PhysicalAndroidBuildPaths {
+    $source = (Resolve-Path -LiteralPath $sourceMobileRoot).Path
+    $driveRoot = [IO.Path]::GetPathRoot($source)
+    if ([string]::IsNullOrWhiteSpace($driveRoot)) {
+        throw ("Nao foi possivel identificar o drive do Mobile: {0}" -f $source)
+    }
+    $base = Join-Path $driveRoot 'MobileApp\PRUMO'
+    return [pscustomobject]@{
+        Base = $base
+        Build = Join-Path $base 'build'
+        Cache = Join-Path $base 'cache'
+        Gradle = Join-Path $base 'cache\gradle'
+        Npm = Join-Path $base 'cache\npm'
+        Expo = Join-Path $base 'cache\expo'
+        GradleTemp = Join-Path $base 'cache\gradle-runtime-temp'
+        RunTemp = Join-Path $base ("cache\temp\{0}" -f $timestamp)
+        Tools = Join-Path $base 'tools'
+    }
+}
+
+function Sync-MobileProjectToPhysicalBuild {
+    param([string]$Source, [string]$Destination)
+    $robocopy = Require-Command 'robocopy.exe' 'O Robocopy faz parte do Windows 10/11.'
+    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+
+    Write-Step 'Sincronizando projeto em ambiente fisico de caminho curto'
+    Write-Host ("Projeto original          : {0}" -f $Source)
+    Write-Host ("Ambiente fisico de build  : {0}" -f $Destination)
+    Write-Host ("Arquivos externos         : {0}" -f $script:physicalBuildBase)
+    Write-Host '[INFO] Nenhuma junction ou unidade virtual e usada; Expo, Codegen, Gradle, CMake e Ninja trabalham na mesma raiz curta.' -ForegroundColor DarkGray
+
+    $arguments = @(
+        $Source,
+        $Destination,
+        '/MIR',
+        '/R:2',
+        '/W:1',
+        '/NFL',
+        '/NDL',
+        '/NJH',
+        '/NJS',
+        '/NP',
+        '/XD',
+        (Join-Path $Source 'node_modules'),
+        (Join-Path $Source 'android'),
+        (Join-Path $Source 'dist'),
+        (Join-Path $Source 'logs'),
+        (Join-Path $Source '.expo'),
+        (Join-Path $Source '.git'),
+        (Join-Path $Source '.prumo-bundle-check'),
+        '/XF',
+        '.prumo-native.sha256',
+        '.prumo-workspace-source.txt'
+    )
+    & $robocopy @arguments | Out-Null
+    $code = $LASTEXITCODE
+    if ($null -eq $code) { $code = 0 }
+    # Robocopy 0..7 sao codigos de sucesso/alteracoes; 8+ sao falhas.
+    if ($code -ge 8) {
+        throw ("Falha ao sincronizar o Mobile para {0}. Robocopy retornou codigo {1}." -f $Destination, $code)
+    }
+    Set-Content -LiteralPath (Join-Path $Destination '.prumo-workspace-source.txt') -Value ((Resolve-Path -LiteralPath $Source).Path + "`r`n") -Encoding UTF8
+}
+
+function Initialize-PhysicalAndroidBuildWorkspace {
+    Remove-LegacyPrumoSubstMappings
+    Remove-LegacyPrumoBuildJunction
+
+    $paths = Get-PhysicalAndroidBuildPaths
+    $script:physicalBuildBase = $paths.Base
+    $script:physicalBuildRoot = $paths.Build
+    $script:physicalCacheRoot = $paths.Cache
+    $script:physicalRunTemp = $paths.RunTemp
+
+    Enforce-PhysicalWorkspaceQuota $paths
+
+    foreach ($folder in @($paths.Base,$paths.Build,$paths.Cache,$paths.Gradle,$paths.Npm,$paths.Expo,$paths.GradleTemp,$paths.RunTemp,$paths.Tools)) {
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    }
+
+    Sync-MobileProjectToPhysicalBuild $sourceMobileRoot $paths.Build
+
+    # A partir daqui todas as ferramentas nativas usam a copia fisica curta.
+    $script:androidBuildMobileRoot = $paths.Build
+    $script:androidBuildDir = Join-Path $paths.Build 'android'
+    $script:androidBuildJunction = ''
+    $script:physicalBuildRoot = $paths.Build
+    $script:physicalCacheRoot = $paths.Cache
+
+    Set-Variable -Name mobileRoot -Scope Script -Value $paths.Build
+    Set-Variable -Name androidDir -Scope Script -Value (Join-Path $paths.Build 'android')
+    Set-Variable -Name dependencyMarker -Scope Script -Value (Join-Path $paths.Build 'node_modules\.prumo-dependencies-v2.sha256')
+    Set-Variable -Name nativeMarker -Scope Script -Value (Join-Path $paths.Build '.prumo-native.sha256')
+    Set-Variable -Name gradleUserHome -Scope Script -Value $paths.Gradle
+    Set-Variable -Name gradleToolchainMarker -Scope Script -Value (Join-Path $paths.Gradle '.prumo-toolchain.txt')
+
+    $env:npm_config_cache = $paths.Npm
+    $env:EXPO_HOME = $paths.Expo
+    $env:TEMP = $paths.GradleTemp
+    $env:TMP = $paths.GradleTemp
+
+    Write-Host ("[OK] Pasta base dos arquivos gerados: {0}" -f $paths.Base) -ForegroundColor Green
+    Write-Host ("Cache Gradle : {0}" -f $paths.Gradle)
+    Write-Host ("Cache npm    : {0}" -f $paths.Npm)
+    Write-Host ("Cache Expo   : {0}" -f $paths.Expo)
+    Write-Host ("Temp. Gradle : {0}" -f $paths.GradleTemp)
+    Write-Host ("Temp. execucao: {0}" -f $paths.RunTemp)
+    Write-Host ("Limite cache : {0}; medicao a cada {1} hora(s)" -f (Format-ByteSize $script:physicalWorkspaceMaxBytes), $script:physicalWorkspaceQuotaHours)
+}
+
+function Sync-BuildLockfileBackToSource {
+    if ([string]::Equals($mobileRoot, $sourceMobileRoot, [StringComparison]::OrdinalIgnoreCase)) { return }
+    $buildLock = Join-Path $mobileRoot 'package-lock.json'
+    $sourceLock = Join-Path $sourceMobileRoot 'package-lock.json'
+    if (-not (Test-Path -LiteralPath $buildLock -PathType Leaf)) { return }
+    $buildHash = (Get-FileHash -LiteralPath $buildLock -Algorithm SHA256).Hash
+    $sourceHash = if (Test-Path -LiteralPath $sourceLock -PathType Leaf) { (Get-FileHash -LiteralPath $sourceLock -Algorithm SHA256).Hash } else { '' }
+    if ($buildHash -eq $sourceHash) { return }
+    Copy-Item -LiteralPath $buildLock -Destination $sourceLock -Force
+    Write-Host ("[OK] package-lock.json sincronizado de volta para o projeto original: {0}" -f $sourceLock) -ForegroundColor Green
+}
+
+
+function Clear-NativeCxxCaches {
+    param([string]$Reason = 'manutencao do workspace')
     $cacheCandidates = @(
         (Join-Path $androidDir '.cxx'),
         (Join-Path $androidDir 'app\.cxx'),
@@ -298,78 +576,97 @@ function Reset-NativeCxxCachesForShortPath {
         Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction SilentlyContinue
         if (-not (Test-Path -LiteralPath $cache)) { $removed++ }
     }
-    Set-Content -LiteralPath $shortBuildSchemaMarker -Value ($schema + "`r`n") -Encoding ASCII
     if ($removed -gt 0) {
-        Write-Host ("[INFO] {0} cache(s) CMake antigos removidos na migracao para caminho curto." -f $removed) -ForegroundColor Yellow
+        Write-Host ("[INFO] Residuos nativos CMake removidos apos {0}: {1} pasta(s)." -f $Reason, $removed) -ForegroundColor Yellow
     }
+    return $removed
 }
 
-function Initialize-ShortAndroidBuildPath {
-    # A unidade curta aponta para a raiz do projeto, nao diretamente para mobile.
-    # Assim o toolchain nativo usa P:\mobile\android e o Node/Expo nunca recebe a
-    # pasta mobile como raiz logica da unidade, situacao que quebra o find-up do
-    # expo-modules-autolinking no Windows.
-    $target = (Resolve-Path -LiteralPath $projectRoot).Path.TrimEnd('\')
-    $legacyTarget = (Resolve-Path -LiteralPath $mobileRoot).Path.TrimEnd('\')
-    $mappings = Get-SubstMappings
-    $preferred = ''
-    if (Test-Path -LiteralPath $shortBuildDriveMarker -PathType Leaf) {
-        $candidate = (Get-Content -LiteralPath $shortBuildDriveMarker -Raw -ErrorAction SilentlyContinue).Trim().TrimEnd(':').ToUpperInvariant()
-        if ($candidate -match '^[A-Z]$') { $preferred = $candidate }
+function Reset-NativeCxxCachesForPhysicalWorkspace {
+    $marker = Join-Path $script:physicalBuildBase 'build-path-schema.txt'
+    $schema = 'physical-workspace-v1'
+    $current = if (Test-Path -LiteralPath $marker -PathType Leaf) { (Get-Content -LiteralPath $marker -Raw -ErrorAction SilentlyContinue).Trim() } else { '' }
+    if ($current -eq $schema) { return }
+
+    [void](Clear-NativeCxxCaches 'migrar para o workspace fisico')
+    Set-Content -LiteralPath $marker -Value ($schema + "`r`n") -Encoding ASCII
+}
+
+function Ensure-ModernNinja {
+    param([string]$AndroidSdk)
+
+    $expectedVersion = '1.13.2'
+    $expectedSha256 = '07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65'
+    $downloadUrl = 'https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip'
+    $toolDir = Join-Path $script:physicalBuildBase 'tools\ninja\1.13.2'
+    $modernNinja = Join-Path $toolDir 'ninja.exe'
+
+    if (-not (Test-Path -LiteralPath $modernNinja -PathType Leaf)) {
+        New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+        $zip = Join-Path $script:physicalRunTemp 'ninja-win-1.13.2.zip'
+        Write-Host '[INFO] Ninja 1.13.2 ainda nao esta no cache dedicado; baixando uma unica vez...' -ForegroundColor Yellow
+        $previousProtocol = [Net.ServicePointManager]::SecurityProtocol
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing -Uri $downloadUrl -OutFile $zip
+        } finally {
+            [Net.ServicePointManager]::SecurityProtocol = $previousProtocol
+        }
+        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($hash -ne $expectedSha256) {
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            throw ("Checksum do Ninja 1.13.2 invalido. Esperado {0}; recebido {1}." -f $expectedSha256, $hash)
+        }
+        Expand-Archive -LiteralPath $zip -DestinationPath $toolDir -Force
+        Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
     }
 
-    $letters = @()
-    if ($preferred) { $letters += $preferred }
-    $letters += @('P','Q','R','S','T','U','V','W','X','Y','Z')
-    $letters = @($letters | Select-Object -Unique)
-    $substCommand = Require-Command 'subst.exe' 'O comando SUBST do Windows e necessario para evitar o limite de 260 caracteres do Ninja/CMake.'
+    if (-not (Test-Path -LiteralPath $modernNinja -PathType Leaf)) { throw 'Ninja 1.13.2 nao foi preparado corretamente.' }
+    $modernVersion = (& $modernNinja --version 2>$null | Select-Object -First 1).Trim()
+    if ($modernVersion -ne $expectedVersion) { throw ("Ninja dedicado invalido: versao {0}." -f $modernVersion) }
+    Write-Host ("[OK] Ninja moderno reutilizado: {0} ({1})" -f $modernNinja, $modernVersion) -ForegroundColor Green
 
-    foreach ($letter in $letters) {
-        if ($mappings.ContainsKey($letter)) {
-            if ([string]::Equals([string]$mappings[$letter], $target, [StringComparison]::OrdinalIgnoreCase)) {
-                $script:androidBuildDrive = "$letter`:"
-                $script:androidBuildMobileRoot = "$letter`:\mobile"
-                $script:androidBuildDir = "$letter`:\mobile\android"
-                New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
-                Set-Content -LiteralPath $shortBuildDriveMarker -Value ($letter + "`r`n") -Encoding ASCII
-                Reset-NativeCxxCachesForShortPath $letter
-                Write-Host ("[OK] Caminho curto Android reutilizado: {0} -> {1}" -f $script:androidBuildDrive, $target) -ForegroundColor Green
-                Write-Host ("[INFO] Mobile no alias: {0}" -f $script:androidBuildMobileRoot) -ForegroundColor DarkGray
-                return
-            }
+    $sdkNinja = Join-Path $AndroidSdk 'cmake\3.22.1\bin\ninja.exe'
+    if (-not (Test-Path -LiteralPath $sdkNinja -PathType Leaf)) {
+        $sdkNinja = Get-ChildItem -LiteralPath (Join-Path $AndroidSdk 'cmake') -Filter 'ninja.exe' -File -Recurse -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -ExpandProperty FullName -First 1
+    }
+    if (-not $sdkNinja -or -not (Test-Path -LiteralPath $sdkNinja -PathType Leaf)) {
+        throw 'Ninja do CMake do Android SDK nao foi encontrado.'
+    }
 
-            # Migra automaticamente o alias criado pela 2.7.15, que apontava
-            # diretamente para mobile e fazia o Expo enxergar P:\ como raiz do app.
-            if ([string]::Equals([string]$mappings[$letter], $legacyTarget, [StringComparison]::OrdinalIgnoreCase)) {
-                & $substCommand ("{0}:" -f $letter) /d | Out-Null
-                if ($LASTEXITCODE -eq 0) {
-                    [void]$mappings.Remove($letter)
-                    Write-Host ("[INFO] Alias legado {0}: -> mobile removido; migrando para a raiz do PRUMO." -f $letter) -ForegroundColor Yellow
-                } else {
-                    continue
-                }
-            } else {
-                continue
-            }
-        }
-
-        if (Test-Path -LiteralPath ("{0}:\" -f $letter)) { continue }
-        & $substCommand ("{0}:" -f $letter) $target | Out-Null
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath ("{0}:\" -f $letter))) { continue }
-
-        $script:androidBuildDrive = "$letter`:"
-        $script:androidBuildMobileRoot = "$letter`:\mobile"
-        $script:androidBuildDir = "$letter`:\mobile\android"
-        New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
-        Set-Content -LiteralPath $shortBuildDriveMarker -Value ($letter + "`r`n") -Encoding ASCII
-        Reset-NativeCxxCachesForShortPath $letter
-        Write-Host ("[OK] Caminho curto Android criado: {0} -> {1}" -f $script:androidBuildDrive, $target) -ForegroundColor Green
-        Write-Host ("[INFO] Mobile no alias: {0}" -f $script:androidBuildMobileRoot) -ForegroundColor DarkGray
-        Write-Host '[INFO] O alias SUBST reduz os caminhos CMake/Ninja sem mover ou copiar o projeto.' -ForegroundColor DarkGray
+    $sdkVersion = (& $sdkNinja --version 2>$null | Select-Object -First 1).Trim()
+    if ($sdkVersion -eq $expectedVersion) {
+        Write-Host ("[OK] Ninja do Android SDK ja esta em {0}." -f $expectedVersion) -ForegroundColor Green
         return
     }
 
-    throw 'Nao foi possivel reservar uma unidade curta (P:..Z:) para o build Android. Libere uma dessas letras ou defina outro local para o projeto.'
+    $backup = Join-Path $script:physicalRunTemp 'ninja-sdk-original.exe'
+    Copy-Item -LiteralPath $sdkNinja -Destination $backup -Force
+    Copy-Item -LiteralPath $modernNinja -Destination $sdkNinja -Force
+    $appliedVersion = (& $sdkNinja --version 2>$null | Select-Object -First 1).Trim()
+    if ($appliedVersion -ne $expectedVersion) {
+        Copy-Item -LiteralPath $backup -Destination $sdkNinja -Force -ErrorAction SilentlyContinue
+        throw 'Nao foi possivel ativar o Ninja moderno no CMake do Android SDK.'
+    }
+    $script:ninjaReplacement = [pscustomobject]@{ Target = $sdkNinja; Backup = $backup; OriginalVersion = $sdkVersion }
+    Write-Host ("[INFO] Ninja do Android SDK atualizado temporariamente: {0} -> {1}" -f $sdkVersion, $expectedVersion) -ForegroundColor Yellow
+}
+
+function Restore-AndroidSdkNinja {
+    if ($null -eq $script:ninjaReplacement) { return }
+    $targetProperty = Find-PSObjectProperty $script:ninjaReplacement 'Target'
+    $backupProperty = Find-PSObjectProperty $script:ninjaReplacement 'Backup'
+    if ($null -eq $targetProperty -or $null -eq $backupProperty) { return }
+    $target = [string]$targetProperty.Value
+    $backup = [string]$backupProperty.Value
+    if ($target -and $backup -and (Test-Path -LiteralPath $backup -PathType Leaf)) {
+        Copy-Item -LiteralPath $backup -Destination $target -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $target -PathType Leaf) {
+            Write-Host ("[INFO] Ninja original do Android SDK restaurado: {0}" -f $target) -ForegroundColor DarkGray
+        }
+    }
+    $script:ninjaReplacement = $null
 }
 
 function Get-JavaVersionInfo {
@@ -643,18 +940,14 @@ function Prepare-AndroidProject {
     if (Test-NativeProjectCurrent) {
         Write-Host '[FAST] Projeto Android nativo inalterado; expo prebuild foi dispensado.' -ForegroundColor Green
     } else {
-        # O Expo autolinking precisa encontrar package.json subindo a arvore real do
-        # projeto. Quando o cwd e a raiz de uma unidade SUBST (ex.: P:\), o
-        # expo-modules-autolinking pode parar na raiz logica do drive e falhar com
-        # "Couldn't find package.json up from path P:\". O limite de 260 caracteres
-        # existe no CMake/Ninja, nao no prebuild; por isso prebuild roda pelo caminho
-        # fisico e somente Gradle/CMake/Ninja usam o alias curto.
-        Invoke-Native '[1/2] Gerando/atualizando o projeto Android nativo' $NpxCommand @('expo', 'prebuild', '--platform', 'android', '--no-install') $mobileRoot
-        Write-Host ("[OK] Expo prebuild executado pelo caminho real; Gradle usara o alias curto {0}." -f $script:androidBuildDrive) -ForegroundColor Green
+        # Expo, Codegen, Gradle, CMake e Ninja trabalham sobre a mesma copia fisica
+        # curta em <drive>:\MobileApp\PRUMO\build. Nao existe junction nem SUBST.
+        Invoke-Native '[1/2] Gerando/atualizando o projeto Android nativo' $NpxCommand @('expo', 'prebuild', '--clean', '--platform', 'android', '--no-install') $script:androidBuildMobileRoot
+        Write-Host ("[OK] Expo prebuild e Gradle alinhados no workspace fisico: {0}." -f $script:androidBuildMobileRoot) -ForegroundColor Green
         Save-NativeProjectFingerprint
     }
 
-    $prepareArgs = @((Join-Path $projectRoot 'scripts\prepare_android_local_build.mjs'))
+    $prepareArgs = @((Join-Path $projectRoot 'scripts\prepare_android_local_build.mjs'), '--mobile-root', $mobileRoot)
     if ($ReleaseSigning) { $prepareArgs += '--release-signing' }
     Invoke-Native '[2/2] Aplicando configuracao incremental do Gradle' $NodeCommand $prepareArgs $mobileRoot
     Save-NativeProjectFingerprint
@@ -702,25 +995,37 @@ function Copy-ReleaseArtifact {
 
 function Clear-MobileResidues {
     Write-Step '[1/1] Limpando caches e artefatos gerados do Mobile'
-    $paths = @(
-        (Join-Path $mobileRoot '.expo'),
+
+    # Remove aliases antigos com seguranca antes da limpeza externa.
+    Remove-LegacyPrumoSubstMappings
+    Remove-LegacyPrumoBuildJunction
+
+    $paths = Get-PhysicalAndroidBuildPaths
+    $sourcePaths = @(
+        (Join-Path $sourceMobileRoot '.expo'),
         $distDir,
-        (Join-Path $androidDir '.gradle'),
-        (Join-Path $androidDir 'build'),
-        (Join-Path $androidDir 'app\build')
+        (Join-Path $sourceMobileRoot 'android\.gradle'),
+        (Join-Path $sourceMobileRoot 'android\build'),
+        (Join-Path $sourceMobileRoot 'android\app\build')
     )
-    foreach ($path in $paths) {
+    foreach ($path in $sourcePaths) {
         if (Test-Path -LiteralPath $path) {
             Remove-Item -LiteralPath $path -Recurse -Force
             Write-Host ("Removido: {0}" -f $path)
         }
     }
+
+    if (Test-Path -LiteralPath $paths.Base -PathType Container) {
+        Remove-Item -LiteralPath $paths.Base -Recurse -Force
+        Write-Host ("Removido ambiente fisico Android: {0}" -f $paths.Base)
+    }
+
     if (Test-Path -LiteralPath $logDir) {
         Get-ChildItem -LiteralPath $logDir -Filter '*.log' -File -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -ne $logFile } |
             Remove-Item -Force -ErrorAction SilentlyContinue
     }
-    Write-Host 'Preservados: codigo-fonte, package-lock.json, node_modules, .env e configuracoes do projeto.' -ForegroundColor Green
+    Write-Host 'Preservados: codigo-fonte, package-lock.json, node_modules do projeto, .env, assinatura Android e configuracoes.' -ForegroundColor Green
 }
 
 function Copy-DebugArtifact {
@@ -771,6 +1076,18 @@ try {
     $versionFile = Join-Path $projectRoot 'VERSION'
     if (-not (Test-Path -LiteralPath $versionFile)) { throw 'VERSION nao encontrado na raiz do projeto.' }
     $version = (Get-Content -LiteralPath $versionFile -Raw).Trim()
+    $sourcePackageConfig = Get-Content -LiteralPath (Join-Path $sourceMobileRoot 'package.json') -Raw | ConvertFrom-Json
+    $sourceAppConfig = Get-Content -LiteralPath (Join-Path $sourceMobileRoot 'app.json') -Raw | ConvertFrom-Json
+    $mobilePackageVersion = [string]$sourcePackageConfig.version
+    $mobileAppVersion = [string]$sourceAppConfig.expo.version
+    $versionCode = [int]$sourceAppConfig.expo.android.versionCode
+    $iosBuildNumber = [string]$sourceAppConfig.expo.ios.buildNumber
+    if ($mobilePackageVersion -ne $version -or $mobileAppVersion -ne $version) {
+        throw ("Versoes inconsistentes antes do build: VERSION={0}, package.json={1}, app.json={2}. Atualize a base por completo antes de compilar." -f $version, $mobilePackageVersion, $mobileAppVersion)
+    }
+    if ($versionCode -lt 1 -or $iosBuildNumber -ne [string]$versionCode) {
+        throw ("Build Mobile inconsistente antes do build: Android={0}, iOS={1}." -f $versionCode, $iosBuildNumber)
+    }
 
     if ($BuildType -eq 'clean') {
         Clear-MobileResidues
@@ -787,7 +1104,17 @@ try {
     Write-Host ("Node.js : {0}" -f $nodeVersion)
     Write-Host ("npm     : {0}" -f ((& $npmCommand --version).Trim()))
 
+    $usesPhysicalAndroidWorkspace = ($BuildType -in @('check','debug','release','publish','studio'))
+    if ($usesPhysicalAndroidWorkspace) {
+        Initialize-PhysicalAndroidBuildWorkspace
+    }
+
     Ensure-MobileDependencies $npmCommand
+    Sync-BuildLockfileBackToSource
+    if ($usesPhysicalAndroidWorkspace) {
+        if ($script:dependenciesChanged) { [void](Clear-NativeCxxCaches 'atualizar dependencias') }
+        Reset-NativeCxxCachesForPhysicalWorkspace
+    }
 
     Write-Step '[3/5] Executando typecheck do aplicativo nativo'
     Invoke-Native 'TypeScript do PRUMO Mobile' $npmCommand @('run', 'typecheck') $mobileRoot
@@ -808,6 +1135,7 @@ try {
         $env:ANDROID_SDK_ROOT = $androidSdk
         Initialize-PrumoGradleHome
         Assert-AndroidSdkIntegrity $androidSdk
+        if ($usesPhysicalAndroidWorkspace) { Ensure-ModernNinja $androidSdk }
         Write-Host ("Java        : {0}" -f $javaRuntime.Info.Line)
         Write-Host ("JAVA_HOME    : {0}" -f $env:JAVA_HOME)
         Write-Host ("Android SDK  : {0}" -f $androidSdk)
@@ -838,7 +1166,6 @@ try {
     }
 
     if ($BuildType -eq 'debug') {
-        Initialize-ShortAndroidBuildPath
         Prepare-AndroidProject $nodeCommand $npxCommand
         $javaRuntime = Resolve-JavaHome
         $androidSdk = Resolve-AndroidSdk
@@ -891,7 +1218,6 @@ try {
         }
 
         Write-Step '[6/8] Preparando projeto Android para release local'
-        Initialize-ShortAndroidBuildPath
         Prepare-AndroidProject $nodeCommand $npxCommand -ReleaseSigning
         $javaRuntime = Resolve-JavaHome
         $androidSdk = Resolve-AndroidSdk
@@ -928,13 +1254,20 @@ try {
 
         if ($BuildType -eq 'publish') {
             Write-Step '[PUBLICAR] Preparando canal de atualizacao na Hostinger'
-            Invoke-Native 'Preparar pacote de atualizacao' $nodeCommand @((Join-Path $projectRoot 'scripts\prepare_mobile_distribution.mjs'), $artifact) $projectRoot
+            Invoke-Native 'Preparar pacote de atualizacao' $nodeCommand @((Join-Path $projectRoot 'scripts\prepare_mobile_distribution.mjs'), $artifact, $version, [string]$versionCode) $projectRoot
             $publisher = Join-Path $projectRoot 'scripts\publish-mobile-hostinger.ps1'
             if (-not (Test-Path -LiteralPath $publisher)) { throw 'Publicador Hostinger nao encontrado.' }
 
             $publishAction = if ($apiAligned) { 'publish' } else { 'stage' }
             & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $publisher -Action $publishAction
-            if ($LASTEXITCODE -ne 0) { throw ("Publicacao Hostinger falhou com codigo {0}." -f $LASTEXITCODE) }
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host ''
+                Write-Host '[INFO] O APK e o pacote em dist\mobile foram preservados.' -ForegroundColor Yellow
+                Write-Host '[INFO] Corrija/teste o canal Hostinger e publique novamente SEM recompilar:' -ForegroundColor Yellow
+                Write-Host '  PRUMO.bat mobile hostinger-test' -ForegroundColor Cyan
+                Write-Host '  PRUMO.bat mobile hostinger-publish' -ForegroundColor Cyan
+                throw ("Publicacao Hostinger falhou com codigo {0}." -f $LASTEXITCODE)
+            }
 
             if ($apiAligned) {
                 Write-Section 'APK oficial publicado automaticamente'
@@ -956,7 +1289,6 @@ try {
     }
 
     if ($BuildType -eq 'studio') {
-        Initialize-ShortAndroidBuildPath
         Prepare-AndroidProject $nodeCommand $npxCommand
         $javaRuntime = Resolve-JavaHome
         $androidSdk = Resolve-AndroidSdk
@@ -999,6 +1331,8 @@ try {
     Write-Host ("[INFO] Log desta execucao: {0}" -f $logFile)
     exit 1
 } finally {
+    try { Restore-AndroidSdkNinja } catch { Write-Warning ("Falha ao restaurar Ninja original: {0}" -f $_.Exception.Message) }
+    try { Remove-PhysicalRunTemp } catch { Write-Warning ("Falha ao limpar temporarios descartaveis: {0}" -f $_.Exception.Message) }
     if ($transcriptStarted) {
         try { Stop-Transcript | Out-Null } catch { }
     }

@@ -28,9 +28,9 @@ class MobileAuthController extends Controller
             'terms'=>['accepted'],
         ]);
         $email = mb_strtolower(trim($data['email']));
-        $company = Company::with('profile')->where('slug', trim($data['company_slug']))->where('active', true)->first();
+        $company = Company::with(['profile','subscription.plan'])->where('slug', trim($data['company_slug']))->where('active', true)->first();
         if (! $company || ! $saas->canAccess($company) || ! ($company->profile?->booking_enabled ?? true)) {
-            return response()->json(['message'=>'Barbearia não encontrada ou indisponível. Confira o código informado.'], 404);
+            return response()->json(['message'=>'Barbearia não encontrada ou indisponível. Escolha outra barbearia e tente novamente.'], 404);
         }
 
         $account = DB::transaction(function () use ($data, $email, $company) {
@@ -56,7 +56,7 @@ class MobileAuthController extends Controller
     public function verify(Request $request, ClientAppAuthService $auth, SaasService $saas): JsonResponse
     {
         $data = $request->validate(['company_slug'=>['required','string'],'email'=>['required','email'],'code'=>['required','digits:6'],'device_name'=>['nullable','string','max:100']]);
-        $account = ClientAppAccount::with(['company','client'])->whereHas('company',fn($q)=>$q->where('slug',trim($data['company_slug']))->where('active',true))
+        $account = ClientAppAccount::with(['company.subscription.plan','client'])->whereHas('company',fn($q)=>$q->where('slug',trim($data['company_slug']))->where('active',true))
             ->where('email',mb_strtolower(trim($data['email'])))->firstOrFail();
         if (! $account->active || ! $account->client?->active) return response()->json(['message'=>'Este acesso não está mais disponível.'],403);
         $access=$saas->accessState($account->company);
@@ -83,7 +83,7 @@ class MobileAuthController extends Controller
     public function login(Request $request, ClientAppAuthService $auth, SaasService $saas): JsonResponse
     {
         $data=$request->validate(['company_slug'=>['required','string'],'email'=>['required','email'],'password'=>['required','string'],'device_name'=>['nullable','string','max:100']]);
-        $account=ClientAppAccount::with(['company','client'])->whereHas('company',fn($q)=>$q->where('slug',trim($data['company_slug']))->where('active',true))->where('email',mb_strtolower(trim($data['email'])))->first();
+        $account=ClientAppAccount::with(['company.subscription.plan','client'])->whereHas('company',fn($q)=>$q->where('slug',trim($data['company_slug']))->where('active',true))->where('email',mb_strtolower(trim($data['email'])))->first();
         if (! $account || ! $account->active || ! $account->client?->active || ! Hash::check($data['password'],$account->password)) return response()->json(['message'=>'E-mail ou senha inválidos.'],422);
         if (! $account->email_verified_at) return response()->json(['message'=>'Confirme seu e-mail para entrar.','verification_required'=>true],403);
         $access=$saas->accessState($account->company);
@@ -100,7 +100,7 @@ class MobileAuthController extends Controller
         ]);
 
         $accountId = $codes->consume('client', $data['code']);
-        $account = ClientAppAccount::with(['company','client'])->find($accountId);
+        $account = ClientAppAccount::with(['company.subscription.plan','client'])->find($accountId);
         if (! $account || ! $account->active || ! $account->client?->active || ! $account->company?->active) {
             return response()->json(['message'=>'Este acesso não está mais disponível.'], 403);
         }

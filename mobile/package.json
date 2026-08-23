@@ -1,6 +1,6 @@
 {
   "name": "prumo-client-mobile",
-  "version": "2.7.16",
+  "version": "2.7.25",
   "private": true,
   "main": "expo-router/entry",
   "description": "Aplicativo nativo PRUMO para clientes e profissionais",
