@@ -3,9 +3,9 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- release: `2.7.8`
-- versão do aplicativo: `2.7.8`
-- versionCode/buildNumber: `27008`
+- release: `2.7.14`
+- versão do aplicativo: `2.7.14`
+- versionCode/buildNumber: `27014`
 - stack: React Native 0.86, Expo 57 e Expo Router
 
 ## Arquitetura
@@ -70,7 +70,7 @@ PRUMO.bat mobile logs
 PRUMO.bat mobile api
 ```
 
-O gerador grava uma transcricao por execucao em `mobile/logs`. Dependencias existentes sao reaproveitadas enquanto o fingerprint de `package.json` + `package-lock.json` continuar valido. Quando necessario, a rotina executa `npm ci`; se o npm detectar lockfile fora de sincronia, sincroniza somente o lock e repete a instalacao limpa.
+O gerador grava uma transcricao por execucao em `mobile/logs`. Dependencias existentes sao reaproveitadas pelo fingerprint do grafo npm, que ignora apenas `name/version` do pacote raiz. Assim um bump de release nao executa `npm ci` sem necessidade. Quando o grafo realmente muda, a rotina usa `npm ci`; lockfile fora de sincronia continua sendo reparado de forma controlada.
 
 ### Toolchain Gradle isolado
 
@@ -80,7 +80,7 @@ Para evitar que caches Kotlin/Gradle de outros projetos contaminem o build do PR
 GRADLE_USER_HOME=%USERPROFILE%\.prumo\gradle
 ```
 
-A combinação homologada nesta versão é React Native `0.86.2` + Gradle `9.3.1` + `foojay-resolver-convention` `1.0.0`. O `expo prebuild` continua sendo a fonte do projeto Android; o reparador apenas valida essa combinação, restaura automaticamente o plugin oficial caso uma instalação antiga ainda tenha o workaround legado e aplica a assinatura release. O cache isolado é invalidado somente quando a combinação homologada muda.
+A combinação homologada nesta versão é React Native `0.86.2` + Gradle `9.3.1` + `foojay-resolver-convention` `1.0.0`. A Central valida também Android SDK Platform 36, Build-Tools 36.0.0, NDK 27.1.12297006 e as Command-line Tools. No modo normal, Metro e compilação Java rodam uma única vez dentro de `assembleRelease`; para diagnóstico profundo, defina `PRUMO_MOBILE_DEEP_PREFLIGHT=1` e a Central executará também `expo export` e `:app:compileReleaseJavaWithJavac` separados. O projeto Android gerado é reaproveitado quando a configuração nativa não mudou, e o cache isolado só é invalidado quando a combinação homologada realmente muda.
 
 ## APK debug local
 
@@ -90,10 +90,10 @@ Use **Mobile e Android → APK debug local** ou:
 PRUMO.bat mobile debug
 ```
 
-A Central valida o ambiente, executa `expo prebuild`, aplica a compatibilidade Gradle ja existente no PRUMO e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
+A Central valida o ambiente, reaproveita o projeto Android quando possivel (executando `expo prebuild` somente quando necessario), aplica a configuracao Gradle incremental e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
 
 ```text
-mobile\dist\PRUMO-2.7.8-debug.apk
+mobile\dist\PRUMO-2.7.14-debug.apk
 mobile\dist\SHA256SUMS-DEBUG.txt
 mobile\logs\prumo-mobile-debug-<data-hora>.log
 ```
@@ -102,7 +102,7 @@ Requisitos no Windows:
 
 - Node.js 22 ou superior;
 - PowerShell 5.1+;
-- JDK 17 ou superior;
+- **JDK 17 recomendado e priorizado** para React Native 0.86/Expo 57; JDK superior é apenas fallback com aviso;
 - Android Studio e Android SDK instalados;
 - `ANDROID_HOME` configurado ou SDK no caminho padrao `%LOCALAPPDATA%\Android\Sdk`.
 
@@ -143,7 +143,7 @@ PRUMO.bat mobile release
 gera:
 
 ```text
-mobile\dist\PRUMO-2.7.8-release.apk
+mobile\dist\PRUMO-2.7.14-release.apk
 mobile\dist\SHA256SUMS-RELEASE.txt
 ```
 

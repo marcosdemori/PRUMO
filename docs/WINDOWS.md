@@ -86,7 +86,7 @@ Antes de distribuir um APK, execute `PRUMO.bat api-prod` ou **Mobile e Android �
 
 ## Mobile e Android
 
-A Central usa `mobile\scripts\Gerar-Apk.ps1` como única rotina operacional do aplicativo. O BAT apenas organiza menus/comandos e recebe o código de retorno, no mesmo padrão do projeto de referência. O PowerShell grava logs em `mobile\logs`, reaproveita dependências quando o lockfile não mudou, valida TypeScript e concentra JDK/SDK/Gradle.
+A Central usa `mobile\scripts\Gerar-Apk.ps1` como única rotina operacional do aplicativo. O gerador prioriza JDK 17, valida Platform 36/Build-Tools 36/NDK 27.1 e captura o erro completo do Gradle em `mobile\logs`. O BAT apenas organiza menus/comandos e recebe o código de retorno, no mesmo padrão do projeto de referência. O PowerShell grava logs em `mobile\logs`, reaproveita dependências quando o lockfile não mudou, valida TypeScript e concentra JDK/SDK/Gradle.
 
 O APK debug local fica em `mobile\dist`. O pacote final de atualização continua separado em `dist\mobile`, evitando misturar artefato de desenvolvimento com o que será publicado.
 
@@ -111,4 +111,4 @@ A ativação repete o diagnóstico da API, confirma que o APK remoto corresponde
 
 ## Build Android e cache Gradle do PRUMO
 
-Os builds locais usam um cache Gradle próprio em `%USERPROFILE%\.prumo\gradle`. Isso evita incompatibilidades de scripts Kotlin causadas por caches compartilhados entre projetos. Para React Native 0.86.2, a Central valida Gradle 9.3.1 e Foojay 1.0.0 depois de cada `expo prebuild`. Não remova manualmente o bloco `foojay-resolver-convention` de `node_modules/@react-native/gradle-plugin/settings.gradle.kts`; instalações antigas com esse workaround são reparadas automaticamente.
+Os builds locais usam um cache Gradle próprio em `%USERPROFILE%\.prumo\gradle`. Isso evita incompatibilidades de scripts Kotlin causadas por caches compartilhados entre projetos. Para React Native 0.86.2, a Central valida Gradle 9.3.1 e Foojay 1.0.0. O build normal preserva daemon, build cache e caches dos plugins, reaproveita `mobile\android` quando a configuração nativa não mudou e não executa bundle/compilação Java duplicados. Use `set PRUMO_MOBILE_DEEP_PREFLIGHT=1` apenas quando precisar do diagnóstico profundo. Não remova manualmente o bloco `foojay-resolver-convention` de `node_modules/@react-native/gradle-plugin/settings.gradle.kts`; instalações antigas com esse workaround são reparadas automaticamente.

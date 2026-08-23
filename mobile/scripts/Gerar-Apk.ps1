@@ -14,11 +14,12 @@ $distDir = Join-Path $mobileRoot 'dist'
 $logDir = Join-Path $mobileRoot 'logs'
 $timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $logFile = Join-Path $logDir ("prumo-mobile-{0}-{1}.log" -f $BuildType, $timestamp)
-$dependencyMarker = Join-Path $mobileRoot 'node_modules\.prumo-dependencies.sha256'
+$dependencyMarker = Join-Path $mobileRoot 'node_modules\.prumo-dependencies-v2.sha256'
+$nativeMarker = Join-Path $mobileRoot '.prumo-native.sha256'
 $signingEnvFile = Join-Path $env:USERPROFILE '.prumo\android\signing.env'
 $gradleUserHome = Join-Path $env:USERPROFILE '.prumo\gradle'
 $gradleToolchainMarker = Join-Path $gradleUserHome '.prumo-toolchain.txt'
-$expectedGradleToolchain = 'react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;schema=1'
+$expectedGradleToolchain = 'react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=2'
 $transcriptStarted = $false
 
 function Write-Section {
@@ -72,26 +73,83 @@ function Invoke-Native {
     }
 }
 
-function Get-FileFingerprint {
+function Get-StringSha256 {
+    param([string]$Text)
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
-        $buffer = New-Object System.Collections.Generic.List[byte]
-        foreach ($path in @((Join-Path $mobileRoot 'package.json'), (Join-Path $mobileRoot 'package-lock.json'))) {
-            if (-not (Test-Path -LiteralPath $path)) { continue }
-            $bytes = [IO.File]::ReadAllBytes($path)
-            $buffer.AddRange($bytes)
-        }
-        $hash = $sha.ComputeHash($buffer.ToArray())
+        $bytes = [Text.Encoding]::UTF8.GetBytes($Text)
+        $hash = $sha.ComputeHash($bytes)
         return ([BitConverter]::ToString($hash)).Replace('-', '').ToLowerInvariant()
     } finally {
         $sha.Dispose()
     }
 }
 
+function Find-PSObjectProperty {
+    param(
+        [object]$InputObject,
+        [string]$PropertyName
+    )
+
+    if ($null -eq $InputObject -or [string]::IsNullOrWhiteSpace($PropertyName)) { return $null }
+    foreach ($property in @($InputObject.PSObject.Properties)) {
+        if ($property.Name -eq $PropertyName) { return $property }
+    }
+    return $null
+}
+
+function Get-DependencyFingerprint {
+    # O package-lock v3 possui a chave vazia packages[""]. O ConvertFrom-Json do
+    # Windows PowerShell 5.1 nao consegue materializar uma propriedade com nome vazio
+    # e lanca ArgumentException: argumento "name" nao e valido. Por isso o lockfile
+    # e tratado como texto bruto nesta rotina; somente a versao do app raiz e
+    # neutralizada, de forma que bump 2.7.x nao force npm ci sem mudanca de dependencias.
+    $packagePath = Join-Path $mobileRoot 'package.json'
+    $lockPath = Join-Path $mobileRoot 'package-lock.json'
+    $package = Get-Content -LiteralPath $packagePath -Raw | ConvertFrom-Json
+    $lockRaw = Get-Content -LiteralPath $lockPath -Raw
+    $builder = New-Object Text.StringBuilder
+
+    foreach ($sectionName in @('dependencies','devDependencies','optionalDependencies','peerDependencies')) {
+        $sectionProperty = Find-PSObjectProperty $package $sectionName
+        if ($null -eq $sectionProperty -or $null -eq $sectionProperty.Value) { continue }
+        foreach ($prop in @($sectionProperty.Value.PSObject.Properties | Sort-Object -Property Name)) {
+            [void]$builder.AppendLine(("pkg|{0}|{1}|{2}" -f $sectionName, $prop.Name, [string]$prop.Value))
+        }
+    }
+
+    $appVersion = [string]$package.version
+    if (-not [string]::IsNullOrWhiteSpace($appVersion)) {
+        $pattern = '("version"\s*:\s*")' + [regex]::Escape($appVersion) + '(")'
+        $versionRegex = New-Object System.Text.RegularExpressions.Regex($pattern)
+        # package-lock v3 repete a versao do app no topo e em packages[""].
+        # Limitar a duas substituicoes evita tocar versoes de dependencias por acaso.
+        $lockRaw = $versionRegex.Replace($lockRaw, '${1}__PRUMO_APP_VERSION__${2}', 2)
+    }
+
+    [void]$builder.AppendLine('package-lock-v3-normalized')
+    [void]$builder.Append($lockRaw)
+    return (Get-StringSha256 ($builder.ToString()))
+}
+
+function Get-NativeConfigurationFingerprint {
+    # VersionName/versionCode sao sincronizados no build.gradle sem regenerar o Android.
+    $app = Get-Content -LiteralPath (Join-Path $mobileRoot 'app.json') -Raw | ConvertFrom-Json
+    if ($app.expo) {
+        $app.expo.version = '__VERSION__'
+        if ($app.expo.android) { $app.expo.android.versionCode = 0 }
+        if ($app.expo.ios) { $app.expo.ios.buildNumber = '__BUILD__' }
+    }
+    $normalizedApp = $app | ConvertTo-Json -Depth 100 -Compress
+    $configPath = Join-Path $mobileRoot 'app.config.js'
+    $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -LiteralPath $configPath -Raw } else { '' }
+    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`n" + (Get-DependencyFingerprint))
+}
+
 function Test-DependencyInstallCurrent {
     if (-not (Test-Path -LiteralPath (Join-Path $mobileRoot 'node_modules\expo\package.json'))) { return $false }
     if (-not (Test-Path -LiteralPath $dependencyMarker)) { return $false }
-    $expected = Get-FileFingerprint
+    $expected = Get-DependencyFingerprint
     $actual = (Get-Content -LiteralPath $dependencyMarker -Raw).Trim()
     return $expected -and ($expected -eq $actual)
 }
@@ -99,18 +157,50 @@ function Test-DependencyInstallCurrent {
 function Save-DependencyInstallFingerprint {
     $folder = Split-Path -Parent $dependencyMarker
     New-Item -ItemType Directory -Path $folder -Force | Out-Null
-    Set-Content -LiteralPath $dependencyMarker -Value (Get-FileFingerprint) -Encoding ASCII
+    Set-Content -LiteralPath $dependencyMarker -Value (Get-DependencyFingerprint) -Encoding ASCII
+}
+
+function Test-NativeProjectCurrent {
+    if (-not (Test-Path -LiteralPath (Join-Path $androidDir 'gradlew.bat') -PathType Leaf)) { return $false }
+    if (-not (Test-Path -LiteralPath $nativeMarker -PathType Leaf)) { return $false }
+    $expected = Get-NativeConfigurationFingerprint
+    $actual = (Get-Content -LiteralPath $nativeMarker -Raw -ErrorAction SilentlyContinue).Trim()
+    return $expected -and ($expected -eq $actual)
+}
+
+function Save-NativeProjectFingerprint {
+    Set-Content -LiteralPath $nativeMarker -Value (Get-NativeConfigurationFingerprint) -Encoding ASCII
+}
+
+function Assert-MobileRuntimeDependencies {
+    $requiredModules = @(
+        'expo-application',
+        'expo-notifications',
+        'expo-web-browser'
+    )
+    $missing = @()
+    foreach ($module in $requiredModules) {
+        $packageFile = Join-Path $mobileRoot ("node_modules\{0}\package.json" -f $module)
+        if (-not (Test-Path -LiteralPath $packageFile -PathType Leaf)) {
+            $missing += $module
+        }
+    }
+    if ($missing.Count -gt 0) {
+        throw ("Dependencias nativas ausentes: {0}. Execute novamente a Central para reparar pelo package-lock.json." -f ($missing -join ', '))
+    }
 }
 
 function Ensure-MobileDependencies {
     param([string]$NpmCommand)
 
+    $hasExpo = Test-Path -LiteralPath (Join-Path $mobileRoot 'node_modules\expo\package.json') -PathType Leaf
     $current = Test-DependencyInstallCurrent
     if ($current) {
         Push-Location $mobileRoot
         try {
             & $NpmCommand ls --depth=0 --silent *> $null
             if ($LASTEXITCODE -eq 0) {
+                Assert-MobileRuntimeDependencies
                 Write-Step '[2/5] Dependencias Mobile ja instaladas e sincronizadas'
                 return
             }
@@ -118,6 +208,24 @@ function Ensure-MobileDependencies {
             Pop-Location
         }
         Write-Warning 'node_modules existe, mas a arvore de dependencias esta incompleta. Sera reparada.'
+    }
+
+    # Migra o fingerprint antigo sem reinstalar centenas de pacotes quando a arvore
+    # instalada continua valida (caso comum em bump apenas de versao).
+    if ($hasExpo) {
+        Push-Location $mobileRoot
+        try {
+            & $NpmCommand ls --depth=0 --silent *> $null
+            if ($LASTEXITCODE -eq 0) {
+                Assert-MobileRuntimeDependencies
+                Save-DependencyInstallFingerprint
+                Write-Step '[2/5] Dependencias existentes validadas; reinstalacao dispensada'
+                Write-Host '[OK] Fingerprint atualizado sem executar npm ci.' -ForegroundColor Green
+                return
+            }
+        } finally {
+            Pop-Location
+        }
     }
 
     Write-Step '[2/5] Instalando dependencias Mobile pelo package-lock.json'
@@ -128,19 +236,14 @@ function Ensure-MobileDependencies {
         if ($code -ne 0) {
             Write-Warning 'npm ci falhou. Tentando sincronizar somente o package-lock.json e repetir a instalacao limpa.'
             & $NpmCommand install --package-lock-only --ignore-scripts --no-audit --no-fund
-            if ($LASTEXITCODE -ne 0) {
-                throw 'Nao foi possivel sincronizar o package-lock.json.'
-            }
+            if ($LASTEXITCODE -ne 0) { throw 'Nao foi possivel sincronizar o package-lock.json.' }
             & $NpmCommand ci --no-audit --no-fund
-            if ($LASTEXITCODE -ne 0) {
-                throw 'npm ci continuou falhando depois da sincronizacao do lockfile.'
-            }
+            if ($LASTEXITCODE -ne 0) { throw 'npm ci continuou falhando depois da sincronizacao do lockfile.' }
         }
 
         & $NpmCommand ls --depth=0 --silent *> $null
-        if ($LASTEXITCODE -ne 0) {
-            throw 'A instalacao terminou, mas npm ls detectou dependencias incompletas.'
-        }
+        if ($LASTEXITCODE -ne 0) { throw 'A instalacao terminou, mas npm ls detectou dependencias incompletas.' }
+        Assert-MobileRuntimeDependencies
     } finally {
         Pop-Location
     }
@@ -176,6 +279,20 @@ function Get-JavaVersionInfo {
 
 function Resolve-JavaHome {
     $candidates = New-Object System.Collections.Generic.List[string]
+
+    # React Native 0.86 e a imagem oficial do Expo SDK 57 usam/recomendam JDK 17.
+    # Procuramos primeiro instalacoes 17 explicitas, mesmo que JAVA_HOME aponte para o JBR 21 do Android Studio.
+    foreach ($pattern in @(
+        (Join-Path $env:ProgramFiles 'Microsoft\jdk-17*'),
+        (Join-Path $env:ProgramFiles 'Eclipse Adoptium\jdk-17*'),
+        (Join-Path $env:ProgramFiles 'Java\jdk-17*'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Eclipse Adoptium\jdk-17*'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft\jdk-17*')
+    )) {
+        if (-not $pattern) { continue }
+        Get-Item -Path $pattern -ErrorAction SilentlyContinue | ForEach-Object { $candidates.Add($_.FullName) }
+    }
+
     if ($env:JAVA_HOME) { $candidates.Add($env:JAVA_HOME) }
     $javac = Get-Command 'javac.exe' -ErrorAction SilentlyContinue
     if ($javac) { $candidates.Add((Split-Path -Parent (Split-Path -Parent $javac.Source))) }
@@ -187,6 +304,7 @@ function Resolve-JavaHome {
     }
 
     $checked = @()
+    $supportedFallbacks = @()
     foreach ($candidate in ($candidates | Select-Object -Unique)) {
         if (-not $candidate) { continue }
         $java = Join-Path $candidate 'bin\java.exe'
@@ -195,15 +313,22 @@ function Resolve-JavaHome {
         try {
             $info = Get-JavaVersionInfo $java
             $checked += ("{0} (Java {1})" -f $candidate, $info.Major)
-            if ($info.Major -ge 17) {
-                return [pscustomobject]@{ Home = (Resolve-Path -LiteralPath $candidate).Path; Info = $info }
-            }
+            $resolved = [pscustomobject]@{ Home = (Resolve-Path -LiteralPath $candidate).Path; Info = $info }
+            if ($info.Major -eq 17) { return $resolved }
+            if ($info.Major -gt 17) { $supportedFallbacks += $resolved }
         } catch {
             $checked += ("{0} (invalido)" -f $candidate)
         }
     }
+
+    if ($supportedFallbacks.Count -gt 0) {
+        $fallback = $supportedFallbacks | Select-Object -First 1
+        Write-Warning ("JDK {0} sera usado porque JDK 17 nao foi localizado. React Native 0.86 recomenda JDK 17; se o Gradle falhar, instale Microsoft OpenJDK 17." -f $fallback.Info.Major)
+        return $fallback
+    }
+
     $details = if ($checked.Count) { $checked -join '; ' } else { 'nenhum JDK candidato localizado' }
-    throw ("JDK 17 ou superior nao encontrado. Verificados: {0}" -f $details)
+    throw ("JDK 17 nao encontrado. Verificados: {0}. Instale Microsoft OpenJDK 17 para o toolchain React Native 0.86/Expo 57." -f $details)
 }
 
 function Initialize-PrumoGradleHome {
@@ -248,12 +373,162 @@ function Write-AndroidLocalProperties {
     Set-Content -LiteralPath $path -Value ("# Gerado automaticamente por PRUMO.bat`r`nsdk.dir={0}`r`n" -f $escaped) -Encoding ASCII
 }
 
+
+function Repair-NestedSdkDirectory {
+    param([string]$ParentDirectory, [string]$NestedName, [string]$RequiredFile)
+    $required = Join-Path $ParentDirectory $RequiredFile
+    if (Test-Path -LiteralPath $required -PathType Leaf) { return $false }
+
+    $nested = Join-Path $ParentDirectory $NestedName
+    $nestedRequired = Join-Path $nested $RequiredFile
+    if (-not (Test-Path -LiteralPath $nestedRequired -PathType Leaf)) { return $false }
+
+    Write-Warning ("Estrutura Android SDK aninhada detectada em {0}. Reparando automaticamente." -f $nested)
+    Get-ChildItem -LiteralPath $nested -Force | ForEach-Object {
+        Move-Item -LiteralPath $_.FullName -Destination $ParentDirectory -Force
+    }
+    Remove-Item -LiteralPath $nested -Recurse -Force -ErrorAction SilentlyContinue
+    return (Test-Path -LiteralPath $required -PathType Leaf)
+}
+
+function Assert-AndroidSdkIntegrity {
+    param([string]$AndroidSdk)
+
+    $platformDir = Join-Path $AndroidSdk 'platforms\android-36'
+    if (-not (Test-Path -LiteralPath $platformDir -PathType Container)) {
+        throw ("Android SDK Platform 36 nao encontrado em {0}. Instale Android SDK Platform 36 pelo SDK Manager." -f $platformDir)
+    }
+    [void](Repair-NestedSdkDirectory $platformDir 'android-36' 'android.jar')
+    $androidJar = Join-Path $platformDir 'android.jar'
+    if (-not (Test-Path -LiteralPath $androidJar -PathType Leaf)) {
+        throw ("Android SDK Platform 36 esta incompleto: android.jar nao encontrado em {0}. Reinstale 'Android SDK Platform 36' no SDK Manager." -f $platformDir)
+    }
+
+    $buildToolsDir = Join-Path $AndroidSdk 'build-tools\36.0.0'
+    if (-not (Test-Path -LiteralPath (Join-Path $buildToolsDir 'aapt2.exe') -PathType Leaf)) {
+        throw ("Android SDK Build-Tools 36.0.0 nao encontrado/incompleto em {0}. Instale a versao 36.0.0 pelo SDK Manager." -f $buildToolsDir)
+    }
+
+    $ndkDir = Join-Path $AndroidSdk 'ndk\27.1.12297006'
+    if (Test-Path -LiteralPath $ndkDir -PathType Container) {
+        [void](Repair-NestedSdkDirectory $ndkDir '27.1.12297006' 'source.properties')
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $ndkDir 'source.properties') -PathType Leaf)) {
+        throw ("Android NDK 27.1.12297006 nao encontrado/incompleto em {0}. Instale NDK 27.1.12297006 pelo SDK Manager." -f $ndkDir)
+    }
+
+    $sdkManagerCandidates = @(
+        (Join-Path $AndroidSdk 'cmdline-tools\latest\bin\sdkmanager.bat')
+    )
+    $cmdlineRoot = Join-Path $AndroidSdk 'cmdline-tools'
+    if (Test-Path -LiteralPath $cmdlineRoot) {
+        $cmdlineDirs = @(Get-ChildItem -LiteralPath $cmdlineRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+        foreach ($dir in $cmdlineDirs) {
+            $sdkManagerCandidates += (Join-Path $dir.FullName 'bin\sdkmanager.bat')
+        }
+    }
+    $sdkManager = $sdkManagerCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $sdkManager) {
+        Write-Warning 'Android SDK Command-line Tools nao foram encontrados. Instale "Android SDK Command-line Tools (latest)" no SDK Manager para evitar incompatibilidades de metadata/XML.'
+    } elseif (-not (Test-Path -LiteralPath (Join-Path $AndroidSdk 'cmdline-tools\latest\bin\sdkmanager.bat') -PathType Leaf)) {
+        Write-Warning ("Command-line Tools existem, mas nao ha instalacao 'latest'. Localizado: {0}. Atualize pelo SDK Manager se aparecer aviso de SDK XML." -f $sdkManager)
+    }
+
+    Write-Host '[OK] Android SDK 36, Build-Tools 36.0.0 e NDK 27.1 validados.' -ForegroundColor Green
+}
+
+function Show-GradleFailureSummary {
+    param([string]$GradleLog)
+    if (-not (Test-Path -LiteralPath $GradleLog -PathType Leaf)) { return }
+    $lines = @(Get-Content -LiteralPath $GradleLog -ErrorAction SilentlyContinue)
+    if ($lines.Count -eq 0) { return }
+
+    Write-Host ''
+    Write-Host '---------------- ERRO REAL DO GRADLE ----------------' -ForegroundColor Red
+    $indexes = New-Object System.Collections.Generic.List[int]
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^FAILURE:|^\* What went wrong:|^Execution failed for task|^Could not determine|^Caused by:|MissingValueException|error:|Exception:') {
+            $indexes.Add($i)
+        }
+    }
+    if ($indexes.Count -eq 0) {
+        $start = [Math]::Max(0, $lines.Count - 80)
+        $lines[$start..($lines.Count - 1)] | ForEach-Object { Write-Host $_ }
+    } else {
+        $start = [Math]::Max(0, ($indexes | Select-Object -First 1) - 3)
+        $end = [Math]::Min($lines.Count - 1, $start + 100)
+        $lines[$start..$end] | ForEach-Object { Write-Host $_ }
+    }
+    Write-Host '------------------------------------------------------' -ForegroundColor Red
+    Write-Host ("[INFO] Log Gradle completo: {0}" -f $GradleLog) -ForegroundColor Yellow
+}
+
+function Invoke-GradleDetailed {
+    param(
+        [string]$Description,
+        [string]$GradleCommand,
+        [string[]]$GradleArguments,
+        [string]$WorkingDirectory,
+        [switch]$AllowFailure
+    )
+
+    Write-Step $Description
+    $safeName = ($Description -replace '[^A-Za-z0-9]+','-').Trim('-').ToLowerInvariant()
+    $gradleLog = Join-Path $logDir ("gradle-{0}-{1}.log" -f $safeName, $timestamp)
+    $previous = (Get-Location).Path
+    Set-Location -LiteralPath $WorkingDirectory
+    try {
+        $argText = ($GradleArguments -join ' ')
+        $commandLine = ('""{0}" {1} 2>&1"' -f $GradleCommand, $argText)
+        # Consome a saida textual do Gradle na propria funcao. No Windows PowerShell 5.1,
+        # deixar o Tee-Object escrever no success stream faria a funcao retornar as linhas
+        # do console junto com o objeto abaixo, transformando o chamador em um array.
+        & $env:ComSpec /d /s /c $commandLine | Tee-Object -FilePath $gradleLog | ForEach-Object { Write-Host $_ }
+        $code = $LASTEXITCODE
+        if ($null -eq $code) { $code = 0 }
+        if ($code -ne 0) {
+            Show-GradleFailureSummary $gradleLog
+            if ($AllowFailure) {
+                return [pscustomobject]@{ Success = $false; ExitCode = $code; Log = $gradleLog }
+            }
+            throw ("{0} falhou com codigo {1}. Consulte: {2}" -f $Description, $code, $gradleLog)
+        }
+        return [pscustomobject]@{ Success = $true; ExitCode = 0; Log = $gradleLog }
+    } finally {
+        Set-Location -LiteralPath $previous
+    }
+}
+
+function Test-ReleaseBundle {
+    param([string]$NpxCommand)
+    $checkDir = Join-Path $mobileRoot '.prumo-bundle-check'
+    if (Test-Path -LiteralPath $checkDir) { Remove-Item -LiteralPath $checkDir -Recurse -Force -ErrorAction SilentlyContinue }
+    try {
+        Invoke-Native 'Preflight Metro/Expo do bundle release' $NpxCommand @('expo','export','--platform','android','--output-dir','.prumo-bundle-check') $mobileRoot
+        Write-Host '[OK] Bundle JavaScript/Expo validado.' -ForegroundColor Green
+    } finally {
+        if (Test-Path -LiteralPath $checkDir) { Remove-Item -LiteralPath $checkDir -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 function Prepare-AndroidProject {
     param([string]$NodeCommand, [string]$NpxCommand, [switch]$ReleaseSigning)
-    Invoke-Native '[1/3] Gerando/atualizando o projeto Android nativo' $NpxCommand @('expo', 'prebuild', '--platform', 'android', '--no-install') $mobileRoot
+    if ($ReleaseSigning) {
+        $env:NODE_ENV = 'production'
+        Write-Host '[OK] NODE_ENV=production definido para Expo/Metro no build release.' -ForegroundColor Green
+    }
+
+    if (Test-NativeProjectCurrent) {
+        Write-Host '[FAST] Projeto Android nativo inalterado; expo prebuild foi dispensado.' -ForegroundColor Green
+    } else {
+        Invoke-Native '[1/2] Gerando/atualizando o projeto Android nativo' $NpxCommand @('expo', 'prebuild', '--platform', 'android', '--no-install') $mobileRoot
+        Save-NativeProjectFingerprint
+    }
+
     $prepareArgs = @((Join-Path $projectRoot 'scripts\prepare_android_local_build.mjs'))
     if ($ReleaseSigning) { $prepareArgs += '--release-signing' }
-    Invoke-Native '[2/3] Aplicando compatibilidade do Gradle para build local' $NodeCommand $prepareArgs $mobileRoot
+    Invoke-Native '[2/2] Aplicando configuracao incremental do Gradle' $NodeCommand $prepareArgs $mobileRoot
+    Save-NativeProjectFingerprint
 }
 
 function Read-SigningEnv {
@@ -403,6 +678,7 @@ try {
         $env:ANDROID_HOME = $androidSdk
         $env:ANDROID_SDK_ROOT = $androidSdk
         Initialize-PrumoGradleHome
+        Assert-AndroidSdkIntegrity $androidSdk
         Write-Host ("Java        : {0}" -f $javaRuntime.Info.Line)
         Write-Host ("JAVA_HOME    : {0}" -f $env:JAVA_HOME)
         Write-Host ("Android SDK  : {0}" -f $androidSdk)
@@ -443,7 +719,7 @@ try {
         Write-Step '[3/3] Compilando APK debug local'
         $gradle = Join-Path $androidDir 'gradlew.bat'
         if (-not (Test-Path -LiteralPath $gradle)) { throw 'gradlew.bat nao foi gerado pelo Expo prebuild.' }
-        Invoke-Native 'Gradle assembleDebug' $gradle @('assembleDebug', '--no-daemon', '--no-configuration-cache') $androidDir
+        [void](Invoke-GradleDetailed 'Gradle assembleDebug' $gradle @('assembleDebug','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $androidDir)
         $artifact = Copy-DebugArtifact $version
         Write-Section 'APK debug concluido'
         Write-Host ("Arquivo : {0}" -f $artifact) -ForegroundColor Green
@@ -475,6 +751,15 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'A assinatura Android nao foi configurada/validada.' }
         Read-SigningEnv
 
+        $deepPreflight = ($env:PRUMO_MOBILE_DEEP_PREFLIGHT -eq '1')
+        if ($deepPreflight) {
+            Write-Step '[6/8] Diagnostico profundo do bundle JavaScript/Expo'
+            Test-ReleaseBundle $npxCommand
+        } else {
+            Write-Host ''
+            Write-Host '[FAST] Bundle Expo separado dispensado; assembleRelease fara o bundle uma unica vez.' -ForegroundColor Green
+        }
+
         Write-Step '[6/8] Preparando projeto Android para release local'
         Prepare-AndroidProject $nodeCommand $npxCommand -ReleaseSigning
         $javaRuntime = Resolve-JavaHome
@@ -484,15 +769,34 @@ try {
         $env:ANDROID_SDK_ROOT = $androidSdk
         Write-AndroidLocalProperties $androidSdk
 
-        Write-Step '[7/8] Compilando APK release assinado'
         $gradle = Join-Path $androidDir 'gradlew.bat'
         if (-not (Test-Path -LiteralPath $gradle)) { throw 'gradlew.bat nao foi gerado pelo Expo prebuild.' }
-        Invoke-Native 'Gradle assembleRelease' $gradle @('assembleRelease', '--no-daemon', '--no-configuration-cache') $androidDir
+
+        if ($deepPreflight) {
+            Write-Step '[7/8] Diagnostico profundo do compilador Android'
+            $compileResults = @(Invoke-GradleDetailed 'Gradle compileReleaseJavaWithJavac' $gradle @(':app:compileReleaseJavaWithJavac','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $androidDir -AllowFailure)
+            $compileCheck = $compileResults | Where-Object { $_ -and (Find-PSObjectProperty $_ 'Success') -and (Find-PSObjectProperty $_ 'Log') } | Select-Object -Last 1
+            if ($null -eq $compileCheck) {
+                throw 'O executor Gradle nao retornou um resultado estruturado para o preflight Java.'
+            }
+            if (-not [bool]$compileCheck.Success) {
+                $compileText = (Get-Content -LiteralPath ([string]$compileCheck.Log) -Raw -ErrorAction SilentlyContinue)
+                if ($compileText -match 'MissingValueException|Cannot query the value of this provider') {
+                    Write-Warning 'MissingValueException detectado. Confira Android SDK Command-line Tools (latest) e JDK 17.'
+                }
+                throw ("Diagnostico do compilador Android falhou. Consulte: {0}" -f $compileCheck.Log)
+            }
+        } else {
+            Write-Host '[FAST] Preflight Java separado dispensado; tarefas serao executadas uma unica vez no assembleRelease.' -ForegroundColor Green
+        }
+
+        Write-Step '[7/8] Compilando APK release assinado - modo incremental'
+        [void](Invoke-GradleDetailed 'Gradle assembleRelease' $gradle @('assembleRelease','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $androidDir)
         $artifact = Copy-ReleaseArtifact $version
         Write-Host ("[OK] APK release: {0}" -f $artifact) -ForegroundColor Green
 
         if ($BuildType -eq 'publish') {
-            Write-Step '[8/8] Preparando canal de atualizacao na Hostinger'
+            Write-Step '[PUBLICAR] Preparando canal de atualizacao na Hostinger'
             Invoke-Native 'Preparar pacote de atualizacao' $nodeCommand @((Join-Path $projectRoot 'scripts\prepare_mobile_distribution.mjs'), $artifact) $projectRoot
             $publisher = Join-Path $projectRoot 'scripts\publish-mobile-hostinger.ps1'
             if (-not (Test-Path -LiteralPath $publisher)) { throw 'Publicador Hostinger nao encontrado.' }

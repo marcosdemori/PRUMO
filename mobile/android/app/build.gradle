@@ -92,8 +92,8 @@ android {
         applicationId 'br.com.megaonline.prumo'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 27007
-        versionName "2.7.7"
+        versionCode 27014
+        versionName "2.7.14"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

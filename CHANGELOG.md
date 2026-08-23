@@ -1,4 +1,62 @@
-# Changelog PRUMO
+# Changelog
+
+## 2.7.14 — fingerprint compatível com package-lock v3 no PowerShell 5.1
+
+- Corrigida a causa real do erro imediato `o valor do argumento "name" não é válido`: o Windows PowerShell 5.1 não consegue converter com `ConvertFrom-Json` o objeto `packages` do `package-lock.json` v3 porque ele contém a chave raiz vazia `""`.
+- O fingerprint de dependências deixa de desserializar o `package-lock.json`; o lockfile passa a ser normalizado como texto bruto, neutralizando apenas as duas ocorrências da versão do aplicativo raiz.
+- A otimização permanece: bump de `2.7.x` sem alteração do grafo npm não força `npm ci`, mas qualquer mudança real no lockfile altera o fingerprint.
+- Removido também o último uso de `PSObject.Properties['Success']` no diagnóstico profundo do Gradle, evitando a mesma classe de incompatibilidade no PowerShell 5.1.
+- Adicionada regressão para proibir `ConvertFrom-Json` do `package-lock.json` dentro do gerador Mobile.
+- Versão sincronizada em `2.7.14`, Android/iOS build `27014` e cache PWA `v2714`.
+
+## 2.7.14 — compatibilidade do fingerprint com Windows PowerShell 5.1
+
+- Corrigido erro imediato `o valor do argumento "name" não é válido` no gerador Mobile ao calcular o fingerprint de dependências no Windows PowerShell 5.1.
+- O cálculo incremental não usa mais o indexador `PSObject.Properties['nome']` para propriedades opcionais ausentes; a leitura agora é explícita e compatível com PowerShell 5.1.
+- Dependências opcionais ausentes em `package.json` e campos opcionais do `package-lock.json` passam a ser tratados como ausência válida, sem interromper o build.
+- Mantidas as otimizações da 2.7.12: reutilização de `node_modules`, projeto Android incremental, Gradle daemon/build cache e preflights pesados opcionais.
+- Adicionada regressão estática para impedir a volta do indexador incompatível na rotina de fingerprint.
+- Cache PWA e assets sincronizados em `v2714`; Android/iOS build `27014`.
+
+## 2.7.12 — correção do retorno Gradle no PowerShell 5.1
+
+- Corrigido o erro `A propriedade 'Success' não foi encontrada neste objeto` no diagnóstico Gradle: as linhas de `stdout/stderr` deixam de vazar pelo pipeline de retorno de `Invoke-GradleDetailed`.
+- O executor Gradle agora imprime o console via `Write-Host`, grava o log completo e retorna somente um objeto estruturado com `Success`, `ExitCode` e `Log`.
+- O modo de diagnóstico profundo normaliza explicitamente o resultado antes de consultar `.Success`, mantendo compatibilidade com Windows PowerShell 5.1.
+- Preservadas as otimizações da 2.7.11: sem bundle Metro duplicado, sem preflight Java no caminho normal, `node_modules` reaproveitável e build Gradle incremental.
+- Cache PWA e assets CSS/JS sincronizados em `v2712`.
+- Versão sincronizada em `2.7.12`, Android/iOS build `27012`.
+
+## 2.7.11 — build Android incremental e publicação mais rápida
+
+- O fingerprint de dependências passou a ignorar apenas o número da release: trocar `2.7.x` sem alterar o grafo npm não executa mais `npm ci` desnecessariamente.
+- `node_modules` existente e íntegro migra automaticamente para o novo fingerprint sem reinstalar centenas de pacotes.
+- O build release normal não executa mais um `expo export` completo antes do Gradle nem um `compileReleaseJavaWithJavac` separado; ambos ficaram disponíveis somente no modo de diagnóstico profundo (`PRUMO_MOBILE_DEEP_PREFLIGHT=1`).
+- O projeto Android gerado recebe fingerprint de configuração e pode ser reaproveitado entre tentativas/releases quando a configuração nativa não mudou; `versionName` e `versionCode` são sincronizados sem novo `expo prebuild`.
+- Caches compilados dos plugins React Native/Expo deixam de ser apagados em toda execução e só são renovados quando o toolchain realmente muda.
+- Gradle passa a reaproveitar daemon, build cache e paralelismo no build local.
+- APK release compila apenas `armeabi-v7a` e `arm64-v8a`; ABIs x86/x86_64 continuam disponíveis no debug para emuladores.
+- Mantido log detalhado do Gradle e diagnóstico completo sob demanda, sem penalizar a rotina normal.
+- Versão sincronizada em `2.7.11`, Android/iOS build `27011` e cache PWA `v2711`.
+
+## 2.7.10 — diagnóstico real do Gradle e preflight Android no Windows
+
+- O build Android passa a capturar `stdout` + `stderr` completos do Gradle em log dedicado, executando com `--console=plain --stacktrace`; em falha, a Central mostra automaticamente o bloco `What went wrong`/`Caused by` em vez de apenas `BUILD FAILED`.
+- Adicionado preflight `:app:compileReleaseJavaWithJavac` antes do `assembleRelease`, reduzindo o tempo para detectar problemas de JDK/SDK/AGP.
+- O bundle JavaScript/Expo é validado antes do Gradle com `expo export`, evitando descobrir erros de Metro somente no final da compilação nativa.
+- O gerador prioriza JDK 17 para React Native 0.86/Expo SDK 57 e só usa JDK superior como fallback com aviso explícito.
+- Android SDK Platform 36, Build-Tools 36.0.0 e NDK 27.1.12297006 passam por validação prévia; estruturas acidentalmente aninhadas `android-36/android-36` e `ndk/<versao>/<versao>` são reparadas automaticamente quando o arquivo canônico está ausente.
+- A Central alerta quando `Android SDK Command-line Tools (latest)` não está instalado, cenário compatível com o aviso de SDK XML divergente observado no Windows.
+- O cache Gradle isolado recebeu novo schema para renovar bytecode/cache após a mudança de toolchain.
+- Versão sincronizada em `2.7.10`, Android/iOS build `27010` e cache PWA `v2710`.
+
+## 2.7.9 — correção do bundle release e dependências Expo
+
+- `expo-application ~57.0.2` voltou a ser dependência direta porque `expo-notifications 57.0.13` o importa no bundle de notificações; isso corrige o erro `Unable to resolve module expo-application` no `assembleRelease`.
+- `package.json` e `package-lock.json` foram sincronizados com a dependência nativa necessária.
+- O gerador Mobile valida módulos Expo críticos antes do prebuild/Gradle, evitando descobrir dependências ausentes somente depois de vários minutos de compilação.
+- Builds `release` e `publish` definem `NODE_ENV=production` antes do Expo prebuild/Metro.
+- Versão sincronizada em `2.7.9`, Android/iOS build `27009` e cache PWA `v2709`.
 
 ## 2.7.8 — correção definitiva do toolchain Gradle/React Native no Windows
 

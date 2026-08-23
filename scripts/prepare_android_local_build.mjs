@@ -68,13 +68,6 @@ const includedBuildCaches = [
   join(mobileRoot, 'node_modules', 'expo-modules-autolinking', 'android', 'expo-gradle-plugin', '.gradle'),
   join(mobileRoot, 'node_modules', 'expo-modules-autolinking', 'android', 'expo-gradle-plugin', 'build'),
 ];
-let removedIncludedCache = false;
-for (const cachePath of includedBuildCaches) {
-  if (!existsSync(cachePath)) continue;
-  rmSync(cachePath, { recursive: true, force: true });
-  removedIncludedCache = true;
-}
-if (removedIncludedCache) console.log('[OK] Caches compilados dos plugins Gradle incluidos foram renovados.');
 
 const wrapperFile = join(mobileRoot, 'android', 'gradle', 'wrapper', 'gradle-wrapper.properties');
 let wrapper;
@@ -84,6 +77,7 @@ try {
   console.error(`[ERRO] gradle-wrapper.properties nao encontrado: ${wrapperFile}`);
   process.exit(1);
 }
+let wrapperChanged = false;
 const wrapperRegex = /distributionUrl=.*gradle-([0-9.]+)-(?:bin|all)\.zip/;
 const wrapperMatch = wrapper.match(wrapperRegex);
 if (!wrapperMatch) {
@@ -96,10 +90,65 @@ if (wrapperMatch[1] !== expectedGradleVersion) {
     `distributionUrl=https\\://services.gradle.org/distributions/gradle-${expectedGradleVersion}-bin.zip`,
   );
   writeFileSync(wrapperFile, wrapper, 'utf8');
+  wrapperChanged = true;
   console.log(`[OK] Gradle Wrapper fixado em ${expectedGradleVersion} para React Native ${reactNativeVersion}.`);
 } else {
   console.log(`[OK] Gradle Wrapper ${expectedGradleVersion} compativel com React Native ${reactNativeVersion}.`);
 }
+
+// Caches dos included builds so sao removidos quando o toolchain realmente mudou.
+// Apaga-los em todo build forca recompilacao de plugins Kotlin/Gradle sem necessidade.
+if (settingsChanged || wrapperChanged) {
+  let removedIncludedCache = false;
+  for (const cachePath of includedBuildCaches) {
+    if (!existsSync(cachePath)) continue;
+    rmSync(cachePath, { recursive: true, force: true });
+    removedIncludedCache = true;
+  }
+  if (removedIncludedCache) console.log('[OK] Caches compilados dos plugins Gradle renovados apos mudanca de toolchain.');
+} else {
+  console.log('[FAST] Caches compilados dos plugins Gradle preservados.');
+}
+
+const gradlePropertiesFile = join(mobileRoot, 'android', 'gradle.properties');
+let gradleProperties = readFileSync(gradlePropertiesFile, 'utf8');
+const originalGradleProperties = gradleProperties;
+function setGradleProperty(name, value) {
+  const pattern = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}=.*$`, 'm');
+  const line = `${name}=${value}`;
+  if (pattern.test(gradleProperties)) gradleProperties = gradleProperties.replace(pattern, line);
+  else gradleProperties += `${gradleProperties.endsWith('\n') ? '' : '\n'}${line}\n`;
+}
+setGradleProperty('org.gradle.daemon', 'true');
+setGradleProperty('org.gradle.parallel', 'true');
+setGradleProperty('org.gradle.caching', 'true');
+// Release distribuido nao precisa dos ABIs x86/x86_64 de emulador.
+setGradleProperty('reactNativeArchitectures', enableReleaseSigning ? 'armeabi-v7a,arm64-v8a' : 'armeabi-v7a,arm64-v8a,x86,x86_64');
+if (gradleProperties !== originalGradleProperties) writeFileSync(gradlePropertiesFile, gradleProperties, 'utf8');
+console.log(`[OK] Gradle incremental: daemon, paralelismo e build cache ativos; ABIs ${enableReleaseSigning ? 'ARM' : 'padrao'}.`);
+
+const appConfig = JSON.parse(readFileSync(join(mobileRoot, 'app.json'), 'utf8'));
+const expectedVersionName = String(appConfig.expo?.version || '').trim();
+const expectedVersionCode = Number(appConfig.expo?.android?.versionCode || 0);
+if (!expectedVersionName || !Number.isInteger(expectedVersionCode) || expectedVersionCode <= 0) {
+  console.error('[ERRO] app.json nao possui version/versionCode Android validos.');
+  process.exit(1);
+}
+
+const appGradleVersionFile = join(mobileRoot, 'android', 'app', 'build.gradle');
+let appGradleVersionText = readFileSync(appGradleVersionFile, 'utf8');
+const originalAppGradleVersionText = appGradleVersionText;
+const versionCodePattern = /versionCode\s+\d+/;
+const versionNamePattern = /versionName\s+"[^"]+"/;
+if (!versionCodePattern.test(appGradleVersionText) || !versionNamePattern.test(appGradleVersionText)) {
+  console.error('[ERRO] Nao foi possivel localizar versionCode/versionName no build.gradle Android.');
+  process.exit(1);
+}
+appGradleVersionText = appGradleVersionText
+  .replace(versionCodePattern, `versionCode ${expectedVersionCode}`)
+  .replace(versionNamePattern, `versionName "${expectedVersionName}"`);
+if (appGradleVersionText !== originalAppGradleVersionText) writeFileSync(appGradleVersionFile, appGradleVersionText, 'utf8');
+console.log(`[OK] Android sincronizado em ${expectedVersionName} / versionCode ${expectedVersionCode}.`);
 
 if (!enableReleaseSigning) process.exit(0);
 

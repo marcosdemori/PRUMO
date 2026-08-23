@@ -52,12 +52,12 @@ PRUMO.bat mobile api
 
 - valida Node.js/npm;
 - confere `package.json` x `package-lock.json`;
-- reaproveita `node_modules` quando o fingerprint continua valido;
-- executa `npm ci` quando necessario e repara lockfile fora de sincronia;
+- reaproveita `node_modules` pelo grafo real de dependencias, sem reinstalar por simples bump de versao;
+- executa `npm ci` apenas quando as dependencias realmente mudam e repara lockfile fora de sincronia;
 - roda o typecheck;
 - localiza JDK 17+ e Android SDK;
-- gera/atualiza o projeto Android com Expo prebuild;
-- aplica a compatibilidade Gradle do PRUMO;
+- reaproveita o projeto Android e executa Expo prebuild apenas quando a configuracao nativa muda;
+- aplica Gradle daemon, paralelismo, build cache e release somente ARM;
 - compila APK debug local;
 - compila APK release local com assinatura persistente;
 - pode preparar e publicar o APK oficial automaticamente na Hostinger;

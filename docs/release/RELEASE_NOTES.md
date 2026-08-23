@@ -1,6 +1,34 @@
-# PRUMO 2.7.8
+# PRUMO 2.7.14
 
-Release de correção do build Android local no Windows, mantendo a assinatura EAS/JKS persistente, a Central Windows e o Mobile nativo consolidados nas versões anteriores.
+Release de robustez do build Android no Windows. Corrige o contrato de retorno do executor Gradle no PowerShell 5.1 e preserva o modo incremental introduzido na release anterior.
+
+## Executor Gradle no PowerShell 5.1
+
+- a saída textual de `gradlew.bat` é exibida e gravada em log sem contaminar o pipeline de retorno da função;
+- `Invoke-GradleDetailed` passa a devolver sempre um único objeto de resultado (`Success`, `ExitCode`, `Log`);
+- o diagnóstico profundo seleciona explicitamente o objeto de resultado e não tenta acessar `.Success` em uma coleção de linhas do console;
+- o fluxo normal continua sem `compileReleaseJavaWithJavac` separado, portanto não paga o custo extra do diagnóstico profundo;
+- não há migration nova nesta correção.
+
+## Build Android incremental
+
+- o fingerprint de dependências ignora `name/version` do pacote raiz e considera o grafo npm; um bump de release não executa mais `npm ci` por si só;
+- `node_modules` existente e íntegro é reaproveitado e migra automaticamente para o novo fingerprint;
+- o projeto `mobile/android` recebe fingerprint da configuração nativa e pode ser reaproveitado entre tentativas;
+- `versionName` e `versionCode` são sincronizados diretamente no `build.gradle`, portanto uma troca apenas de versão não exige novo `expo prebuild`;
+- `expo export` e `:app:compileReleaseJavaWithJavac` deixaram de rodar na rotina normal e ficam disponíveis somente com `PRUMO_MOBILE_DEEP_PREFLIGHT=1`;
+- `assembleRelease` usa daemon, `--build-cache` e `--parallel`;
+- caches compilados dos plugins React Native/Expo só são removidos quando Foojay/Gradle realmente mudam;
+- release compila apenas `armeabi-v7a` e `arm64-v8a`, evitando trabalho de x86/x86_64 destinado a emuladores;
+- falhas do Gradle continuam registradas com `--console=plain --stacktrace` e resumo automático do erro real.
+
+## Toolchain e validação
+
+- JDK 17 continua priorizado para React Native 0.86/Expo 57;
+- Platform 36, Build-Tools 36.0.0 e NDK 27.1.12297006 continuam validados antes do build;
+- `expo-application ~57.0.2` permanece dependência direta para `expo-notifications`;
+- `NODE_ENV=production` é definido automaticamente em `release`/`publish`;
+- não há migration nova nesta correção.
 
 ## Assinatura Android/EAS
 
@@ -17,7 +45,7 @@ Release de correção do build Android local no Windows, mantendo a assinatura E
 - React Native `0.86.2` volta a usar o `foojay-resolver-convention` oficial `1.0.0`;
 - Gradle Wrapper é validado/fixado em `9.3.1` para esta combinação homologada;
 - o Gradle usa `GRADLE_USER_HOME=%USERPROFILE%\.prumo\gradle`, isolado de caches de outros projetos;
-- caches compilados dos included builds do React Native/Expo são renovados antes do build para eliminar bytecode produzido por toolchains anteriores;
+- caches compilados dos included builds do React Native/Expo só são renovados quando o toolchain realmente muda;
 - builds locais usam `--no-configuration-cache`;
 - instalações antigas com o comentário de workaround são reparadas automaticamente, sem reinstalar `node_modules` apenas para restaurar o plugin.
 
@@ -27,7 +55,7 @@ Release de correção do build Android local no Windows, mantendo a assinatura E
 - a rotina Android pesada foi centralizada em `mobile/scripts/Gerar-Apk.ps1` em vez de permanecer espalhada pelo BAT;
 - o mesmo gerador atende verificação, Expo local, APK debug, APK release local assinado, publicação automática, Android Studio, EAS APK, EAS AAB e limpeza;
 - cada execução Mobile grava log próprio em `mobile/logs`;
-- dependências são reaproveitadas por fingerprint de `package.json` + `package-lock.json` e validadas com `npm ls`;
+- dependências são reaproveitadas por fingerprint do grafo npm (ignorando apenas a versão da release) e validadas com `npm ls`;
 - quando `npm ci` encontra lockfile fora de sincronia, a rotina sincroniza somente o lock e repete a instalação limpa;
 - JDK, Android SDK, `local.properties`, Expo prebuild e Gradle ficam em uma única implementação;
 - `npm run build:android:local` também delega ao mesmo `Gerar-Apk.ps1`, evitando uma segunda rotina de build local;
@@ -63,7 +91,7 @@ Release de correção do build Android local no Windows, mantendo a assinatura E
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2708`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2711`.
 
 ## Administração e experiência Mobile
 
@@ -75,10 +103,10 @@ Release de correção do build Android local no Windows, mantendo a assinatura E
 
 ## Identificação
 
-- versão do aplicativo: `2.7.8`;
-- Android `versionCode`: `27008`;
-- iOS `buildNumber`: `27008`;
-- cache PWA: `prumo-shell-v2708`;
+- versão do aplicativo: `2.7.14`;
+- Android `versionCode`: `27014`;
+- iOS `buildNumber`: `27014`;
+- cache PWA: `prumo-shell-v2714`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

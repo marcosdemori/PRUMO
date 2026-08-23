@@ -7,3 +7,5 @@ npm-debug.log*
 *.keystore
 dist/
 logs/
+
+.prumo-native.sha256

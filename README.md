@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.8</h1>
+  <h1>PRUMO v2.7.14</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -36,8 +36,23 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.8
+## Destaques da 2.7.14
 
+- corrigida a causa real do erro de argumento `name` no Windows PowerShell 5.1: o fingerprint não usa mais `ConvertFrom-Json` no `package-lock.json` v3, que contém a chave raiz vazia `packages[""]` e não pode ser desserializada corretamente pelo PowerShell 5.1;
+- build Android incremental: evita `npm ci`, `expo prebuild`, bundle duplicado e preflight Java quando nada relevante mudou;
+- Gradle com daemon, paralelismo e build cache preservados entre tentativas;
+- release Android limitado aos ABIs ARM usados em aparelhos físicos, reduzindo trabalho nativo;
+- diagnóstico profundo continua disponível com `PRUMO_MOBILE_DEEP_PREFLIGHT=1`.
+
+- O build Android agora captura o erro real do Gradle em log dedicado e exibe automaticamente `What went wrong`/`Caused by` quando a compilação falha.
+- O diagnóstico profundo de bundle/Java continua disponível sob demanda, sem duplicar trabalho no build normal.
+- O gerador prioriza **JDK 17**, recomendado pelo React Native 0.86 e usado pela imagem oficial do Expo SDK 57; JDK superior vira fallback com aviso.
+- Android SDK Platform 36, Build-Tools 36.0.0 e NDK 27.1 são verificados antes da compilação, com reparo seguro de estruturas acidentalmente aninhadas.
+- A Central alerta quando `Android SDK Command-line Tools (latest)` está ausente, reduzindo o risco do aviso de SDK XML incompatível observado no Windows.
+- Corrigido o bundle Android release que falhava com `Unable to resolve module expo-application` dentro de `expo-notifications`.
+- `expo-application ~57.0.2` voltou a ser dependência direta e o `package-lock.json` foi sincronizado.
+- O gerador Mobile agora valida módulos Expo críticos antes do prebuild/Gradle, evitando descobrir dependência ausente somente na etapa de bundle.
+- Builds release/publicação definem `NODE_ENV=production` automaticamente para Expo/Metro.
 - Corrigido o build Android que falhava em `com.facebook.react.settings`/`KotlinScriptHost`: o PRUMO não remove mais o plugin Foojay do React Native.
 - React Native `0.86.2` usa novamente o Foojay oficial `1.0.0` com Gradle Wrapper `9.3.1`.
 - O Gradle do PRUMO agora usa cache persistente e isolado em `%USERPROFILE%\.prumo\gradle`, evitando colisão com caches Kotlin/Gradle de outros projetos.
@@ -373,9 +388,9 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.8`
-- release: `2.7.8`
-- versionCode/buildNumber: `27008`
+- versão do aplicativo: `2.7.14`
+- release: `2.7.14`
+- versionCode/buildNumber: `27014`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

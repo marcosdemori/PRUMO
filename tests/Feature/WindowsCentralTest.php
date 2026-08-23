@@ -28,6 +28,13 @@ class WindowsCentralTest extends TestCase
         $this->assertStringContainsString('ROTINA PRINCIPAL', $bat);
         $this->assertStringContainsString('Validar assinatura Android ^(abre assistente se ainda nao existir^)', $bat);
 
+        $mobileGenerator = file_get_contents(base_path('mobile/scripts/Gerar-Apk.ps1'));
+        $this->assertIsString($mobileGenerator);
+        $this->assertStringContainsString('Find-PSObjectProperty', $mobileGenerator);
+        $this->assertStringContainsString('Get-OptionalPropertyString', $mobileGenerator);
+        $this->assertStringNotContainsString('$package.PSObject.Properties[$sectionName]', $mobileGenerator);
+        $this->assertStringNotContainsString("$entry.PSObject.Properties['version']", $mobileGenerator);
+
         $signing = file_get_contents(base_path('scripts/configure-android-signing.ps1'));
         $this->assertIsString($signing);
         $this->assertStringContainsString('Abrindo o assistente de primeira configuracao', $signing);
