@@ -1,4 +1,4 @@
--- PRUMO v1.1.3 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
+-- PRUMO 2.7.8 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
 -- Preferencialmente aplique as migrations com: php artisan migrate --force
 SET NAMES utf8mb4;
 SET time_zone = '-03:00';
@@ -10,6 +10,44 @@ CREATE TABLE IF NOT EXISTS companies (
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NULL,
   updated_at TIMESTAMP NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mobile_access_codes (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  subject_type VARCHAR(30) NOT NULL,
+  subject_id BIGINT UNSIGNED NOT NULL,
+  purpose VARCHAR(30) NOT NULL,
+  code_hash CHAR(64) NOT NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  expires_at TIMESTAMP NOT NULL,
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL,
+  UNIQUE KEY mobile_access_code_subject_unique(subject_type,subject_id,purpose),
+  KEY mobile_access_code_expiry_idx(expires_at,purpose),
+  KEY mobile_access_code_hash_idx(code_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mobile_devices (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  company_id BIGINT UNSIGNED NOT NULL,
+  client_app_account_id BIGINT UNSIGNED NULL,
+  user_id BIGINT UNSIGNED NULL,
+  push_token VARCHAR(255) NOT NULL UNIQUE,
+  platform VARCHAR(20) NULL,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  last_seen_at TIMESTAMP NULL,
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL,
+  KEY mobile_device_company_active_idx(company_id,active),
+  CONSTRAINT mobile_devices_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mobile_push_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  appointment_id BIGINT UNSIGNED NOT NULL,
+  event VARCHAR(40) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY mobile_push_appointment_event_unique(appointment_id,event)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS branches (
@@ -559,8 +597,13 @@ CREATE TABLE IF NOT EXISTS automation_settings (
   enabled TINYINT(1) NOT NULL DEFAULT 1, confirmation_enabled TINYINT(1) NOT NULL DEFAULT 1,
   reminder_24h_enabled TINYINT(1) NOT NULL DEFAULT 1, reminder_2h_enabled TINYINT(1) NOT NULL DEFAULT 1,
   recovery_enabled TINYINT(1) NOT NULL DEFAULT 1, birthday_enabled TINYINT(1) NOT NULL DEFAULT 1,
-  waitlist_enabled TINYINT(1) NOT NULL DEFAULT 1, client_cancel_min_hours SMALLINT UNSIGNED NOT NULL DEFAULT 2,
-  delivery_mode ENUM('manual','webhook') NOT NULL DEFAULT 'manual', webhook_url VARCHAR(500) NULL, webhook_token TEXT NULL,
+  waitlist_enabled TINYINT(1) NOT NULL DEFAULT 1, conversation_enabled TINYINT(1) NOT NULL DEFAULT 0, client_cancel_min_hours SMALLINT UNSIGNED NOT NULL DEFAULT 2,
+  delivery_mode ENUM('manual','webhook') NOT NULL DEFAULT 'manual', connector_type VARCHAR(30) NOT NULL DEFAULT 'standard_webhook',
+  webhook_url VARCHAR(500) NULL, webhook_token TEXT NULL, conversation_token TEXT NULL, api_auth_type VARCHAR(20) NOT NULL DEFAULT 'bearer', api_auth_header VARCHAR(80) NULL,
+  api_instance_id VARCHAR(190) NULL, api_instance_field VARCHAR(80) NULL, api_send_path VARCHAR(255) NULL, api_status_path VARCHAR(255) NULL,
+  api_phone_field VARCHAR(80) NOT NULL DEFAULT 'number', api_message_field VARCHAR(80) NOT NULL DEFAULT 'body',
+  api_reference_field VARCHAR(80) NOT NULL DEFAULT 'externalKey', official_phone_number_id VARCHAR(190) NULL,
+  official_api_version VARCHAR(20) NOT NULL DEFAULT 'v23.0', official_template_language VARCHAR(15) NOT NULL DEFAULT 'pt_BR', official_templates JSON NULL,
   confirmation_template TEXT NULL, reminder_template TEXT NULL, recovery_template TEXT NULL, birthday_template TEXT NULL, waitlist_template TEXT NULL,
   created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL, UNIQUE KEY automation_settings_company_unique(company_id),
   CONSTRAINT automation_settings_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE
@@ -584,7 +627,7 @@ CREATE TABLE IF NOT EXISTS waitlist_entries (
 CREATE TABLE IF NOT EXISTS message_outbox (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, company_id BIGINT UNSIGNED NOT NULL, client_id BIGINT UNSIGNED NULL,
   appointment_id BIGINT UNSIGNED NULL, waitlist_entry_id BIGINT UNSIGNED NULL,
-  type ENUM('confirmation','reminder_24h','reminder_2h','recovery','birthday','waitlist') NOT NULL,
+  type ENUM('confirmation','reminder_24h','reminder_2h','recovery','birthday','waitlist','conversation') NOT NULL,
   channel ENUM('whatsapp') NOT NULL DEFAULT 'whatsapp', delivery_mode ENUM('manual','webhook') NOT NULL DEFAULT 'manual',
   status ENUM('pending','sending','sent','failed','cancelled') NOT NULL DEFAULT 'pending', recipient VARCHAR(40) NOT NULL,
   message TEXT NOT NULL, scheduled_for TIMESTAMP NOT NULL, attempted_at TIMESTAMP NULL, sent_at TIMESTAMP NULL,
@@ -596,6 +639,53 @@ CREATE TABLE IF NOT EXISTS message_outbox (
   CONSTRAINT message_outbox_client_fk FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE SET NULL,
   CONSTRAINT message_outbox_appointment_fk FOREIGN KEY(appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
   CONSTRAINT message_outbox_waitlist_fk FOREIGN KEY(waitlist_entry_id) REFERENCES waitlist_entries(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- v2.7.0 - reputacao e atendimento conversacional
+CREATE TABLE IF NOT EXISTS appointment_reviews (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, company_id BIGINT UNSIGNED NOT NULL, appointment_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  client_id BIGINT UNSIGNED NOT NULL, professional_id BIGINT UNSIGNED NOT NULL, service_id BIGINT UNSIGNED NULL,
+  rating TINYINT UNSIGNED NOT NULL, comment VARCHAR(500) NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  INDEX appointment_reviews_company_professional_created_idx(company_id,professional_id,created_at),
+  CONSTRAINT appointment_reviews_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE,
+  CONSTRAINT appointment_reviews_appointment_fk FOREIGN KEY(appointment_id) REFERENCES appointments(id) ON DELETE CASCADE,
+  CONSTRAINT appointment_reviews_client_fk FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE CASCADE,
+  CONSTRAINT appointment_reviews_professional_fk FOREIGN KEY(professional_id) REFERENCES professionals(id) ON DELETE CASCADE,
+  CONSTRAINT appointment_reviews_service_fk FOREIGN KEY(service_id) REFERENCES services(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS whatsapp_conversations (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, company_id BIGINT UNSIGNED NOT NULL, client_id BIGINT UNSIGNED NULL, phone VARCHAR(20) NOT NULL,
+  state VARCHAR(40) NOT NULL DEFAULT 'idle', context JSON NULL, last_inbound_id VARCHAR(190) NULL, last_response TEXT NULL,
+  last_inbound_at TIMESTAMP NULL, last_outbound_at TIMESTAMP NULL, expires_at TIMESTAMP NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  UNIQUE KEY whatsapp_conversations_company_phone_unique(company_id,phone), INDEX whatsapp_conversations_company_expires_idx(company_id,expires_at),
+  CONSTRAINT whatsapp_conversations_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE,
+  CONSTRAINT whatsapp_conversations_client_fk FOREIGN KEY(client_id) REFERENCES clients(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS whatsapp_inbound_events (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, company_id BIGINT UNSIGNED NOT NULL, message_id VARCHAR(190) NOT NULL, phone VARCHAR(20) NOT NULL,
+  response TEXT NULL, received_at TIMESTAMP NOT NULL, created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  UNIQUE KEY whatsapp_inbound_company_message_unique(company_id,message_id), INDEX whatsapp_inbound_company_received_idx(company_id,received_at),
+  CONSTRAINT whatsapp_inbound_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS company_payment_settings (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, company_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  mercadopago_pix_enabled TINYINT(1) NOT NULL DEFAULT 0, mercadopago_access_token TEXT NULL,
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  CONSTRAINT company_payment_settings_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_payment_requests (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, company_id BIGINT UNSIGNED NOT NULL, order_id BIGINT UNSIGNED NOT NULL,
+  provider VARCHAR(30) NOT NULL DEFAULT 'mercadopago', provider_payment_id VARCHAR(100) NULL UNIQUE, idempotency_key CHAR(36) NOT NULL UNIQUE,
+  external_reference VARCHAR(190) NOT NULL UNIQUE, amount DECIMAL(10,2) NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'pending', provider_status VARCHAR(50) NULL,
+  qr_code TEXT NULL, qr_code_base64 LONGTEXT NULL, ticket_url TEXT NULL, expires_at TIMESTAMP NULL, last_checked_at TIMESTAMP NULL,
+  created_at TIMESTAMP NULL, updated_at TIMESTAMP NULL,
+  INDEX merchant_pay_company_status_idx(company_id,status,created_at), INDEX merchant_pay_order_status_idx(order_id,status),
+  CONSTRAINT merchant_payment_requests_company_fk FOREIGN KEY(company_id) REFERENCES companies(id) ON DELETE CASCADE,
+  CONSTRAINT merchant_payment_requests_order_fk FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- v0.8.0 - SaaS, assinaturas e administracao da plataforma

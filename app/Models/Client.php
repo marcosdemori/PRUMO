@@ -22,4 +22,5 @@ class Client extends Model
     public function loyaltyAccount(): HasOne { return $this->hasOne(LoyaltyAccount::class); }
     public function waitlistEntries(): HasMany { return $this->hasMany(WaitlistEntry::class)->latest(); }
     public function messages(): HasMany { return $this->hasMany(MessageOutbox::class)->latest(); }
+    public function appAccount(): HasOne { return $this->hasOne(ClientAppAccount::class); }
 }

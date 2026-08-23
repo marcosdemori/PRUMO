@@ -10,6 +10,24 @@
     <article class="stat-card"><span>Comandas abertas</span><strong>{{ $openOrders }}</strong><small>aguardando fechamento</small></article>
     <article class="stat-card"><span>Comissões pendentes</span><strong>R$ {{ number_format($pendingCommission,2,',','.') }}</strong><small>controle financeiro da equipe</small></article>
 </div>
+<section class="panel business-intelligence">
+    <div class="panel-head business-head"><div><p class="eyebrow">INTELIGÊNCIA DO NEGÓCIO</p><h2>Desempenho do mês</h2><small>Indicadores calculados com os dados que o PRUMO já registra na operação.</small></div><span class="trend-pill {{ $business['revenue_trend'] >= 0 ? 'positive' : 'negative' }}">{{ $business['revenue_trend'] >= 0 ? '+' : '' }}{{ number_format($business['revenue_trend'],1,',','.') }}% vs. período anterior</span></div>
+    <div class="insight-kpis">
+        <article><span>Ocupação da agenda</span><strong>{{ number_format($business['occupancy'],1,',','.') }}%</strong><small>{{ number_format($business['scheduled_hours'],1,',','.') }}h ocupadas de {{ number_format($business['capacity_hours'],1,',','.') }}h disponíveis</small><i><b style="width:{{ min(100,$business['occupancy']) }}%"></b></i></article>
+        <article><span>Ticket médio</span><strong>R$ {{ number_format($business['ticket_average'],2,',','.') }}</strong><small>média das comandas fechadas no mês</small></article>
+        <article><span>Retenção em 90 dias</span><strong>{{ number_format($business['retention_90d'],1,',','.') }}%</strong><small>{{ $business['repeat_clients_90d'] }} de {{ $business['served_clients_90d'] }} clientes voltaram</small></article>
+        <article><span>Faltas</span><strong>{{ number_format($business['no_show_rate'],1,',','.') }}%</strong><small>cancelamentos: {{ number_format($business['cancellation_rate'],1,',','.') }}%</small></article>
+    </div>
+    <div class="business-detail-grid">
+        <div class="revenue-chart"><div class="revenue-chart-head"><div><span>Faturamento do mês</span><strong>R$ {{ number_format($business['month_revenue'],2,',','.') }}</strong></div><div><span>Projeção</span><strong>R$ {{ number_format($business['projection'],2,',','.') }}</strong></div></div><div class="revenue-bars" aria-label="Faturamento dos últimos 14 dias">@foreach($business['revenue_series'] as $point)<div class="revenue-bar" title="{{ $point['label'] }} · R$ {{ number_format($point['value'],2,',','.') }}"><i style="height:{{ $point['percent'] }}%"></i><small>{{ $loop->iteration % 2 ? $point['label'] : '' }}</small></div>@endforeach</div></div>
+        <div class="business-highlights">
+            <article><span>Profissional em destaque</span><strong>{{ $business['top_professional']['name'] ?? 'Sem dados ainda' }}</strong>@if($business['top_professional'])<small>R$ {{ number_format($business['top_professional']['revenue'],2,',','.') }} em {{ $business['top_professional']['orders'] }} comanda(s)</small>@endif</article>
+            <article><span>Serviço em destaque</span><strong>{{ $business['top_service']['name'] ?? 'Sem dados ainda' }}</strong>@if($business['top_service'])<small>R$ {{ number_format($business['top_service']['revenue'],2,',','.') }} faturados</small>@endif</article>
+            <article><span>Horário mais procurado</span><strong>{{ $business['peak_hour'] ?? 'Sem dados ainda' }}</strong><small>com base nos últimos 90 dias</small></article>
+            <article><span>Receita por cliente</span><strong>R$ {{ number_format($business['revenue_per_client_90d'],2,',','.') }}</strong><small>média dos últimos 90 dias</small></article>
+        </div>
+    </div>
+</section>
 <div class="dashboard-grid">
     <section class="panel"><div class="panel-head"><div><p class="eyebrow">AGENDA</p><h2>Hoje</h2></div><a href="{{ route('appointments.index') }}">Ver agenda →</a></div>
         <div class="timeline">

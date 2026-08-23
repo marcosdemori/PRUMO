@@ -13,7 +13,7 @@ Destino previsto: `https://noprumo.megaonline.app.br`.
 
 ## Variáveis
 
-Use `.env.hostinger.example` como referência. Nunca publique `.env` no repositório ou em ZIP de distribuição.
+Use o `.env.example` principal como referência e ajuste o `.env` real do servidor para produção. Nunca publique `.env` no repositório ou em ZIP de distribuição.
 
 Pontos importantes:
 
@@ -41,7 +41,7 @@ php artisan route:cache
 php artisan view:cache
 ```
 
-Não execute `db:seed` em produção.
+Não execute `db:seed` em produção. Depois da atualização, confirme que `GET /health/ready` e `GET /api/v1/mobile/status` exibem a mesma versão do arquivo `VERSION`.
 
 ## Cron
 
@@ -77,6 +77,52 @@ Valide também:
 - Google OAuth, quando habilitado
 - Mobile apontando para HTTPS de produção
 
+## Diagnóstico de versão e API
+
+No Windows, execute `PRUMO.bat api-prod`. O diagnóstico diferencia um problema no APK de um backend desatualizado: testa o health, a rota de status, o catálogo e envia payload vazio às rotas de autenticação apenas para confirmar que estão registradas. Uma resposta `422` nessas rotas é esperada com payload vazio; `404` significa que a API publicada não acompanha o aplicativo.
+
+Se o Mobile exibir que a rota `api/v1/mobile/...` não foi encontrada, o conserto é publicar a base Laravel correspondente e executar:
+
+```bash
+php artisan migrate --force
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+Reinstalar o mesmo APK não cria rotas no servidor.
+
 ## Mobile
 
-O Android atual consome `https://noprumo.megaonline.app.br` via Capacitor. Alterações Web ficam disponíveis sem duplicar regras de negócio; uma nova numeração de APK/AAB só é necessária para distribuir nova versão nativa/configuração do container.
+O aplicativo nativo consome `https://noprumo.megaonline.app.br/api/v1/mobile`. Publique primeiro as migrations e a API Laravel; depois configure `EXPO_PUBLIC_API_URL` no EAS e distribua o novo APK/AAB.
+
+### APK e atualizações próprias
+
+O PRUMO pode gerar o APK distribuível localmente com uma assinatura persistente fora do projeto. Não é mais necessário executar `mobile signing` antes: no primeiro `PRUMO.bat mobile publish`, a própria Central pergunta se deve usar **a mesma keystore das versões já instaladas** ou criar automaticamente a primeira chave oficial. Depois disso, `mobile publish` reutiliza a assinatura, gera o APK release, prepara `PRUMO.apk` + `latest.json`, publica na Hostinger e valida o canal automaticamente. O fluxo com APK EAS/arquivo existente permanece disponível como contingência.
+
+O canal Hostinger agora segue o mesmo padrão operacional consolidado do MegaMonetis, adaptado ao PRUMO:
+
+1. **Configurar canal Hostinger** — grava apenas host, usuário, protocolo, porta, diretório e URL pública no `.env` principal;
+2. **Testar conexão Hostinger** — envia um arquivo temporário, confirma pela URL HTTPS pública e tenta diretórios remotos comuns quando necessário;
+3. **Publicar pacote pronto** — envia `PRUMO.apk`, `index.html` e `.htaccess`, valida o destino e publica `latest.json` por último;
+4. **Listar arquivos publicados** — permite conferir o diretório remoto sem abrir outro programa.
+
+`scripts/publish-mobile-hostinger.ps1` aceita FTP, FTPS e SFTP. Senhas nunca são gravadas no projeto. Em FTP/FTPS o PowerShell usa `Read-Host -AsSecureString`; em SFTP o Windows OpenSSH usa chave configurada ou solicita a senha no terminal. Falhas ficam em `storage/logs/hostinger-upload.log` e a Central não fecha. Se preferir enviar manualmente, os arquivos gerados em `dist/mobile` vão para o caminho que corresponde a:
+
+`https://updates.megaonline.app.br/android/prumo-app`
+
+Publique juntos o APK, `latest.json`, `index.html` e `.htaccess`. Não renomeie apenas o APK nem reutilize um APK assinado por outra chave. O manifesto contém versão, build, URL, tamanho e SHA-256 usados pelo canal de atualização do aplicativo.
+
+
+## Publicação segura quando a API está atrasada
+
+`PRUMO.bat mobile publish` continua gerando o APK mesmo se o diagnóstico detectar que o Laravel de produção está em versão anterior. Nesse caso o arquivo `PRUMO.apk` é enviado e validado na Hostinger, porém `latest.json` não é alterado. Isso permite concluir o build e o upload sem anunciar aos usuários uma versão incompatível com a API.
+
+Depois de publicar a mesma base Laravel no servidor e executar as migrations/caches, use:
+
+```bat
+PRUMO.bat mobile hostinger-activate
+```
+
+A ativação repete o diagnóstico da API, confirma que o APK remoto corresponde ao pacote local e só então envia `latest.json`. Não é necessário recompilar o APK.

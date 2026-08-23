@@ -49,6 +49,11 @@ php artisan prumo:commercial-check --strict
 - APK debug testado
 - AAB release assinado para distribuição
 - navegação e cliques validados em tela estreita/aparelho físico
+- recuperação de senha validada para cliente e profissional
+- comanda concluída no Mobile com item e pagamento
+- notificações recebidas e abrindo a tela correta
+- lembrete de 24 horas enviado uma única vez
+- recepção, administrador e profissional respeitando suas agendas
 
 ## Critério de liberação
 

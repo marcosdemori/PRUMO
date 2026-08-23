@@ -6,6 +6,7 @@ use App\Services\AutomationService;
 use App\Services\BackupService;
 use App\Services\CommercialReadinessService;
 use App\Services\MessageDeliveryService;
+use App\Services\MobilePushService;
 use App\Services\ProductionReadinessService;
 use App\Services\SaasMonitorService;
 use Illuminate\Support\Facades\Artisan;
@@ -71,7 +72,7 @@ Artisan::command('prumo:commercial-check {--strict}', function (CommercialReadin
     if ($summary['critical_failed']>0) return 1;
     if ($this->option('strict') && $summary['failed']>0) return 1;
     return 0;
-})->purpose('Executa o gate comercial final do PRUMO 1.0');
+})->purpose('Executa o gate comercial final do PRUMO');
 
 Artisan::command('prumo:production-check {--strict}', function (ProductionReadinessService $readiness) {
     $summary=$readiness->summary();
@@ -124,4 +125,6 @@ Artisan::command('prumo:saas-monitor', function (SaasMonitorService $monitor) {
 })->purpose('Monitora vencimentos e pendencias SaaS');
 
 Schedule::command('prumo:automations')->everyFiveMinutes()->withoutOverlapping(10);
+Artisan::command('prumo:mobile-reminders', function (MobilePushService $push) { $this->info('Lembretes enviados: '.$push->sendAppointmentReminders()); })->purpose('Envia lembretes do aplicativo');
+Schedule::command('prumo:mobile-reminders')->everyTenMinutes()->withoutOverlapping(10);
 Schedule::command('prumo:saas-monitor')->dailyAt('07:00')->withoutOverlapping(30);

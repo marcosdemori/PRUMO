@@ -36,7 +36,7 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
                 <span class="item-kind">{{ $item->item_type==='service' ? 'S' : 'P' }}</span>
                 <div><strong>{{ $item->description }}</strong><small>{{ rtrim(rtrim(number_format((float)$item->quantity,3,',','.'),'0'),',') }} × R$ {{ number_format((float)$item->unit_price,2,',','.') }}</small></div>
                 <strong>R$ {{ number_format((float)$item->total_price,2,',','.') }}</strong>
-                @if($order->status==='open')
+                @if($order->status==='open' && !$pixLocksOrder)
                 <form method="post" action="{{ route('orders.items.destroy',[$order,$item]) }}">@csrf @method('DELETE')<button class="remove-item" title="Remover">×</button></form>
                 @endif
             </div>
@@ -57,6 +57,7 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
         @if($order->status==='open')
         <section class="panel">
             <div class="panel-head"><div><p class="eyebrow">ADICIONAR</p><h2>Serviço ou produto</h2></div></div>
+            @if($pixLocksOrder)<div class="cash-required-alert"><strong>Cobrança PIX em andamento</strong><span>Os itens ficam protegidos até a confirmação ou expiração da cobrança para evitar divergência de valor.</span></div>@endif
             <form class="stack-form" method="post" action="{{ route('orders.items.store',$order) }}">@csrf
                 <label>Tipo<select name="item_type" data-order-item-type><option value="service">Serviço</option><option value="product">Produto</option></select></label>
                 <label>Item
@@ -70,13 +71,27 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
                     </select>
                 </label>
                 <label>Quantidade<input type="number" name="quantity" value="1" min="0.001" max="999" step="0.001" required></label>
-                <button class="btn ghost full">Adicionar item</button>
+                <button class="btn ghost full" @disabled($pixLocksOrder)>Adicionar item</button>
             </form>
         </section>
 
         <section class="panel checkout-panel">
             <div class="panel-head"><div><p class="eyebrow">FECHAMENTO</p><h2>Pagamento</h2></div></div>
             @if(!$cashRegister)<div class="cash-required-alert"><strong>Caixa fechado</strong><span>Abra o caixa no Financeiro antes de receber esta comanda.</span><a class="btn ghost full" href="{{ route('finance.index') }}">Abrir caixa</a></div>@endif
+            @if($pixSetting?->mercadopago_pix_enabled)
+            <div class="integrated-pix">
+                <div><strong>PIX Mercado Pago</strong><small>Gera a cobrança e confirma o pagamento sem duplicar o fechamento da comanda.</small></div>
+                @if($pixRequest && in_array($pixRequest->status,['pending','approved'],true) && abs((float)$pixRequest->amount-(float)$order->total)<0.009)
+                    @if($pixRequest->qr_code_base64)<img class="pix-qr" src="data:image/png;base64,{{ $pixRequest->qr_code_base64 }}" alt="QR Code PIX">@endif
+                    @if($pixRequest->qr_code)<div class="pix-copy"><textarea readonly id="pix-code-{{ $pixRequest->id }}">{{ $pixRequest->qr_code }}</textarea><button type="button" class="btn ghost full" onclick="navigator.clipboard?.writeText(document.getElementById('pix-code-{{ $pixRequest->id }}').value)">Copiar PIX</button></div>@endif
+                    <form method="post" action="{{ route('orders.pix.confirm',[$order,$pixRequest]) }}">@csrf<button class="btn primary full" @disabled(!$cashRegister)>Verificar pagamento e finalizar</button></form>
+                    <small class="muted">Status: {{ $pixRequest->provider_status ?: 'pendente' }} · R$ {{ number_format((float)$pixRequest->amount,2,',','.') }}</small>
+                @else
+                    <form method="post" action="{{ route('orders.pix.create',$order) }}">@csrf<button class="btn ghost full" @disabled(!$cashRegister || (float)$order->total<=0)>Gerar cobrança PIX</button></form>
+                    <small class="muted">Para usar benefícios, aplique-os pelo fechamento normal. O PIX integrado usa o valor atual da comanda.</small>
+                @endif
+            </div>
+            @endif
             <form class="stack-form" method="post" action="{{ route('orders.checkout',$order) }}" data-checkout-form data-order-total="{{ number_format((float)$order->subtotal,2,'.','') }}">@csrf
                 <div class="benefit-box checkout-benefits" data-checkout-benefits data-point-value="{{ (float)$benefits['settings']->currency_per_point }}" data-points-balance="{{ (int)$benefits['account']->points_balance }}">
                     <strong>Benefícios do cliente</strong>

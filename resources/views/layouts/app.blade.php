@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#111315">
     <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>@yield('title', 'PRUMO')</title><link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="stylesheet" href="{{ asset('css/prumo.css') }}?v=123">
+    <title>@yield('title', 'PRUMO')</title><link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="stylesheet" href="{{ asset('css/prumo.css') }}?v={{ rawurlencode(config('prumo.version')) }}">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
@@ -68,6 +68,7 @@
     </nav>
     <form method="post" action="{{ route('logout') }}">@csrf<button class="btn ghost full"><x-icon name="logout" size="16"/> Sair do PRUMO</button></form>
 </aside>
-<script src="{{ asset('js/prumo.js') }}?v=123" defer></script>
+@stack('scripts')
+<script src="{{ asset('js/prumo.js') }}?v={{ rawurlencode(config('prumo.version')) }}" defer></script>
 @include('partials.service-worker')
 </body></html>

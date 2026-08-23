@@ -1,0 +1,8 @@
+<?php $__env->startSection('title','Financeiro SaaS'); ?>
+<?php $__env->startSection('page-title','Financeiro SaaS'); ?>
+<?php $__env->startSection('content'); ?>
+<section class="panel"><h2>Financeiro SaaS PRUMO</h2><div class="stats-grid"><div class="stat-card">Pagas: <?php echo e($summary['paid']); ?></div><div class="stat-card">Pendentes: <?php echo e($summary['pending']); ?></div><div class="stat-card">Vencidas: <?php echo e($summary['overdue']); ?></div></div></section>
+<section class="panel mt-panel"><div class="panel-head"><h2>Faturas recentes</h2></div><div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Vencimento</th><th>Valor</th><th>Status</th></tr></thead><tbody><?php $__empty_1 = true; $__currentLoopData = $invoices; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $invoice): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><tr><td><?php echo e($invoice->company?->name ?? 'Empresa removida'); ?></td><td><?php echo e($invoice->due_date?->format('d/m/Y') ?? '—'); ?></td><td>R$ <?php echo e(number_format((float)$invoice->amount,2,',','.')); ?></td><td><?php echo e(strtoupper($invoice->status)); ?></td></tr><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><tr><td colspan="4"><div class="empty">Nenhuma fatura registrada.</div></td></tr><?php endif; ?></tbody></table></div></section>
+<?php $__env->stopSection(); ?>
+
+<?php echo $__env->make('layouts.platform', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH D:\Projetos\01_Ativos\PRUMO\resources\views\platform\saas-finance.blade.php ENDPATH**/ ?>

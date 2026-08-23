@@ -4,7 +4,7 @@
 @section('top-actions')<a href="{{ route('booking.show',auth()->user()->company->slug) }}" target="_blank" rel="noopener" class="btn ghost">Ver agendamento público</a>@endsection
 @section('content')
 <section class="onboarding-hero {{ $state['completed'] ? 'complete' : '' }}">
-    <div><p class="eyebrow">PRUMO 1.0</p><h2>{{ $state['completed'] ? 'Barbearia pronta para operar.' : 'Coloque sua operação no prumo.' }}</h2><p>{{ $state['completed'] ? 'A implantação foi concluída. Você pode revisar os dados a qualquer momento.' : 'Finalize os pontos abaixo antes de considerar a implantação comercial concluída.' }}</p></div>
+    <div><p class="eyebrow">PRUMO</p><h2>{{ $state['completed'] ? 'Barbearia pronta para operar.' : 'Coloque sua operação no prumo.' }}</h2><p>{{ $state['completed'] ? 'A implantação foi concluída. Você pode revisar os dados a qualquer momento.' : 'Finalize os pontos abaixo antes de considerar a implantação comercial concluída.' }}</p></div>
     <div class="onboarding-progress"><strong>{{ $state['percent'] }}%</strong><span>{{ $state['done'] }}/{{ $state['total'] }} etapas</span><i><b style="width:{{ $state['percent'] }}%"></b></i></div>
 </section>
 <div class="onboarding-layout">

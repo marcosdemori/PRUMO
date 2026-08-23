@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
@@ -18,5 +19,7 @@ class User extends Authenticatable
     public function company(): BelongsTo { return $this->belongsTo(Company::class); }
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function platformAdmin(): HasOne { return $this->hasOne(PlatformAdmin::class); }
+    public function professional(): HasOne { return $this->hasOne(Professional::class); }
+    public function appTokens(): HasMany { return $this->hasMany(UserAppToken::class); }
     public function isPlatformAdmin(): bool { return (bool) ($this->platformAdmin?->active); }
 }

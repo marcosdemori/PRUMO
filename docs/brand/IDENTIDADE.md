@@ -2,7 +2,7 @@
 
 ## Marca
 
-**PRUMO**  
+**PRUMO**
 **Assinatura:** Sua barbearia sob controle.
 
 ## Conceito

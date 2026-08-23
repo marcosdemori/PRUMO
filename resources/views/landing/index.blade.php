@@ -4,7 +4,7 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#111315"><meta name="description" content="PRUMO: agenda, clientes, comandas, financeiro, CRM e automações para barbearias.">
     <title>PRUMO | Sua barbearia sob controle.</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="stylesheet" href="{{ asset('css/prumo.css') }}?v=113">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml"><link rel="manifest" href="{{ asset('manifest.webmanifest') }}"><link rel="stylesheet" href="{{ asset('css/prumo.css') }}?v={{ rawurlencode(config('prumo.version')) }}">
 </head>
 <body class="landing-body">
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -48,7 +48,7 @@
         @endforelse
     </div>
 </section>
-<section class="landing-cta"><div><span>PRUMO 1.0</span><h2>Sua barbearia sob controle.</h2><p>Uma base única para agenda, operação, relacionamento e gestão.</p></div><a href="{{ route('login') }}" class="btn primary">Entrar no PRUMO</a></section>
+<section class="landing-cta"><div><span>PRUMO</span><h2>Sua barbearia sob controle.</h2><p>Uma base única para agenda, operação, relacionamento e gestão.</p></div><a href="{{ route('login') }}" class="btn primary">Entrar no PRUMO</a></section>
 </main>
 <footer class="landing-footer"><div class="landing-logo"><span class="brand-mark"><i></i></span><strong>PRUMO</strong></div><p>Gestão para barbearias · {{ config('prumo.production_url') }}</p><small>© {{ now()->year }} PRUMO. Plataforma PRUMO.</small></footer>
 @include('partials.service-worker')

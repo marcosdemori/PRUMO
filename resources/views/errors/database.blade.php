@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#111315">
     <title>Banco local não conectado | PRUMO</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}">
-    <link rel="stylesheet" href="{{ asset('css/prumo.css') }}?v=113">
+    <link rel="stylesheet" href="{{ asset('css/prumo.css') }}?v={{ rawurlencode(config('prumo.version')) }}">
 </head>
 <body class="error-body">
 <main class="error-card database-error-card">

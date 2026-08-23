@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.4.0-RC1</h1>
+  <h1>PRUMO v2.7.8</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -11,7 +11,7 @@
     <img alt="Laravel" src="https://img.shields.io/badge/Laravel-13-FF2D20?style=flat-square&logo=laravel&logoColor=white">
     <img alt="MariaDB" src="https://img.shields.io/badge/MariaDB-10.6%2B-003545?style=flat-square&logo=mariadb&logoColor=white">
     <img alt="PWA" src="https://img.shields.io/badge/PWA-ready-5A0FC8?style=flat-square&logo=pwa&logoColor=white">
-    <img alt="Capacitor" src="https://img.shields.io/badge/Capacitor-8.5-119EFF?style=flat-square&logo=capacitor&logoColor=white">
+    <img alt="Expo" src="https://img.shields.io/badge/Expo-57-000020?style=flat-square&logo=expo&logoColor=white">
   </p>
 </div>
 
@@ -35,6 +35,30 @@
 - [Qualidade e homologação](#qualidade-e-homologação)
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
+
+## Destaques da 2.7.8
+
+- Corrigido o build Android que falhava em `com.facebook.react.settings`/`KotlinScriptHost`: o PRUMO não remove mais o plugin Foojay do React Native.
+- React Native `0.86.2` usa novamente o Foojay oficial `1.0.0` com Gradle Wrapper `9.3.1`.
+- O Gradle do PRUMO agora usa cache persistente e isolado em `%USERPROFILE%\.prumo\gradle`, evitando colisão com caches Kotlin/Gradle de outros projetos.
+- Instalações que ainda tenham o workaround antigo em `node_modules` são reparadas automaticamente no próximo build, sem reinstalar os 559 pacotes apenas por isso.
+- A importação de JKS/EAS continua validando separadamente senha do keystore, alias e senha da chave e preservando a keystore em `%USERPROFILE%\.prumo\android`.
+
+- Central Windows reorganizada no padrão operacional do MegaMonetis, mantendo `PRUMO.bat` como único launcher;
+- rotina Android centralizada em `mobile/scripts/Gerar-Apk.ps1`, com logs, fingerprint das dependências, typecheck, JDK/SDK, APK debug, release local assinado, Android Studio e EAS;
+- nova opção **Gerar APK oficial + publicar na Hostinger — automático**, que executa build, empacotamento, upload e validação em uma única rotina;
+- assinatura Android persistente fica fora do projeto; no primeiro build oficial a própria Central reutiliza uma chave anterior/EAS ou cria automaticamente a primeira chave oficial, e depois reaproveita sempre a mesma;
+- `npm run build:android:local`, `build:android:release` e `publish:android:hostinger` delegam ao mesmo gerador, sem segunda implementação do build;
+- artefatos locais ficam em `mobile/dist` e logs em `mobile/logs`, ambos acessíveis pela Central;
+- publicação Hostinger unificada em PowerShell com configurar/testar/publicar/listar e suporte a FTP, FTPS e SFTP;
+- `latest.json` é publicado por último e senhas de FTP/FTPS e assinatura não entram no projeto;
+- diagnóstico remoto da Web/API continua obrigatório antes da distribuição do APK;
+- permanecem as melhorias anteriores de responsividade SaaS, BI, agenda centralizada, WhatsApp conversacional, avaliações e PIX integrado.
+
+### Publicação Mobile em duas fases quando necessário
+
+O comando `PRUMO.bat mobile publish` é automático, mas não libera um APK incompatível: se a Web/API de produção estiver atrasada, ele gera e envia o `PRUMO.apk` normalmente e preserva o `latest.json`. Após atualizar o Laravel, `PRUMO.bat mobile hostinger-activate` libera a versão sem recompilar.
+
 
 ## Visão geral
 
@@ -115,8 +139,8 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
               └─────────────┬─────────────┘
                             │ HTTPS
               ┌─────────────▼─────────────┐
-              │       PRUMO Android       │
-              │     Capacitor 8.5.0       │
+              │   PRUMO Cliente Nativo    │
+              │ React Native · Expo · API │
               └───────────────────────────┘
 ```
 
@@ -157,9 +181,9 @@ A arquitetura e as responsabilidades de cada camada estão detalhadas em [`docs/
 | Tecnologia | Uso no PRUMO |
 |---|---|
 | **Node.js 22+ / npm** | toolchain Mobile |
-| **Capacitor 8.5.0** | integração Web/Android |
-| **Android Studio / Gradle** | build APK e AAB |
-| **PowerShell** | automação da preparação Android no Windows |
+| **React Native 0.86** | interface nativa Android e iOS |
+| **Expo 57 / Expo Router** | runtime, navegação e builds EAS |
+| **Expo SecureStore** | armazenamento seguro do token no dispositivo |
 
 ### Operação e qualidade
 
@@ -183,7 +207,7 @@ PRUMO/
 │   ├── seeders/            # dados de demonstração/local
 │   └── schema/prumo.sql    # snapshot de referência
 ├── docs/                   # documentação canônica
-├── mobile/                 # configuração e automação Capacitor/Android
+├── mobile/                 # aplicativo nativo React Native/Expo
 ├── public/                 # CSS, JS, PWA, ícones e entrypoint público
 ├── resources/views/        # views Blade
 ├── routes/                 # rotas Web e comandos agendados
@@ -227,7 +251,7 @@ A central prepara dependências, cria/valida o `.env`, verifica o MariaDB, aplic
 
 Antes de instalar dependências, a Central valida `composer.json` contra `composer.lock` quando o lock já existe. Se houver divergência, a instalação é interrompida com uma mensagem clara em vez de executar um `composer update` implícito. Em instalações novas sem `composer.lock`, o próprio `composer install` resolve as dependências e cria o lock local.
 
-O login Google da v1.1.3 usa OAuth 2.0/OpenID Connect diretamente e **não exige Laravel Socialite**, mantendo compatibilidade com o lock Composer existente das versões anteriores.
+O login Google usa OAuth 2.0/OpenID Connect diretamente e **não exige Laravel Socialite**. O Web, o agendamento público e o aplicativo nativo usam o mesmo backend seguro.
 
 O banco local utiliza o usuário dedicado **`prumo_app`**. O `root` do MariaDB é utilizado apenas no bootstrap administrativo quando necessário e não fica configurado como usuário da aplicação.
 
@@ -265,7 +289,20 @@ PRUMO.bat web
 PRUMO.bat parar
 PRUMO.bat quality
 PRUMO.bat homologar
-PRUMO.bat mobile
+PRUMO.bat mobile check
+PRUMO.bat mobile start
+PRUMO.bat mobile debug
+PRUMO.bat mobile release
+PRUMO.bat mobile publish
+PRUMO.bat mobile studio
+PRUMO.bat mobile eas
+PRUMO.bat mobile aab
+PRUMO.bat mobile signing
+PRUMO.bat mobile signing-check
+PRUMO.bat mobile clean
+PRUMO.bat mobile hostinger-config
+PRUMO.bat mobile hostinger-test
+PRUMO.bat mobile hostinger-publish
 PRUMO.bat backup
 PRUMO.bat diagnostico
 PRUMO.bat git
@@ -300,16 +337,29 @@ GOOGLE_SELF_REGISTRATION=true
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GOOGLE_REDIRECT_URI=/auth/google/callback
+GOOGLE_BOOKING_REDIRECT_URI=/agendar/google/callback
+GOOGLE_MOBILE_REDIRECT_URI=/mobile/google/callback
+MOBILE_GOOGLE_DEEP_LINK=prumo://google
 ```
 
 Redirects previstos:
 
 ```text
 http://127.0.0.1:8000/auth/google/callback
+http://127.0.0.1:8000/agendar/google/callback
+http://127.0.0.1:8000/mobile/google/callback
 https://noprumo.megaonline.app.br/auth/google/callback
+https://noprumo.megaonline.app.br/agendar/google/callback
+https://noprumo.megaonline.app.br/mobile/google/callback
 ```
 
 Configuração completa: [`docs/GOOGLE_LOGIN.md`](docs/GOOGLE_LOGIN.md).
+
+## Conexão WhatsApp
+
+O PRUMO mantém uma fila única de automações e permite escolher por empresa entre envio manual, webhook padrão, API HTTP configurável e API oficial. A integração não depende de fornecedor: URL, autenticação, instância, rotas e nomes dos campos são configurados em **Automação**. Tokens são criptografados e destinos de rede privados são bloqueados.
+
+Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 
 ## Web e PWA
 
@@ -323,14 +373,16 @@ Configuração completa: [`docs/GOOGLE_LOGIN.md`](docs/GOOGLE_LOGIN.md).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versionName: `1.2.5`
-- versionCode: `25`
-- Capacitor: `8.5.0`
-- produção: `https://noprumo.megaonline.app.br`
+- versão do aplicativo: `2.7.8`
+- release: `2.7.8`
+- versionCode/buildNumber: `27008`
+- API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
-A Central Windows prepara e sincroniza o Android, abre o Android Studio e pode gerar APK debug ou AAB release.
+A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.
 
-A release atual utiliza a aplicação Web HTTPS pelo Capacitor. Antes de publicação definitiva na Play Store, valide assinatura permanente, AAB release e testes em aparelho físico.
+A Hostinger também ganhou fluxo assistido de configurar → testar → publicar → listar, com FTP/FTPS/SFTP e sem armazenar senha. O pacote final de atualização continua isolado em `dist/mobile`. Não existe segundo publicador nem outro BAT Mobile.
+
+A release atual entrega um único aplicativo com entrada por perfil. Clientes acessam cadastro, agendamento, repetição rápida, histórico, benefícios e perfil; profissionais acessam resumo do dia, agenda operacional, ações de atendimento e comissão. No primeiro `mobile publish`, a própria Central resolve a assinatura: reutiliza uma chave anterior/EAS ou cria automaticamente a primeira chave oficial. Antes da liberação aos usuários, aplique as migrations e valide os dois perfis em aparelho físico.
 
 Guia: [`docs/mobile/ANDROID.md`](docs/mobile/ANDROID.md).
 

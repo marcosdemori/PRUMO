@@ -1,0 +1,86 @@
+# PRUMO Mobile para Android e iOS
+
+A pasta `mobile` contem o unico aplicativo oficial do PRUMO em React Native + Expo. Nao existe BAT proprio dentro desta pasta: toda a administracao Windows fica concentrada em `PRUMO.bat`, na raiz.
+
+```text
+mobile/
+├── app/                     Telas Expo Router
+├── src/                     API, autenticacao, tema, notificacoes e atualizacao
+├── scripts/Gerar-Apk.ps1    Automacao Android usada pela Central Windows
+├── dist/                    APKs locais e checksums gerados
+├── logs/                    Logs do gerador Android
+├── app.json                 Identidade e versao nativa
+├── eas.json                 Perfis de build EAS
+└── package-lock.json        Lockfile canonico do Mobile
+```
+
+## Central Windows
+
+Na raiz do projeto:
+
+```bat
+PRUMO.bat
+```
+
+Ou diretamente:
+
+```bat
+PRUMO.bat mobile prepare
+PRUMO.bat mobile check
+PRUMO.bat mobile start
+PRUMO.bat mobile debug
+PRUMO.bat mobile release
+PRUMO.bat mobile publish
+PRUMO.bat mobile studio
+PRUMO.bat mobile eas
+PRUMO.bat mobile aab
+PRUMO.bat mobile signing
+PRUMO.bat mobile signing-check
+PRUMO.bat mobile signing-new
+PRUMO.bat mobile clean
+PRUMO.bat mobile hostinger-config
+PRUMO.bat mobile hostinger-test
+PRUMO.bat mobile hostinger-publish
+PRUMO.bat mobile hostinger-list
+PRUMO.bat mobile logs
+PRUMO.bat mobile api
+```
+
+## Gerador Android
+
+`mobile/scripts/Gerar-Apk.ps1` centraliza a rotina que antes ficava espalhada pelo BAT:
+
+- valida Node.js/npm;
+- confere `package.json` x `package-lock.json`;
+- reaproveita `node_modules` quando o fingerprint continua valido;
+- executa `npm ci` quando necessario e repara lockfile fora de sincronia;
+- roda o typecheck;
+- localiza JDK 17+ e Android SDK;
+- gera/atualiza o projeto Android com Expo prebuild;
+- aplica a compatibilidade Gradle do PRUMO;
+- compila APK debug local;
+- compila APK release local com assinatura persistente;
+- pode preparar e publicar o APK oficial automaticamente na Hostinger;
+- abre o Android Studio;
+- dispara APK/AAB pelo EAS;
+- grava logs em `mobile\logs`;
+- copia APK debug/release para `mobile\dist` com SHA-256.
+
+O modo `clean` remove apenas caches e artefatos gerados. Codigo-fonte, `.env`, `package-lock.json` e `node_modules` sao preservados.
+
+## Assinatura e Hostinger
+
+A assinatura Android e resolvida automaticamente no primeiro build oficial e fica fora do projeto em `%USERPROFILE%\.prumo\android`. Se precisar configurar antes, `PRUMO.bat mobile signing` abre o mesmo assistente seguro. Use a mesma keystore das versoes ja instaladas; se o APK anterior veio do EAS, exporte e configure essa mesma chave.
+
+Depois de configurar a assinatura e o canal Hostinger, `PRUMO.bat mobile publish` faz o fluxo completo automaticamente: release assinado → `PRUMO.apk`/`latest.json` → upload → validacao publica.
+
+A publicacao usa `scripts/publish-mobile-hostinger.ps1`, chamado pela mesma Central. O canal suporta FTP, FTPS e SFTP, pode ser configurado/testado antes da publicacao e nunca grava a senha no projeto.
+
+O pacote publico permanece em:
+
+```text
+https://updates.megaonline.app.br/android/prumo-app/PRUMO.apk
+https://updates.megaonline.app.br/android/prumo-app/latest.json
+```
+
+O fluxo com APK baixado do EAS continua disponivel como contingencia. No fluxo automatico, o APK release local e preparado em `dist\mobile` e o manifesto `latest.json` e publicado por ultimo para evitar anunciar uma versao antes do APK terminar de subir.

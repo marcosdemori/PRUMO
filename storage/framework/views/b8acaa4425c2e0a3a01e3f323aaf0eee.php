@@ -1,0 +1,19 @@
+<?php $__env->startSection('title','Segurança | PRUMO'); ?>
+<?php $__env->startSection('page-title','Segurança e auditoria'); ?>
+<?php $__env->startSection('content'); ?>
+<div class="stats-grid">
+    <article class="stat-card"><span>Usuários ativos</span><strong><?php echo e($users->where('active',true)->count()); ?></strong><small>acessos da empresa</small></article>
+    <article class="stat-card"><span>Falhas de login</span><strong><?php echo e($securityEvents->where('event','login_failed')->count()); ?></strong><small>janela recente exibida</small></article>
+    <article class="stat-card"><span>Alterações auditadas</span><strong><?php echo e($auditLogs->count()); ?></strong><small>últimas 80 ações</small></article>
+</div>
+<section class="panel mt-panel">
+    <div class="panel-head"><div><p class="eyebrow">ACESSOS</p><h2>Último login da equipe</h2></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Último login</th><th>IP</th><th>Status</th></tr></thead><tbody><?php $__currentLoopData = $users; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $user): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><tr><td><strong><?php echo e($user->name); ?></strong><small class="table-subtext"><?php echo e($user->email); ?></small></td><td><?php echo e(ucfirst($user->role)); ?></td><td><?php echo e($user->last_login_at?->format('d/m/Y H:i') ?? 'Nunca registrado'); ?></td><td><?php echo e($user->last_login_ip ?: '—'); ?></td><td><span class="badge <?php echo e($user->active?'status-confirmed':'status-cancelled'); ?>"><?php echo e($user->active?'Ativo':'Inativo'); ?></span></td></tr><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?></tbody></table></div>
+</section>
+<div class="platform-grid mt-panel">
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">LOGIN</p><h2>Eventos de segurança</h2></div></div><div class="table-wrap"><table><thead><tr><th>Quando</th><th>Evento</th><th>E-mail</th><th>IP</th></tr></thead><tbody><?php $__empty_1 = true; $__currentLoopData = $securityEvents; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $event): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><tr><td><?php echo e($event->created_at?->format('d/m H:i')); ?></td><td><?php echo e(str_replace('_',' ',$event->event)); ?></td><td><?php echo e($event->email ?: '—'); ?></td><td><?php echo e($event->ip_address ?: '—'); ?></td></tr><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><tr><td colspan="4">Sem eventos registrados.</td></tr><?php endif; ?></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">OPERAÇÃO</p><h2>Alterações recentes</h2></div></div><div class="table-wrap"><table><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Rota</th></tr></thead><tbody><?php $__empty_1 = true; $__currentLoopData = $auditLogs; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $log): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?><tr><td><?php echo e($log->created_at?->format('d/m H:i')); ?></td><td><?php echo e($log->user?->name ?? 'Sistema'); ?></td><td><?php echo e($log->method); ?></td><td><?php echo e($log->route_name ?: $log->path); ?></td></tr><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?><tr><td colspan="4">Sem alterações auditadas.</td></tr><?php endif; ?></tbody></table></div></section>
+</div>
+<?php $__env->stopSection(); ?>
+
+<?php echo $__env->make('layouts.app', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH D:\Projetos\01_Ativos\PRUMO\resources\views\security\index.blade.php ENDPATH**/ ?>

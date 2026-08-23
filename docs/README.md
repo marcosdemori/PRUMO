@@ -19,12 +19,16 @@ Este diretório contém apenas documentação canônica e atual. O histórico de
 
 ## Mobile
 
-- [`mobile/ANDROID.md`](mobile/ANDROID.md) — Capacitor, Android, APK/AAB e URLs.
+- [`mobile/ANDROID.md`](mobile/ANDROID.md) — app nativo, Expo/EAS, Android, APK/AAB e API.
 
 ## Produto e release
 
 - [`brand/IDENTIDADE.md`](brand/IDENTIDADE.md) — identidade visual PRUMO.
+- [`product/ROADMAP.md`](product/ROADMAP.md) — escopo entregue, pendências e prioridades do produto.
+- [`release/RELEASE_NOTES.md`](release/RELEASE_NOTES.md) — estado da versão candidata atual.
 - [`release/HOMOLOGACAO_COMERCIAL.md`](release/HOMOLOGACAO_COMERCIAL.md) — checklist de release comercial.
+
+Relatórios pontuais de auditoria não são mantidos como arquivos separados. O resultado consolidado entra no roadmap, nas notas da versão atual e no changelog.
 
 ## Banco
 

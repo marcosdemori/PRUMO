@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "PRUMO",
+    "slug": "prumo-client",
+    "owner": "marcosdemori",
+    "version": "2.7.8",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "scheme": "prumo",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.megaonline.prumo",
+      "buildNumber": "27008"
+    },
+    "android": {
+      "package": "br.com.megaonline.prumo",
+      "versionCode": 27008,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#111315"
+      },
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#111315"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#22C55E",
+          "defaultChannel": "appointments"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "09e9ec23-bcfd-4a61-9456-ce968b5d801c"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

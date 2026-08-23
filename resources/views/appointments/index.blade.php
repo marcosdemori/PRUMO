@@ -147,13 +147,13 @@
         <div class="hours-list">
         @foreach($weekdayNames as $weekday => $weekdayName)
             @php($schedule = optional(($schedules->get($professional->id) ?? collect())->firstWhere('weekday', $weekday)))
-            <form method="post" action="{{ route('schedule.hours.update', $professional) }}" class="hours-row">@csrf @method('PUT')
+            <form method="post" action="{{ route('schedule.hours.update', $professional) }}" class="hours-row" data-auto-save-hours>@csrf @method('PUT')
                 <input type="hidden" name="weekday" value="{{ $weekday }}">
                 <span>{{ $weekdayName }}</span>
                 <label class="switch-check"><input type="checkbox" name="is_working" value="1" @checked($schedule && $schedule->is_working)><i></i></label>
                 <input type="time" name="start_time" value="{{ $schedule && $schedule->start_time ? substr($schedule->start_time,0,5) : '09:00' }}">
                 <input type="time" name="end_time" value="{{ $schedule && $schedule->end_time ? substr($schedule->end_time,0,5) : '19:00' }}">
-                <button>✓</button>
+                <small class="hours-save-status" role="status" aria-live="polite"></small>
             </form>
         @endforeach
         </div>
@@ -164,3 +164,53 @@
 </aside>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-auto-save-hours]').forEach((form) => {
+    let saving = false;
+    let pending = false;
+    const status = form.querySelector('.hours-save-status');
+    const snapshot = () => new URLSearchParams(new FormData(form)).toString();
+    const showStatus = (message, state = '') => {
+        status.textContent = message;
+        status.dataset.state = state;
+    };
+
+    const save = async () => {
+        if (saving) {
+            pending = true;
+            return;
+        }
+
+        saving = true;
+        do {
+            pending = false;
+            const body = snapshot();
+            showStatus('Salvando…', 'saving');
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const errors = result.errors ? Object.values(result.errors).flat() : [];
+                    throw new Error(errors[0] || result.message || 'Não foi possível salvar.');
+                }
+                showStatus('Salvo', 'saved');
+            } catch (error) {
+                showStatus(error.message || 'Erro ao salvar', 'error');
+            }
+            // Repete somente quando o usuário alterou a linha durante a requisição.
+            // Erros de validação ficam visíveis e não entram em repetição infinita.
+            if (snapshot() !== body) pending = true;
+        } while (pending);
+        saving = false;
+    };
+
+    form.addEventListener('change', save);
+});
+</script>
+@endpush

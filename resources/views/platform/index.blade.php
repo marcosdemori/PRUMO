@@ -12,11 +12,11 @@
 <div class="platform-grid">
 <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">CARTEIRA</p><h2>Barbearias</h2></div><form class="platform-filter" method="get"><input name="q" value="{{ request('q') }}" placeholder="Buscar nome ou slug"><select name="status"><option value="">Todos os status</option>@foreach(['trial'=>'Trial','active'=>'Ativo','past_due'=>'Pendente','suspended'=>'Suspenso','cancelled'=>'Cancelado'] as $value=>$label)<option value="{{ $value }}" @selected(request('status')===$value)>{{ $label }}</option>@endforeach</select><button class="btn ghost">Filtrar</button></form></div>
-    <div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Plano</th><th>Status</th><th>Uso</th><th>Onboarding</th><th></th></tr></thead><tbody>
+    <div class="table-wrap platform-company-table-wrap"><table class="platform-company-table"><thead><tr><th>Empresa</th><th>Plano</th><th>Status</th><th>Uso</th><th>Onboarding</th><th></th></tr></thead><tbody>
     @forelse($companies as $company)
         @php($u=$usage[$company->id] ?? [])
-        <tr><td><strong>{{ $company->name }}</strong><small class="table-subtext">/agendar/{{ $company->slug }}</small></td><td>{{ $company->subscription?->plan?->name ?? 'Sem plano' }}</td><td><span class="badge saas-status-{{ $company->subscription?->status ?? 'missing' }}">{{ strtoupper($company->subscription?->status ?? 'sem assinatura') }}</span>@if(!$company->active)<small class="table-subtext text-negative">empresa desativada</small>@endif</td><td><small>{{ $u['professionals'] ?? 0 }} prof. · {{ $u['monthly_appointments'] ?? 0 }} agend./mês</small></td><td><small>{{ $company->branches_count }} unidade(s)</small></td><td><a class="table-link" href="{{ route('platform.companies.show',$company) }}">gerenciar →</a></td></tr>
-    @empty<tr><td colspan="6"><div class="empty">Nenhuma empresa encontrada.</div></td></tr>@endforelse
+        <tr><td data-label="Empresa"><strong>{{ $company->name }}</strong><small class="table-subtext">Código no app: {{ $company->slug }}</small></td><td data-label="Plano">{{ $company->subscription?->plan?->name ?? 'Sem plano' }}</td><td data-label="Status"><span class="badge saas-status-{{ $company->subscription?->status ?? 'missing' }}">{{ strtoupper($company->subscription?->status ?? 'sem assinatura') }}</span>@if(!$company->active)<small class="table-subtext text-negative">empresa desativada</small>@endif</td><td data-label="Uso"><small>{{ $u['professionals'] ?? 0 }} prof. · {{ $u['monthly_appointments'] ?? 0 }} agend./mês</small></td><td data-label="Onboarding"><small>{{ $company->branches_count }} unidade(s)</small></td><td data-label="Ações"><a class="table-link" href="{{ route('platform.companies.show',$company) }}">gerenciar →</a></td></tr>
+    @empty<tr class="platform-empty-row"><td colspan="6"><div class="empty">Nenhuma empresa encontrada.</div></td></tr>@endforelse
     </tbody></table></div>
 </section>
 

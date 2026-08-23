@@ -26,6 +26,10 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(20)->by('ip|'.$request->ip()),
             ];
         });
+        RateLimiter::for('mobile-auth', function (Request $request) {
+            $email=Str::lower(trim((string)$request->input('email')));
+            return [Limit::perMinute(6)->by($email.'|'.$request->ip()),Limit::perMinute(30)->by('mobile-ip|'.$request->ip())];
+        });
         Blade::if('prumoPermission', fn (string $permission): bool => app(PermissionService::class)->allows(auth()->user(), $permission));
     }
 }

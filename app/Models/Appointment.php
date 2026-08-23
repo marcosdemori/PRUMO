@@ -29,6 +29,7 @@ class Appointment extends Model
     public function service(): BelongsTo { return $this->belongsTo(Service::class); }
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function order(): HasOne { return $this->hasOne(Order::class); }
+    public function review(): HasOne { return $this->hasOne(AppointmentReview::class); }
     public function statusHistory() { return $this->hasMany(AppointmentStatusHistory::class)->latest(); }
     public function messages(): HasMany { return $this->hasMany(MessageOutbox::class)->latest(); }
 }

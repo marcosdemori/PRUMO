@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
 use App\Models\Commission;
+use App\Models\MerchantPaymentRequest;
 use App\Models\CashMovement;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -72,6 +73,18 @@ class OrderService
 
     public function recalculate(Order $order): Order
     {
+        $livePix = MerchantPaymentRequest::where('company_id', $order->company_id)
+            ->where('order_id', $order->id)
+            ->where('status', 'pending')
+            ->whereNotNull('provider_payment_id')
+            ->where(function ($query) {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+        if ($livePix) {
+            throw ValidationException::withMessages(['order' => 'Existe uma cobrança PIX ativa para esta comanda. Confirme o pagamento ou aguarde a expiração antes de alterar os itens.']);
+        }
+
         $subtotal = round((float) $order->items()->sum('total_price'), 2);
         $order->forceFill(['subtotal' => $subtotal, 'discount_amount' => 0, 'total' => $subtotal])->save();
         return $order;

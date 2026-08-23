@@ -1,22 +1,44 @@
 {
-  "name": "prumo-mobile",
-  "version": "2.4.0-RC1",
+  "name": "prumo-client-mobile",
+  "version": "2.7.8",
   "private": true,
-  "description": "Aplicativo Android do PRUMO via Capacitor",
+  "main": "expo-router/entry",
+  "description": "Aplicativo nativo PRUMO para clientes e profissionais",
   "scripts": {
-    "android:add": "cap add android",
-    "sync": "cap sync android",
-    "open": "cap open android",
-    "run": "cap run android",
-    "build:debug": "cap sync android && cd android && gradlew.bat assembleDebug",
-    "build:release": "cap sync android && cd android && gradlew.bat bundleRelease"
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "eas:whoami": "npx --yes eas-cli@latest whoami",
+    "build:android:local": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType debug",
+    "build:android:preview": "npx --yes eas-cli@latest build --platform android --profile preview --no-wait",
+    "build:android:production": "npx --yes eas-cli@latest build --platform android --profile production --no-wait",
+    "build:android:release": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType release -ApiUrl https://noprumo.megaonline.app.br/api/v1/mobile",
+    "publish:android:hostinger": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType publish -ApiUrl https://noprumo.megaonline.app.br/api/v1/mobile"
   },
   "dependencies": {
-    "@capacitor/android": "8.5.0",
-    "@capacitor/core": "8.5.0"
+    "@expo/vector-icons": "^15.0.0",
+    "expo": "~57.0.15",
+    "expo-constants": "~57.0.13",
+    "expo-device": "~57.0.1",
+    "expo-font": "~57.0.1",
+    "expo-linking": "~57.0.7",
+    "expo-notifications": "~57.0.13",
+    "expo-router": "~57.0.15",
+    "expo-secure-store": "~57.0.1",
+    "expo-splash-screen": "~57.0.7",
+    "expo-status-bar": "~57.0.1",
+    "expo-web-browser": "~57.0.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.2",
+    "react-native-reanimated": "4.5.1",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-worklets": "0.10.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.5.0",
-    "@capacitor/assets": "3.0.5"
+    "@types/react": "~19.2.2",
+    "typescript": "~6.0.3"
   }
 }

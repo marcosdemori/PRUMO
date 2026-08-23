@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CompanySubscription;
+use App\Models\SaasCheckout;
+use App\Models\SaasPlan;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class EnterpriseSecurityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_enterprise_routes_are_bootable_and_restricted_to_platform_admins(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $tenant = User::where('email', 'admin@prumo.local')->firstOrFail();
+        $platform = User::where('email', 'plataforma@prumo.local')->firstOrFail();
+
+        $this->get(route('platform.enterprise'))->assertRedirect(route('login'));
+        $this->actingAs($tenant)->get(route('platform.enterprise'))->assertForbidden();
+        $this->actingAs($platform)->get(route('platform.enterprise'))->assertOk()->assertSee('Operação SaaS Enterprise');
+        $this->actingAs($platform)->get(route('platform.finance.index'))->assertOk()->assertSee('Financeiro SaaS');
+        $this->actingAs($platform)->get(route('platform.support.index'))->assertOk()->assertSee('Suporte PRUMO');
+    }
+
+    public function test_webhook_rejects_approved_payment_with_wrong_amount(): void
+    {
+        $this->seed(DemoSeeder::class);
+        config()->set('services.mercadopago.webhook_secret', 'webhook-test-secret');
+        config()->set('services.mercadopago.access_token', 'access-test-token');
+
+        $subscription = CompanySubscription::firstOrFail();
+        $originalPlanId = $subscription->saas_plan_id;
+        $targetPlan = SaasPlan::whereKeyNot($originalPlanId)->firstOrFail();
+        $checkout = SaasCheckout::create([
+            'company_id' => $subscription->company_id,
+            'saas_plan_id' => $targetPlan->id,
+            'status' => 'pending',
+            'gateway' => 'mercadopago',
+            'amount' => 99.90,
+        ]);
+
+        Http::fake([
+            'https://api.mercadopago.com/v1/payments/12345' => Http::response([
+                'id' => 12345,
+                'status' => 'approved',
+                'external_reference' => (string) $checkout->id,
+                'transaction_amount' => 1.00,
+                'currency_id' => 'BRL',
+            ]),
+        ]);
+
+        $timestamp = (string) time();
+        $requestId = 'request-amount-mismatch';
+        $manifest = "id:12345;request-id:{$requestId};ts:{$timestamp};";
+        $signature = hash_hmac('sha256', $manifest, 'webhook-test-secret');
+
+        $this->withHeaders([
+            'x-request-id' => $requestId,
+            'x-signature' => "ts={$timestamp},v1={$signature}",
+        ])->postJson(route('payments.mercadopago.webhook', ['data.id' => '12345']), [
+            'id' => 'event-amount-mismatch',
+            'type' => 'payment',
+            'data' => ['id' => '12345'],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('saas_payment_webhooks', [
+            'event_id' => 'event-amount-mismatch',
+            'status' => 'rejected',
+        ]);
+        $this->assertSame($originalPlanId, $subscription->fresh()->saas_plan_id);
+        $this->assertSame('pending', $checkout->fresh()->status);
+    }
+
+    public function test_webhook_rejects_expired_signature_before_processing(): void
+    {
+        config()->set('services.mercadopago.webhook_secret', 'webhook-test-secret');
+        $timestamp = (string) (time() - 3600);
+        $manifest = "id:12345;request-id:expired-request;ts:{$timestamp};";
+        $signature = hash_hmac('sha256', $manifest, 'webhook-test-secret');
+
+        $this->withHeaders([
+            'x-request-id' => 'expired-request',
+            'x-signature' => "ts={$timestamp},v1={$signature}",
+        ])->postJson(route('payments.mercadopago.webhook', ['data.id' => '12345']), [
+            'id' => 'expired-event',
+            'type' => 'payment',
+            'data' => ['id' => '12345'],
+        ])->assertUnauthorized();
+
+        $this->assertDatabaseMissing('saas_payment_webhooks', ['event_id' => 'expired-event']);
+    }
+}

@@ -11,17 +11,18 @@ class GoogleOAuthService
 {
     private const SESSION_KEY = 'google_oauth';
 
-    public function authorizationUrl(Request $request): string
+    public function authorizationUrl(Request $request, ?string $redirectUri = null, array $context = []): string
     {
         $state = bin2hex(random_bytes(32));
         $request->session()->put(self::SESSION_KEY, [
             'state' => $state,
             'started_at' => now()->timestamp,
+            'context' => $context,
         ]);
 
         return rtrim((string) config('services.google.authorize_url'), '?').'?'.http_build_query([
             'client_id' => (string) config('services.google.client_id'),
-            'redirect_uri' => $this->redirectUri(),
+            'redirect_uri' => $redirectUri ?? $this->redirectUri(),
             'response_type' => 'code',
             'scope' => 'openid email profile',
             'state' => $state,
@@ -31,9 +32,9 @@ class GoogleOAuthService
     }
 
     /**
-     * @return array{id:string,email:string,name:string,avatar:?string}
+     * @return array{id:string,email:string,name:string,avatar:?string,context:array}
      */
-    public function userFromCallback(Request $request): array
+    public function userFromCallback(Request $request, ?string $redirectUri = null): array
     {
         if ($request->filled('error')) {
             throw new RuntimeException('O Google recusou ou cancelou a autorização.');
@@ -43,6 +44,7 @@ class GoogleOAuthService
         $receivedState = trim((string) $request->query('state'));
         $expectedState = is_array($oauth) ? trim((string) ($oauth['state'] ?? '')) : '';
         $startedAt = is_array($oauth) ? (int) ($oauth['started_at'] ?? 0) : 0;
+        $context = is_array($oauth) ? (array) ($oauth['context'] ?? []) : [];
 
         if ($receivedState === '' || $expectedState === '' || ! hash_equals($expectedState, $receivedState)) {
             throw new RuntimeException('Estado OAuth inválido ou expirado.');
@@ -63,7 +65,7 @@ class GoogleOAuthService
                 'code' => $code,
                 'client_id' => (string) config('services.google.client_id'),
                 'client_secret' => (string) config('services.google.client_secret'),
-                'redirect_uri' => $this->redirectUri(),
+                'redirect_uri' => $redirectUri ?? $this->redirectUri(),
                 'grant_type' => 'authorization_code',
             ]);
 
@@ -103,6 +105,7 @@ class GoogleOAuthService
             'email' => $email,
             'name' => $name,
             'avatar' => $avatar !== '' ? $avatar : null,
+            'context' => $context,
         ];
     }
 
@@ -111,6 +114,32 @@ class GoogleOAuthService
         $configured = trim((string) config('services.google.redirect'));
         if ($configured === '') {
             return route('google.callback');
+        }
+        if (Str::startsWith($configured, ['http://', 'https://'])) {
+            return $configured;
+        }
+
+        return url('/'.ltrim($configured, '/'));
+    }
+
+    public function bookingRedirectUri(): string
+    {
+        $configured = trim((string) config('services.google.booking_redirect'));
+        if ($configured === '') {
+            return route('booking.google.callback');
+        }
+        if (Str::startsWith($configured, ['http://', 'https://'])) {
+            return $configured;
+        }
+
+        return url('/'.ltrim($configured, '/'));
+    }
+
+    public function mobileRedirectUri(): string
+    {
+        $configured = trim((string) config('services.google.mobile_redirect'));
+        if ($configured === '') {
+            return route('mobile.google.callback');
         }
         if (Str::startsWith($configured, ['http://', 'https://'])) {
             return $configured;

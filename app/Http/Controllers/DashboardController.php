@@ -14,6 +14,7 @@ use App\Models\RecurrenceSale;
 use App\Models\ClientMembership;
 use App\Models\MessageOutbox;
 use App\Models\WaitlistEntry;
+use App\Services\BusinessInsightService;
 use App\Services\ClientInsightService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(ClientInsightService $insights): View
+    public function index(ClientInsightService $insights, BusinessInsightService $businessInsights): View
     {
         $user = Auth::user();
         $companyId = $user->company_id;
@@ -52,7 +53,8 @@ class DashboardController extends Controller
         $activeMemberships = ClientMembership::where('company_id',$companyId)->where('status','active')->whereDate('current_period_end','>=',today())->count();
         $pendingMessages = MessageOutbox::where('company_id',$companyId)->where('status','pending')->where('scheduled_for','<=',now())->count();
         $waitlistCount = WaitlistEntry::where('company_id',$companyId)->where('status','waiting')->count();
+        $business = $businessInsights->dashboard($companyId);
 
-        return view('dashboard', compact('today', 'revenue', 'activeClients', 'professionals', 'openOrders', 'pendingCommission', 'lowStock', 'cashRegisterOpen', 'overdueFinancial', 'returnDueClients', 'birthdayClients', 'activeMemberships', 'pendingMessages', 'waitlistCount'));
+        return view('dashboard', compact('today', 'revenue', 'activeClients', 'professionals', 'openOrders', 'pendingCommission', 'lowStock', 'cashRegisterOpen', 'overdueFinancial', 'returnDueClients', 'birthdayClients', 'activeMemberships', 'pendingMessages', 'waitlistCount', 'business'));
     }
 }

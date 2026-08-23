@@ -10,10 +10,13 @@ use App\Http\Middleware\EnsureTenantAccess;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\AuditTenantMutation;
+use App\Http\Middleware\AuthenticateClientApp;
+use App\Http\Middleware\AuthenticateStaffApp;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -26,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.access' => EnsureTenantAccess::class,
             'permission' => EnsurePermission::class,
             'tenant.audit' => AuditTenantMutation::class,
+            'client.app' => AuthenticateClientApp::class,
+            'staff.app' => AuthenticateStaffApp::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

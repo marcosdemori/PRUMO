@@ -24,4 +24,5 @@ class Order extends Model
     public function commissions(): HasMany { return $this->hasMany(Commission::class); }
     public function adjustments(): HasMany { return $this->hasMany(OrderAdjustment::class); }
     public function benefitUsages(): HasMany { return $this->hasMany(BenefitUsage::class); }
+    public function merchantPaymentRequests(): HasMany { return $this->hasMany(MerchantPaymentRequest::class); }
 }

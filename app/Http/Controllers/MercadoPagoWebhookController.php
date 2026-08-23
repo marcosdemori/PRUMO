@@ -48,6 +48,17 @@ class MercadoPagoWebhookController extends Controller
                     return;
                 }
 
+                $paidAmount = (float) ($payment['transaction_amount'] ?? -1);
+                $currency = strtoupper((string) ($payment['currency_id'] ?? ''));
+                if ($currency !== 'BRL' || (int) round($paidAmount * 100) !== (int) round((float) $checkout->amount * 100)) {
+                    $event->update([
+                        'status'=>'rejected',
+                        'error'=>'Pagamento divergente do checkout local (valor ou moeda).',
+                        'processed_at'=>now(),
+                    ]);
+                    return;
+                }
+
                 $status = (string) ($payment['status'] ?? 'pending');
                 $localStatus = match ($status) {
                     'approved' => 'paid',
@@ -113,6 +124,11 @@ class MercadoPagoWebhookController extends Controller
         }
         $ts = $parts['ts'] ?? null; $v1 = $parts['v1'] ?? null;
         if (! $ts || ! $v1) return false;
+        if (! ctype_digit((string) $ts)) return false;
+        $timestamp = (int) $ts;
+        if ($timestamp > 9999999999) $timestamp = (int) floor($timestamp / 1000);
+        $tolerance = max(30, (int) config('services.mercadopago.webhook_tolerance_seconds', 300));
+        if (abs(time() - $timestamp) > $tolerance) return false;
         $manifest = '';
         if ($dataId !== '') $manifest .= 'id:'.strtolower($dataId).';';
         if ($requestId = $request->header('x-request-id')) $manifest .= 'request-id:'.$requestId.';';

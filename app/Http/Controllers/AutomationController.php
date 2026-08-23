@@ -42,8 +42,24 @@ class AutomationController extends Controller
         $companyId = Auth::user()->company_id;
         $data = $request->validate([
             'delivery_mode' => ['required', Rule::in(['manual', 'webhook'])],
+            'connector_type' => ['required', Rule::in(['standard_webhook', 'http_api', 'official_api'])],
             'webhook_url' => ['nullable', 'url', 'max:500'],
             'webhook_token' => ['nullable', 'string', 'max:2000'],
+            'conversation_token' => ['nullable', 'string', 'min:16', 'max:200'],
+            'api_auth_type' => ['required', Rule::in(['bearer', 'header', 'none'])],
+            'api_auth_header' => ['nullable', 'regex:/^[A-Za-z0-9-]+$/', 'max:80'],
+            'api_instance_id' => ['nullable', 'string', 'max:190'],
+            'api_instance_field' => ['nullable', 'regex:/^[A-Za-z_][A-Za-z0-9_]*$/', 'max:80', 'different:api_phone_field,api_message_field,api_reference_field'],
+            'api_send_path' => ['nullable', 'string', 'max:255'],
+            'api_status_path' => ['nullable', 'string', 'max:255'],
+            'api_phone_field' => ['nullable', 'regex:/^[A-Za-z_][A-Za-z0-9_]*$/', 'max:80'],
+            'api_message_field' => ['nullable', 'regex:/^[A-Za-z_][A-Za-z0-9_]*$/', 'max:80', 'different:api_phone_field'],
+            'api_reference_field' => ['nullable', 'regex:/^[A-Za-z_][A-Za-z0-9_]*$/', 'max:80', 'different:api_phone_field,api_message_field'],
+            'official_phone_number_id' => ['nullable', 'regex:/^[0-9]+$/', 'max:190'],
+            'official_api_version' => ['nullable', 'regex:/^v[0-9]+\.[0-9]+$/', 'max:20'],
+            'official_template_language' => ['nullable', 'regex:/^[a-z]{2,3}_[A-Z]{2}$/', 'max:15'],
+            'official_templates' => ['nullable', 'array'],
+            'official_templates.*' => ['nullable', 'regex:/^[a-z0-9_]+$/', 'max:512'],
             'client_cancel_min_hours' => ['required', 'integer', 'min:0', 'max:168'],
             'confirmation_template' => ['nullable', 'string', 'max:3000'],
             'reminder_template' => ['nullable', 'string', 'max:3000'],
@@ -52,16 +68,35 @@ class AutomationController extends Controller
             'waitlist_template' => ['nullable', 'string', 'max:3000'],
         ]);
         if ($data['delivery_mode'] === 'webhook' && (! isset($data['webhook_url']) || ! str_starts_with(strtolower($data['webhook_url']), 'https://'))) {
-            return back()->withErrors(['webhook_url' => 'Para envio automático, informe um webhook HTTPS.'])->withInput();
+            return back()->withErrors(['webhook_url' => 'Para envio automático, informe uma URL HTTPS.'])->withInput();
+        }
+        if ($data['delivery_mode'] === 'webhook' && $data['connector_type'] === 'official_api' && empty($data['official_phone_number_id'])) {
+            return back()->withErrors(['official_phone_number_id' => 'Informe o identificador do número da API oficial.'])->withInput();
         }
         $settings = AutomationSetting::firstOrCreate(['company_id' => $companyId]);
+        if ($request->boolean('conversation_enabled')) {
+            if ($data['delivery_mode'] !== 'webhook') {
+                return back()->withErrors(['delivery_mode' => 'O atendimento automático precisa do modo de envio automático por conexão.'])->withInput();
+            }
+            if (! $request->filled('conversation_token') && ! $settings->conversation_token) {
+                return back()->withErrors(['conversation_token' => 'Crie uma chave de entrada para proteger as mensagens recebidas.'])->withInput();
+            }
+        }
         if (! $request->filled('webhook_token')) unset($data['webhook_token']);
+        if (! $request->filled('conversation_token')) unset($data['conversation_token']);
         $settings->fill($data);
-        foreach (['enabled', 'confirmation_enabled', 'reminder_24h_enabled', 'reminder_2h_enabled', 'recovery_enabled', 'birthday_enabled', 'waitlist_enabled'] as $field) {
+        foreach (['enabled', 'confirmation_enabled', 'reminder_24h_enabled', 'reminder_2h_enabled', 'recovery_enabled', 'birthday_enabled', 'waitlist_enabled', 'conversation_enabled'] as $field) {
             $settings->{$field} = $request->boolean($field);
         }
         $settings->save();
         return back()->with('success', 'Automação atualizada.');
+    }
+
+    public function testConnection(MessageDeliveryService $delivery): RedirectResponse
+    {
+        $settings = AutomationSetting::where('company_id', Auth::user()->company_id)->firstOrFail();
+        $result = $delivery->testConnection($settings);
+        return back()->with('success', $result['message']);
     }
 
     public function runNow(AutomationService $automations, MessageDeliveryService $delivery): RedirectResponse

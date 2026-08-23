@@ -15,17 +15,23 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MercadoPagoWebhookController;
+use App\Http\Controllers\MerchantPixController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\SaasOperationsController;
 use App\Http\Controllers\SaasEnterpriseController;
 use App\Http\Controllers\SaasDashboardController;
+use App\Http\Controllers\SaasFinanceController;
+use App\Http\Controllers\SaasPortalController;
+use App\Http\Controllers\SaasSupportController;
 use App\Http\Controllers\PrivacyController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfessionalController;
 use App\Http\Controllers\PublicAppointmentActionController;
 use App\Http\Controllers\PublicBookingController;
+use App\Http\Controllers\BookingGoogleAuthController;
+use App\Http\Controllers\MobileGoogleAuthController;
 use App\Http\Controllers\RecurrenceController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SecurityController;
@@ -41,6 +47,10 @@ Route::get('/health/ready', [HealthController::class, 'ready'])->middleware('thr
 Route::get('/agendar/{company:slug}', [PublicBookingController::class, 'show'])->name('booking.show');
 Route::post('/agendar/{company:slug}', [PublicBookingController::class, 'store'])->middleware('throttle:12,1')->name('booking.store');
 Route::post('/agendar/{company:slug}/espera', [PublicBookingController::class, 'storeWaitlist'])->middleware('throttle:8,1')->name('booking.waitlist.store');
+Route::get('/agendar/{company:slug}/google', [BookingGoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('booking.google.redirect');
+Route::get('/agendar/google/callback', [BookingGoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('booking.google.callback');
+Route::get('/mobile/google', [MobileGoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('mobile.google.redirect');
+Route::get('/mobile/google/callback', [MobileGoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('mobile.google.callback');
 Route::match(['get', 'post'], '/agendamento/{appointment}/confirmar', [PublicAppointmentActionController::class, 'confirm'])->middleware('throttle:12,1')->name('booking.appointment.confirm');
 Route::match(['get', 'post'], '/agendamento/{appointment}/cancelar', [PublicAppointmentActionController::class, 'cancel'])->middleware('throttle:12,1')->name('booking.appointment.cancel');
 
@@ -71,6 +81,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/comunicacoes-saas', [\App\Http\Controllers\SaasNotificationsController::class, 'index'])->name('notifications.index');
         Route::get('/financeiro-saas', [SaasFinanceController::class, 'index'])->name('finance.index');
         Route::get('/suporte-saas', [SaasSupportController::class, 'index'])->name('support.index');
+        Route::get('/enterprise', [SaasEnterpriseController::class, 'index'])->name('enterprise');
         Route::put('/empresas/{company}/assinatura', [PlatformController::class, 'updateSubscription'])->name('companies.subscription.update');
         Route::patch('/empresas/{company}/situacao', [PlatformController::class, 'toggleCompany'])->name('companies.toggle');
         Route::post('/planos', [PlatformController::class, 'storePlan'])->name('plans.store');
@@ -99,6 +110,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/comandas/{order}/itens', [OrderController::class, 'addItem'])->middleware('permission:orders.manage')->name('orders.items.store');
         Route::delete('/comandas/{order}/itens/{item}', [OrderController::class, 'removeItem'])->middleware('permission:orders.manage')->name('orders.items.destroy');
         Route::post('/comandas/{order}/finalizar', [OrderController::class, 'checkout'])->middleware('permission:orders.manage')->name('orders.checkout');
+        Route::post('/comandas/{order}/pix', [MerchantPixController::class, 'create'])->middleware('permission:orders.manage')->name('orders.pix.create');
+        Route::post('/comandas/{order}/pix/{paymentRequest}/confirmar', [MerchantPixController::class, 'confirm'])->middleware('permission:orders.manage')->name('orders.pix.confirm');
 
         Route::get('/produtos', [ProductController::class, 'index'])->middleware('permission:products.view')->name('products.index');
         Route::post('/produtos', [ProductController::class, 'store'])->middleware('permission:products.manage')->name('products.store');
@@ -119,6 +132,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/automacao', [AutomationController::class, 'index'])->middleware('permission:automation.view')->name('automation.index');
         Route::put('/automacao/configuracoes', [AutomationController::class, 'updateSettings'])->middleware('permission:automation.manage')->name('automation.settings.update');
+        Route::post('/automacao/conexao/testar', [AutomationController::class, 'testConnection'])->middleware('permission:automation.manage')->name('automation.connection.test');
         Route::post('/automacao/executar', [AutomationController::class, 'runNow'])->middleware('permission:automation.manage')->name('automation.run');
         Route::get('/automacao/mensagens/{message}/whatsapp', [AutomationController::class, 'openWhatsapp'])->middleware('permission:automation.manage')->name('automation.messages.whatsapp');
         Route::post('/automacao/mensagens/{message}/enviada', [AutomationController::class, 'markSent'])->middleware('permission:automation.manage')->name('automation.messages.sent');
@@ -157,6 +171,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/configuracoes/unidades', [SettingsController::class, 'storeBranch'])->middleware('permission:settings.manage')->name('settings.branches.store');
         Route::post('/configuracoes/usuarios', [SettingsController::class, 'storeUser'])->middleware('permission:settings.manage')->name('settings.users.store');
         Route::patch('/configuracoes/usuarios/{user}', [SettingsController::class, 'toggleUser'])->middleware('permission:settings.manage')->name('settings.users.toggle');
+        Route::patch('/configuracoes/usuarios/{user}/profissional', [SettingsController::class, 'linkProfessional'])->middleware('permission:settings.manage')->name('settings.users.professional');
+        Route::put('/configuracoes/pagamentos', [SettingsController::class, 'updatePayments'])->middleware('permission:settings.manage')->name('settings.payments.update');
 
         Route::get('/privacidade', [PrivacyController::class, 'index'])->middleware('permission:privacy.view')->name('privacy.index');
         Route::get('/privacidade/clientes/{client}/exportar', [PrivacyController::class, 'export'])->middleware('permission:privacy.manage')->name('privacy.clients.export');
@@ -164,5 +180,3 @@ Route::middleware('auth')->group(function () {
         Route::get('/seguranca', [SecurityController::class, 'index'])->middleware('permission:security.view')->name('security.index');
     });
 });
-
-Route::get('/plataforma/enterprise', [SaasEnterpriseController::class, 'index'])->name('platform.enterprise');

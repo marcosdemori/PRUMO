@@ -151,7 +151,7 @@ return new class extends Migration
             $table->foreignId('client_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('appointment_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('waitlist_entry_id')->nullable()->constrained()->nullOnDelete();
-            $table->enum('type', ['confirmation', 'reminder_24h', 'reminder_2h', 'recovery', 'birthday', 'waitlist']);
+            $table->enum('type', ['confirmation', 'reminder_24h', 'reminder_2h', 'recovery', 'birthday', 'waitlist', 'conversation']);
             $table->enum('channel', ['whatsapp'])->default('whatsapp');
             $table->enum('delivery_mode', ['manual', 'webhook'])->default('manual');
             $table->enum('status', ['pending', 'sending', 'sent', 'failed', 'cancelled'])->default('pending');

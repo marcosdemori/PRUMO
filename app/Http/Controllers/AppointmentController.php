@@ -9,10 +9,9 @@ use App\Models\Professional;
 use App\Models\ProfessionalSchedule;
 use App\Models\ScheduleBlock;
 use App\Models\Service;
-use App\Services\AvailabilityService;
+use App\Services\AppointmentBookingService;
 use App\Services\AutomationService;
 use App\Services\OrderService;
-use App\Services\SaasService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +48,7 @@ class AppointmentController extends Controller
         return view('appointments.index', compact('appointments', 'clients', 'professionals', 'services', 'date', 'timeSlots', 'schedules', 'blocks'));
     }
 
-    public function store(Request $request, AvailabilityService $availability, AutomationService $automations, SaasService $saas): RedirectResponse
+    public function store(Request $request, AppointmentBookingService $booking): RedirectResponse
     {
         $user = Auth::user();
         $data = $request->validate([
@@ -61,66 +60,26 @@ class AppointmentController extends Controller
             'is_walk_in' => ['nullable', 'boolean'],
         ]);
 
-        $service = Service::where('company_id', $user->company_id)->whereKey($data['service_id'])->firstOrFail();
+        $company = $user->company;
         $client = Client::where('company_id', $user->company_id)->whereKey($data['client_id'])->firstOrFail();
         $professional = Professional::where('company_id', $user->company_id)->whereKey($data['professional_id'])->firstOrFail();
-        $start = Carbon::parse($data['scheduled_at'])->seconds(0);
-        $end = $start->copy()->addMinutes($service->duration_minutes);
+        $service = Service::where('company_id', $user->company_id)->whereKey($data['service_id'])->firstOrFail();
         $isWalkIn = $request->boolean('is_walk_in');
 
-        if (! $isWalkIn && ! $availability->isAvailable($professional, $service, $start)) {
-            throw ValidationException::withMessages(['scheduled_at' => 'O horário está fora do expediente, bloqueado ou indisponível.']);
-        }
+        $booking->book(
+            $company,
+            $client,
+            $professional,
+            $service,
+            Carbon::parse($data['scheduled_at']),
+            'admin',
+            $user->id,
+            $data['notes'] ?? null,
+            $isWalkIn,
+            true,
+            ! $isWalkIn,
+        );
 
-        $blockConflict = ScheduleBlock::where('professional_id', $professional->id)
-            ->where('starts_at', '<', $end)
-            ->where('ends_at', '>', $start)
-            ->exists();
-        if ($blockConflict) {
-            throw ValidationException::withMessages(['scheduled_at' => 'Existe um bloqueio/folga nesse intervalo.']);
-        }
-
-        $appointment = DB::transaction(function () use ($user, $client, $professional, $service, $start, $end, $data, $isWalkIn, $saas) {
-            $saas->assertCanCreateAppointment($user->company_id, $start);
-            $conflict = Appointment::where('company_id', $user->company_id)
-                ->where('professional_id', $professional->id)
-                ->whereNotIn('status', ['cancelled', 'no_show'])
-                ->where('scheduled_at', '<', $end)
-                ->where('end_at', '>', $start)
-                ->lockForUpdate()
-                ->exists();
-
-            if ($conflict) {
-                throw ValidationException::withMessages(['scheduled_at' => 'Este profissional já possui um atendimento nesse intervalo.']);
-            }
-
-            $appointment = Appointment::create([
-                'company_id' => $user->company_id,
-                'branch_id' => $professional->branch_id ?? $user->branch_id,
-                'client_id' => $client->id,
-                'professional_id' => $professional->id,
-                'service_id' => $service->id,
-                'scheduled_at' => $start,
-                'end_at' => $end,
-                'status' => 'scheduled',
-                'price' => $service->price,
-                'notes' => $data['notes'] ?? null,
-                'is_walk_in' => $isWalkIn,
-                'booking_source' => $isWalkIn ? 'walk_in' : 'admin',
-            ]);
-
-            AppointmentStatusHistory::create([
-                'company_id' => $user->company_id,
-                'appointment_id' => $appointment->id,
-                'changed_by_user_id' => $user->id,
-                'from_status' => null,
-                'to_status' => 'scheduled',
-                'source' => $isWalkIn ? 'walk_in' : 'admin',
-            ]);
-            return $appointment;
-        });
-
-        if (! $isWalkIn) $automations->queueAppointmentConfirmation($appointment->fresh(['client', 'service', 'professional']));
         return back()->with('success', $isWalkIn ? 'Encaixe criado com sucesso.' : 'Agendamento criado com sucesso.');
     }
 

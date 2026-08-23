@@ -36,7 +36,7 @@ O fluxo executa:
 - migrations
 - compilação Blade (`view:cache`)
 - seed demo somente em `APP_ENV=local`
-- dependências Mobile / Capacitor
+- dependências do aplicativo nativo Expo
 - Web + Queue + Scheduler
 
 ## Comandos diretos
@@ -48,10 +48,28 @@ PRUMO.bat web
 PRUMO.bat parar
 PRUMO.bat quality
 PRUMO.bat homologar
-PRUMO.bat mobile
+PRUMO.bat mobile check
+PRUMO.bat mobile start
+PRUMO.bat mobile debug
+PRUMO.bat mobile release
+PRUMO.bat mobile publish
+PRUMO.bat mobile studio
+PRUMO.bat mobile eas
+PRUMO.bat mobile aab
+PRUMO.bat mobile signing
+PRUMO.bat mobile signing-check  # valida; se ainda nao existir, abre o assistente
+PRUMO.bat mobile signing-new
+PRUMO.bat mobile clean
+PRUMO.bat mobile hostinger-config
+PRUMO.bat mobile hostinger-test
+PRUMO.bat mobile hostinger-publish
+PRUMO.bat mobile hostinger-list
+PRUMO.bat api-prod
 PRUMO.bat backup
 PRUMO.bat diagnostico
 ```
+
+`apk-local` e `publicar-apk` continuam aceitos como aliases de compatibilidade. Use `PRUMO.bat mobile logs` para abrir o histórico das execuções Android.
 
 ## Cache local
 
@@ -60,4 +78,37 @@ A opção **Limpar caches Laravel** executa `optimize:clear` e `view:clear`. Em 
 
 ## Composer e lock
 
-O PRUMO não executa `composer update` automaticamente. Se `composer.json` e `composer.lock` estiverem divergentes, a Central interrompe a preparação e mostra o diagnóstico do Composer. A integração Google não depende mais de Socialite, portanto o lock anterior permanece compatível após a atualização para v1.1.3.
+O PRUMO não executa `composer update` automaticamente. Se `composer.json` e `composer.lock` estiverem divergentes, a Central interrompe a preparação e mostra o diagnóstico do Composer. A integração Google não depende de Socialite; o fluxo Web/Mobile usa o cliente HTTP já presente no projeto e mantém o segredo somente no servidor.
+
+## Diagnóstico da produção
+
+Antes de distribuir um APK, execute `PRUMO.bat api-prod` ou **Mobile e Android → Diagnosticar API Mobile em produção**. A Central compara a versão local com `/health/ready`, valida `/api/v1/mobile/status`, o catálogo e as rotas de login/cadastro. Se houver 404 nas rotas Mobile, atualize primeiro o Laravel publicado e limpe/recrie os caches de produção.
+
+## Mobile e Android
+
+A Central usa `mobile\scripts\Gerar-Apk.ps1` como única rotina operacional do aplicativo. O BAT apenas organiza menus/comandos e recebe o código de retorno, no mesmo padrão do projeto de referência. O PowerShell grava logs em `mobile\logs`, reaproveita dependências quando o lockfile não mudou, valida TypeScript e concentra JDK/SDK/Gradle.
+
+O APK debug local fica em `mobile\dist`. O pacote final de atualização continua separado em `dist\mobile`, evitando misturar artefato de desenvolvimento com o que será publicado.
+
+O APK oficial local assinado também fica em `mobile\dist`. `PRUMO.bat mobile publish` gera o release, prepara `dist\mobile` e publica na Hostinger em uma unica execucao. Se a assinatura ainda não existir, a própria opção abre o assistente de primeiro uso: reutiliza uma chave anterior/EAS ou cria automaticamente a primeira chave oficial. Depois disso, a assinatura persistente em `%USERPROFILE%\.prumo\android` é reutilizada sem perguntas.
+
+## Publicação Android na Hostinger
+
+No menu **Mobile e Android**, configure e teste o canal antes da primeira publicação. `scripts\publish-mobile-hostinger.ps1` suporta FTP, FTPS e SFTP, usa exclusivamente o `.env` principal para configuração não secreta e nunca grava a senha. O teste valida o caminho remoto contra `https://updates.megaonline.app.br/android/prumo-app`; a publicação envia `latest.json` por último e registra diagnóstico em `storage\logs\hostinger-upload.log`.
+
+
+## Publicação segura quando a API está atrasada
+
+`PRUMO.bat mobile publish` continua gerando o APK mesmo se o diagnóstico detectar que o Laravel de produção está em versão anterior. Nesse caso o arquivo `PRUMO.apk` é enviado e validado na Hostinger, porém `latest.json` não é alterado. Isso permite concluir o build e o upload sem anunciar aos usuários uma versão incompatível com a API.
+
+Depois de publicar a mesma base Laravel no servidor e executar as migrations/caches, use:
+
+```bat
+PRUMO.bat mobile hostinger-activate
+```
+
+A ativação repete o diagnóstico da API, confirma que o APK remoto corresponde ao pacote local e só então envia `latest.json`. Não é necessário recompilar o APK.
+
+## Build Android e cache Gradle do PRUMO
+
+Os builds locais usam um cache Gradle próprio em `%USERPROFILE%\.prumo\gradle`. Isso evita incompatibilidades de scripts Kotlin causadas por caches compartilhados entre projetos. Para React Native 0.86.2, a Central valida Gradle 9.3.1 e Foojay 1.0.0 depois de cada `expo prebuild`. Não remova manualmente o bloco `foojay-resolver-convention` de `node_modules/@react-native/gradle-plugin/settings.gradle.kts`; instalações antigas com esse workaround são reparadas automaticamente.

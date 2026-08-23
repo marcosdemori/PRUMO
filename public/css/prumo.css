@@ -88,3 +88,86 @@
 
 /* PRUMO v1.2.5 - checkout SaaS */
 .plan-option-divider{display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--muted,#718096);font-size:12px}.plan-option-divider:before,.plan-option-divider:after{content:"";height:1px;background:currentColor;opacity:.2;flex:1}
+
+/* Agenda responsiva: considera a sidebar e contém campos de data nativos. */
+.agenda-v2-layout{grid-template-columns:minmax(0,1fr) minmax(300px,330px)}
+.agenda-side-stack,.agenda-side-stack>*{min-width:0}
+.agenda-side-stack{container-type:inline-size}
+.agenda-side-stack .stack-form label,.agenda-side-stack .form-row label{min-width:0}
+.agenda-side-stack input,.agenda-side-stack select,.agenda-side-stack textarea{width:100%;max-width:100%;min-width:0}
+.agenda-config-card .form-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.schedule-grid-wrap{max-width:100%;overscroll-behavior-inline:contain;scrollbar-gutter:stable}
+@container (max-width:360px){.agenda-config-card .form-row{grid-template-columns:1fr}}
+
+/* Expediente semanal: confirmação automática e não clicável. */
+.hours-row{grid-template-columns:28px 28px 1fr 1fr 44px}
+.hours-save-status{font-size:8px;text-align:right;color:var(--muted);white-space:nowrap}
+.hours-save-status[data-state=saved]{color:var(--green-dark)}
+.hours-save-status[data-state=error]{color:#b42318}
+@media(max-width:1480px){.agenda-v2-layout{grid-template-columns:minmax(0,1fr)}.agenda-side-stack{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(250px,1fr));align-items:start}.agenda-form-panel{grid-row:auto}}
+@media(max-width:1180px){.agenda-side-stack{grid-template-columns:repeat(2,minmax(0,1fr))}.agenda-form-panel{grid-row:span 2}}
+@media(max-width:720px){.agenda-grid-head{padding:16px 14px 0}.agenda-side-stack{display:flex}.agenda-toolbar{padding-bottom:3px;scrollbar-width:none}.agenda-toolbar::-webkit-scrollbar{display:none}.agenda-toolbar .btn{white-space:nowrap}.schedule-grid-wrap{margin-inline:0;scroll-snap-type:x proximity}.schedule-professional{scroll-snap-align:start}.schedule-corner{padding-inline:8px}}
+
+/* Inteligência de negócio: usa os dados operacionais já existentes, sem biblioteca de gráficos. */
+.business-intelligence{margin-bottom:14px}.business-head{align-items:flex-start;gap:18px}.business-head small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.trend-pill{white-space:nowrap;padding:7px 10px;border-radius:999px;font-size:10px;font-weight:850}.trend-pill.positive{background:#dcfce7;color:#166534}.trend-pill.negative{background:#fee2e2;color:#991b1b}.insight-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.insight-kpis article{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}.insight-kpis span,.insight-kpis small{display:block;color:var(--muted);font-size:10px}.insight-kpis strong{display:block;font-size:21px;margin:7px 0 5px;letter-spacing:-.03em}.insight-kpis i{display:block;height:5px;background:#edf0ee;border-radius:999px;overflow:hidden;margin-top:10px}.insight-kpis i b{display:block;height:100%;border-radius:999px;background:var(--green)}.business-detail-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.55fr);gap:12px}.revenue-chart,.business-highlights{border:1px solid var(--line);border-radius:12px;background:#fbfcfb}.revenue-chart{padding:15px}.revenue-chart-head{display:flex;justify-content:space-between;gap:20px}.revenue-chart-head>div:last-child{text-align:right}.revenue-chart-head span,.revenue-chart-head strong{display:block}.revenue-chart-head span{font-size:10px;color:var(--muted)}.revenue-chart-head strong{font-size:18px;margin-top:4px}.revenue-bars{height:150px;display:grid;grid-template-columns:repeat(14,minmax(9px,1fr));align-items:end;gap:6px;margin-top:17px;border-bottom:1px solid var(--line)}.revenue-bar{height:100%;display:grid;grid-template-rows:1fr 18px;align-items:end;gap:4px;min-width:0}.revenue-bar i{display:block;width:100%;min-height:4px;background:linear-gradient(180deg,var(--green),#169447);border-radius:5px 5px 1px 1px}.revenue-bar small{font-size:8px;color:#8b928e;text-align:center;white-space:nowrap}.business-highlights{display:grid;grid-template-columns:1fr 1fr;padding:3px 14px}.business-highlights article{padding:13px 4px;border-bottom:1px solid #e9ecea}.business-highlights article:nth-last-child(-n+2){border-bottom:0}.business-highlights article:nth-child(odd){padding-right:12px;border-right:1px solid #e9ecea}.business-highlights article:nth-child(even){padding-left:12px}.business-highlights span,.business-highlights strong,.business-highlights small{display:block}.business-highlights span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.business-highlights strong{font-size:13px;margin:6px 0 4px}.business-highlights small{font-size:9px;color:var(--muted);line-height:1.4}@media(max-width:1180px){.insight-kpis{grid-template-columns:1fr 1fr}.business-detail-grid{grid-template-columns:1fr}}@media(max-width:720px){.business-head{display:grid}.trend-pill{justify-self:start}.insight-kpis{grid-template-columns:1fr 1fr}.revenue-bars{gap:3px;height:130px}.business-highlights{grid-template-columns:1fr}.business-highlights article,.business-highlights article:nth-child(odd),.business-highlights article:nth-child(even){border-right:0!important;border-bottom:1px solid #e9ecea;padding:12px 2px}.business-highlights article:last-child{border-bottom:0}.revenue-chart-head{gap:8px}.revenue-chart-head strong{font-size:15px}}
+
+/* Atendimento conversacional reaproveita a configuração de automação existente. */
+.conversation-setup{border:1px solid var(--line);border-radius:12px;background:#f8faf8;padding:14px;display:grid;gap:8px}.conversation-setup>strong{font-size:12px}.conversation-setup>small{font-size:10px;color:var(--muted);line-height:1.5}.conversation-endpoint{display:grid;gap:6px;margin-top:4px}.conversation-endpoint>span{font-size:10px;font-weight:800;color:#525854}.conversation-endpoint code{display:block;overflow:auto;padding:9px 10px;border-radius:8px;background:#111315;color:#d6f5df;font-size:9px;white-space:nowrap}.conversation-endpoint small{font-size:9px;color:var(--muted);line-height:1.5}
+
+/* v2.7 - PIX integrado */
+.payment-settings-form{max-width:760px}.integrated-pix{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);margin-bottom:14px}.integrated-pix>div:first-child{display:grid;gap:3px}.integrated-pix small{display:block}.pix-qr{width:190px;max-width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:8px;margin:auto}.pix-copy{display:grid;gap:8px}.pix-copy textarea{min-height:74px;resize:none;font-size:11px;word-break:break-all}
+
+/* PRUMO v2.7.8 - administração da plataforma realmente responsiva. */
+.platform-main{min-width:0}
+.platform-mobile-topbar{display:none}
+.plan-admin-card,.plan-admin-card>*{min-width:0}
+.platform-company-table td[data-label="Ações"]{white-space:nowrap}
+@media(max-width:720px){
+  .platform-body{padding-bottom:0}
+  .platform-shell{display:block;min-height:100vh}
+  .platform-sidebar{display:none}
+  .platform-main{padding:12px 14px 42px;width:100%;overflow:hidden}
+  .platform-mobile-topbar{display:flex;height:48px;align-items:center;justify-content:space-between;margin:-2px 0 12px}
+  .platform-mobile-topbar button{background:none;border:0;color:inherit;cursor:pointer;touch-action:manipulation}
+  .platform-main>.topbar{align-items:center;gap:12px}
+  .platform-main>.topbar h1{font-size:24px;line-height:1.08}
+  .platform-main>.topbar .top-actions{flex:0 0 auto}
+  .platform-main>.topbar .date-chip{padding:8px 9px;font-size:10px}
+  .platform-grid{grid-template-columns:minmax(0,1fr)}
+  .platform-grid>.panel,.platform-main>.panel{padding:16px;min-width:0}
+  .platform-grid .panel-head{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;align-items:start}
+  .platform-filter{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%}
+  .platform-filter input,.platform-filter select,.platform-filter .btn{width:100%;min-width:0}
+  .platform-company-table-wrap{overflow:visible}
+  .platform-company-table,.platform-company-table tbody{display:block;width:100%}
+  .platform-company-table thead{display:none}
+  .platform-company-table tbody{display:grid;gap:10px}
+  .platform-company-table tr{display:block;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;box-shadow:0 8px 24px rgba(17,19,21,.035)}
+  .platform-company-table td{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:start;width:100%;padding:7px 0;border:0;min-width:0}
+  .platform-company-table td:before{content:attr(data-label);font-size:9px;line-height:1.35;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;padding-top:2px}
+  .platform-company-table td>*{min-width:0}
+  .platform-company-table .table-subtext{overflow-wrap:anywhere}
+  .platform-company-table td[data-label="Ações"] .table-link{display:inline-flex;justify-content:flex-start;padding:5px 0}
+  .platform-company-table .platform-empty-row{padding:0}
+  .platform-company-table .platform-empty-row td{display:block;padding:0}
+  .platform-company-table .platform-empty-row td:before{content:none}
+  .plan-admin-grid{grid-template-columns:minmax(0,1fr)}
+  .plan-admin-card{padding:14px 12px;width:100%;max-width:none}
+  .plan-admin-card .form-row,.plan-limits{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .plan-admin-card input,.plan-admin-card textarea,.plan-admin-card select{max-width:100%;min-width:0}
+  .platform-mobile-drawer{max-height:min(82vh,690px)}
+  .platform-mobile-drawer nav{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:460px){
+  .platform-main{padding-inline:12px}
+  .platform-main>.topbar h1{font-size:22px}
+  .stats-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .stat-card{padding:14px}
+  .stat-card strong{font-size:22px}
+  .platform-grid>.panel,.platform-main>.panel{padding:14px 12px}
+  .platform-company-table td{grid-template-columns:76px minmax(0,1fr);gap:8px}
+  .plan-admin-card .form-row,.plan-limits{grid-template-columns:1fr}
+  .platform-mobile-drawer nav{grid-template-columns:1fr}
+}
+.platform-company-access small{display:block;color:#9aa19d;font-size:10px;margin-top:6px}.platform-company-access small b{color:#d9e1dc;letter-spacing:.03em}
+@media(max-width:760px){.platform-company-access{align-items:flex-start;flex-direction:column;gap:12px;overflow-wrap:anywhere}.platform-company-access .signal{text-align:left}}

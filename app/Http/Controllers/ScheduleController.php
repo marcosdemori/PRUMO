@@ -7,13 +7,14 @@ use App\Models\ProfessionalSchedule;
 use App\Models\ScheduleBlock;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class ScheduleController extends Controller
 {
-    public function updateHours(Request $request, Professional $professional): RedirectResponse
+    public function updateHours(Request $request, Professional $professional): RedirectResponse|JsonResponse
     {
         abort_unless($professional->company_id === Auth::user()->company_id, 404);
         $data = $request->validate([
@@ -40,6 +41,10 @@ class ScheduleController extends Controller
                 'is_working' => $isWorking,
             ]
         );
+
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Horário salvo.']);
+        }
 
         return back()->with('success', 'Horário de trabalho atualizado.');
     }

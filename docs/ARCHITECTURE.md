@@ -13,7 +13,7 @@ PRUMO é um monólito Laravel multiempresa. Regras de negócio, autenticação, 
 - `database/migrations` — fonte de verdade do banco.
 - `routes/web.php` — rotas Web, booking e plataforma.
 - `routes/console.php` — scheduler/rotinas Artisan.
-- `mobile/` — container Capacitor Android conectado à Web.
+- `mobile/` — aplicativo nativo React Native/Expo com experiência de cliente e profissional. Clientes usam `/api/v1/mobile`; equipe usa `/api/v1/mobile/staff` com tokens e escopo próprios.
 
 ## Multiempresa
 

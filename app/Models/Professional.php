@@ -15,4 +15,5 @@ class Professional extends Model
     public function schedules(): HasMany { return $this->hasMany(ProfessionalSchedule::class); }
     public function blocks(): HasMany { return $this->hasMany(ScheduleBlock::class); }
     public function commissions(): HasMany { return $this->hasMany(Commission::class); }
+    public function reviews(): HasMany { return $this->hasMany(AppointmentReview::class); }
 }

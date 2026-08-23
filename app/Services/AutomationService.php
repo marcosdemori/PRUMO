@@ -123,6 +123,14 @@ class AutomationService
         return $created;
     }
 
+    public function queueConversationReply(int $companyId, ?Client $client, string $phone, string $message, string $dedupeKey): ?MessageOutbox
+    {
+        if (! $this->saas->canAccess($companyId)) return null;
+        $settings = $this->settings($companyId);
+        if (! $settings->enabled || ! $settings->conversation_enabled || ! $phone) return null;
+        return $this->queueRaw($settings, $client, 'conversation', $message, $dedupeKey, now(), null, null, $phone);
+    }
+
     private function queueMarketing(AutomationSetting $settings): int
     {
         if (! $settings->recovery_enabled && ! $settings->birthday_enabled) return 0;
@@ -169,23 +177,23 @@ class AutomationService
         return $this->queueRaw($settings, $client, $type, $message, "{$type}:{$appointment->id}", $scheduledFor, $appointment);
     }
 
-    private function queueRaw(AutomationSetting $settings, Client $client, string $type, string $message, string $dedupeKey, Carbon $scheduledFor, ?Appointment $appointment = null, ?WaitlistEntry $waitlist = null): ?MessageOutbox
+    private function queueRaw(AutomationSetting $settings, ?Client $client, string $type, string $message, string $dedupeKey, Carbon $scheduledFor, ?Appointment $appointment = null, ?WaitlistEntry $waitlist = null, ?string $recipient = null): ?MessageOutbox
     {
         if (MessageOutbox::where('dedupe_key', $dedupeKey)->exists()) return null;
         return MessageOutbox::create([
             'company_id' => $settings->company_id,
-            'client_id' => $client->id,
+            'client_id' => $client?->id,
             'appointment_id' => $appointment?->id,
             'waitlist_entry_id' => $waitlist?->id,
             'type' => $type,
             'channel' => 'whatsapp',
             'delivery_mode' => $settings->delivery_mode,
             'status' => 'pending',
-            'recipient' => $client->phone,
+            'recipient' => $recipient ?: $client?->phone,
             'message' => $message,
             'scheduled_for' => $scheduledFor,
             'dedupe_key' => $dedupeKey,
-            'context' => ['client_name' => $client->name],
+            'context' => ['client_name' => $client?->name],
         ]);
     }
 

@@ -1,6 +1,331 @@
 # Changelog PRUMO
 
-## 2.4.0-RC1 — Enterprise Platform Release Candidate
+## 2.7.8 — correção definitiva do toolchain Gradle/React Native no Windows
+
+- Removido o workaround legado que apagava o bloco `foojay-resolver-convention` de `@react-native/gradle-plugin`; React Native 0.86.2 volta a usar o plugin oficial `1.0.0`.
+- Gradle Wrapper do Android local é validado/fixado em `9.3.1`, combinação esperada pelo React Native 0.86.2/Expo SDK 57.
+- Builds Android passam a usar `GRADLE_USER_HOME` persistente e isolado em `%USERPROFILE%\.prumo\gradle`, evitando cache Kotlin/Gradle contaminado por outros projetos ou versões.
+- Quando o toolchain homologado muda, somente os caches internos do Gradle do PRUMO são limpos; distribuições baixadas podem ser reaproveitadas.
+- `assembleDebug` e `assembleRelease` executam sem configuration cache para reduzir incompatibilidades de scripts Kotlin incluídos.
+- O reparador Android restaura automaticamente instalações `node_modules` que tenham recebido o workaround antigo, sem exigir reinstalação dos 559 pacotes.
+- Versão sincronizada em `2.7.8`, Android/iOS build `27008` e cache PWA `v2708`.
+
+## 2.7.7 — validação de JKS/EAS e preservação definitiva da assinatura
+
+- Corrigido o erro em branco ao importar/validar uma keystore existente no Windows PowerShell 5.1: a saída do `keytool` passa a ser capturada pelo código de retorno, sem transformar `stderr` em exceção vazia.
+- A validação agora identifica separadamente **senha do keystore**, **alias** e **senha da chave/alias**, informando exatamente qual etapa falhou e exibindo um resumo seguro do diagnóstico do `keytool`.
+- A senha privada da chave passa a ser validada de verdade por uma importação temporária e não destrutiva para PKCS12; a keystore original nunca é alterada.
+- Uma JKS/EAS escolhida dentro da pasta do projeto é validada e depois copiada para `%USERPROFILE%\.prumo\android`, evitando perder a assinatura ao substituir o ZIP do PRUMO.
+- Se `prumo-release.jks` persistente já existir com outro conteúdo, o importador não sobrescreve a chave: cria uma cópia persistente com nome próprio.
+- O tratamento final de erro ganhou fallback e nunca mais deve exibir apenas `[ERRO]` sem mensagem.
+- Versão sincronizada em `2.7.7`, Android/iOS build `27007` e cache PWA `v2707`.
+
+## 2.7.6 — assinatura sem falso erro e Central Mobile simplificada
+
+- `Validar assinatura Android` deixa de lançar exceção quando a assinatura ainda não existe; a própria validação abre o assistente de primeira configuração e, ao terminar, valida a chave criada/recuperada.
+- Erros reais de assinatura agora são exibidos em formato limpo (`[ERRO] ...`) sem stack trace bruto do PowerShell.
+- `mobile signing` passa a abrir o mesmo assistente seguro usado pelo build oficial: reutilizar chave anterior/EAS ou criar a primeira chave oficial.
+- O menu Mobile foi simplificado: a rotina principal mantém o build/publicação automática na opção `[5]`, enquanto assinatura, EAS e operações manuais da Hostinger ficam em `Ferramentas avançadas`.
+- Nenhuma configuração existente de assinatura é sobrescrita automaticamente.
+- Versão sincronizada em `2.7.6`, Android/iOS build `27006` e cache PWA `v2706`.
+
+## 2.7.5 — assinatura Android integrada ao fluxo automático
+
+- `mobile publish` e `mobile release` não exigem mais executar `mobile signing` previamente; o próprio gerador chama o modo `ensure`.
+- Se `%USERPROFILE%\.prumo\android\signing.env` já existir e for válido, a mesma assinatura é reutilizada sem perguntas.
+- No primeiro build oficial, a Central oferece usar a chave anterior/EAS ou criar automaticamente a primeira chave oficial do PRUMO.
+- A criação automática gera senha forte aleatória, grava keystore + configuração fora do projeto e não exibe as credenciais no console ou log.
+- Configuração existente porém inválida nunca é sobrescrita automaticamente, evitando perda da capacidade de atualizar APKs já instalados.
+- O assistente informa que APK assinado por outra chave precisa ser desinstalado uma única vez caso seja adotada uma nova chave oficial.
+- Versão sincronizada em `2.7.5`, Android/iOS build `27005` e cache PWA `v2705`.
+
+## 2.7.4 — publicação Mobile tolerante a backend atrasado
+
+- O fluxo `mobile publish` não interrompe mais a compilação quando a API de produção está atrasada.
+- Se a API não estiver alinhada, o APK release é gerado e enviado para a Hostinger, mas `latest.json` é preservado; nenhum usuário recebe uma atualização incompatível.
+- Adicionada ativação posterior sem recompilar: `PRUMO.bat mobile hostinger-activate`.
+- A ativação valida novamente `/health/ready`, `/api/v1/mobile/status` e as rotas de autenticação antes de publicar `latest.json`.
+- O publicador Hostinger ganhou os modos `stage` e `activate`, e confirma que o `PRUMO.apk` remoto corresponde ao pacote local antes da ativação.
+- A publicação manual também segue o mesmo comportamento seguro: backend atrasado prepara o APK, mas não anuncia a versão.
+- Versão sincronizada em `2.7.4`, Android/iOS build `27004` e cache PWA `v2704`.
+
+
+## 2.7.3 — APK oficial local e publicação Hostinger em uma etapa
+
+### Added
+- Fluxo `PRUMO.bat mobile publish` para gerar APK release local assinado, preparar o canal de atualização e publicar automaticamente na Hostinger.
+- `PRUMO.bat mobile release` para gerar o mesmo APK oficial sem publicar.
+- Configurador de assinatura Android persistente em `scripts/configure-android-signing.ps1`, com ações para configurar chave existente, validar e criar uma nova chave somente quando necessário.
+- Assinatura fica fora do projeto em `%USERPROFILE%\.prumo\android`, permitindo trocar o ZIP sem perder a configuração.
+- Scripts npm `build:android:release` e `publish:android:hostinger` reutilizam o mesmo `mobile/scripts/Gerar-Apk.ps1`.
+
+### Changed
+- O gerador Mobile local agora suporta `assembleRelease` com keystore persistente e continua usando a mesma cadeia de prebuild/JDK/SDK/typecheck do APK debug.
+- A opção principal de distribuição na Central passa a ser **Gerar APK oficial + publicar na Hostinger — automático**; EAS continua disponível como alternativa e para AAB.
+- O publicador automático verifica a API de produção antes de anunciar a nova versão e publica `latest.json` somente depois do APK.
+- Versão sincronizada em `2.7.3`, Android/iOS build `27003` e cache PWA `v2703`.
+
+### Safety
+- A Central não gera silenciosamente uma nova chave: se uma versão já instalada foi assinada pelo EAS, é obrigatório configurar a mesma keystore para preservar atualizações sobre a instalação existente.
+- Keystore e senhas não entram no projeto, ZIP ou Git.
+
+## 2.7.2 — Central Windows e Mobile no padrão operacional unificado
+
+- `PRUMO.bat` reorganizado no fluxo Mobile seguindo o padrão operacional consolidado do MegaMonetis, sem trocar a tecnologia React Native/Expo do PRUMO.
+- Nova automação `mobile/scripts/Gerar-Apk.ps1`: dependências, lockfile, typecheck, JDK/Android SDK, Expo prebuild, APK debug, Android Studio, EAS e limpeza passam por uma única rotina com logs em `mobile/logs`.
+- APK debug local passa a ser organizado em `mobile/dist` com SHA-256, mantendo `dist/mobile` exclusivamente como pacote final de atualização da Hostinger.
+- A Central ganhou acesso direto a `mobile/logs` (`PRUMO.bat mobile logs`) para diagnóstico sem navegar manualmente pelas pastas.
+- Comandos diretos `PRUMO.bat mobile check|start|debug|studio|eas|aab|clean` adicionados, preservando os aliases anteriores.
+- Canal Hostinger centralizado em `scripts/publish-mobile-hostinger.ps1`, com ações configurar, testar, publicar e listar e suporte a FTP, FTPS ou SFTP.
+- Teste Hostinger envia arquivo temporário, valida a mesma URL HTTPS pública e tenta layouts comuns de diretório remoto antes de gravar o caminho correto no `.env`.
+- Publicação envia `latest.json` por último, valida tamanho remoto/HTTPS e mantém senha fora do projeto.
+- `prepare_mobile_distribution.mjs` passa a reutilizar `PRUMO_MOBILE_RELEASE_BASE_URL` do `.env` em vez de depender de URL paralela.
+- Removidos o publicador Node/`basic-ftp` e o `scripts/package.json`; não há duas rotinas concorrentes de publicação.
+- Versão sincronizada em `2.7.2`, Android/iOS build `27002` e cache PWA `v2702`.
+
+## 2.7.1 — alinhamento Web/API, diagnóstico de produção e responsividade SaaS
+
+### Added
+- Endpoint público `GET /api/v1/mobile/status` para informar versão/revisão da API usada pelo aplicativo.
+- Diagnóstico remoto na Central Windows (`api-prod`) que compara `/health/ready`, status Mobile, catálogo e rotas de autenticação com a versão local.
+- Código da barbearia usado pelo aplicativo passa a ser exibido explicitamente na Administração da plataforma.
+
+### Changed
+- Administração SaaS reaproveita o drawer Mobile já existente no PRUMO; a sidebar desktop não ocupa mais a tela pequena.
+- Tabela de empresas mantém a mesma fonte de dados, mas vira cards legíveis no celular; filtros, onboarding e edição dos planos se adaptam a telas estreitas.
+- Busca pública de empresas do Mobile aceita nome ou slug.
+- Versão sincronizada em `2.7.1`, Android/iOS build `27001` e cache PWA `v2701`.
+
+### Fixed
+- Aplicativo deixa de mostrar o erro técnico `The route api/v1/mobile/... could not be found` e orienta corretamente quando a Web/API publicada está atrasada.
+- Preparo de distribuição Android avisa quando o backend em produção não corresponde à base local, reduzindo risco de publicar APK antes do Laravel.
+- Menu da Administração em telas pequenas deixa de consumir grande parte da página e passa a usar a mesma infraestrutura de drawer do restante do sistema.
+
+## 2.7.0 — inteligência, conversação, reputação e PIX integrado
+- Corrigido o lockfile do Mobile: removidas dependências OAuth antigas que deixaram de ser usadas e sincronizado `expo-web-browser`; a Central agora também recupera automaticamente `package-lock.json` incompatível antes de repetir `npm ci`.
+- Corrigida a publicação Hostinger no Windows: removido o pipe PowerShell → Node que causava `ParserError: EmptyPipeElement`; a senha FTP/FTPS agora é lida de forma oculta diretamente pelo publicador Node, sem ser gravada nem exposta na linha de comando.
+
+### Added
+- BI operacional no dashboard Web com ocupação, projeção, ticket, retenção, faltas, cancelamentos, receita por cliente e destaques.
+- Indicadores gerenciais reaproveitados no aplicativo operacional para proprietário/administrador.
+- Avaliação pós-atendimento no Mobile e reputação média dos profissionais no booking e no aplicativo.
+- Atendimento conversacional WhatsApp com estado, idempotência e agendamento usando a disponibilidade e a fila já existentes.
+- PIX Mercado Pago opcional por barbearia, com credencial criptografada, idempotência, QR Code e confirmação server-side antes do fechamento da comanda.
+- Opção dedicada na Central Windows para republicar um pacote Android já preparado.
+
+### Changed
+- Criação de agendamentos de Web, booking público, Mobile e WhatsApp foi concentrada em `AppointmentBookingService`; disponibilidade, limite SaaS, conflito, histórico, lista de espera e confirmação deixaram de ter caminhos paralelos.
+- Versão unificada em `2.7.0`, Android/iOS build `27000` e cache PWA `v2700`.
+- Dashboard e Mobile de gestão passam a ler os mesmos cálculos de `BusinessInsightService`.
+- Mercado Pago da operação da barbearia permanece isolado da credencial usada na cobrança SaaS do PRUMO.
+
+### Fixed
+- Reservas do mesmo profissional agora são serializadas no banco antes da checagem de conflito, fechando a janela de corrida entre dois agendamentos simultâneos.
+- Cancelamento no Mobile volta a registrar o histórico corretamente em runtime; o controller agora importa explicitamente `AppointmentStatusHistory`.
+- Cobrança PIX só pode ser criada com caixa aberto e, enquanto estiver pendente e válida, a comanda fica protegida contra alteração de itens para impedir divergência entre valor cobrado e valor final.
+- Instalações novas aceitam o tipo `conversation` já na migration canônica da fila, mantendo o mesmo schema de bancos atualizados.
+- Publicação Hostinger não fecha mais silenciosamente no fluxo normal: senha é lida de forma oculta, falhas retornam ao menu, o log é preservado e o upload é validado por nome/tamanho remoto.
+- Reenvio Hostinger não exige preparar novamente o APK.
+- Evento WhatsApp que falha durante o processamento libera o `message_id` para retry em vez de ficar falsamente marcado como processado.
+- Saudação simples no WhatsApp abre o menu, sem iniciar agendamento involuntariamente.
+
+### Tests
+- Regressões para BI, avaliação, WhatsApp idempotente, PIX aprovado reutilizando `OrderService` e robustez da Central Windows.
+
+## 2.6.13 — estabilidade, sessão e endurecimento Mobile
+
+### Fixed
+- APIs Mobile de cliente e equipe agora respeitam imediatamente suspensão, vencimento e bloqueio da assinatura SaaS, inclusive para sessões já emitidas.
+- Busca/criação de horários no Mobile respeita `booking_enabled`; desativar o agendamento online não deixa uma rota alternativa aberta pelo aplicativo.
+- Datas do agendamento e da agenda profissional usam o calendário local do aparelho, evitando avançar um dia à noite por conversão UTC.
+- Requisições do aplicativo têm timeout e mensagens de falha de rede, evitando telas presas indefinidamente quando a conexão degrada.
+- Logout nativo foi unificado: revoga o token do servidor e desativa o push daquele aparelho; removidas chamadas duplicadas que podiam deixar notificações ativas após sair.
+- Tokens Expo rejeitados como `DeviceNotRegistered` passam a ser desativados automaticamente no servidor.
+- Verificação de atualização Android ganhou timeout e controle de concorrência, evitando verificações penduradas ou alertas sobrepostos.
+- Códigos de recuperação de senha da equipe não podem ser emitidos para o administrador global da plataforma.
+- Redefinição de senha deixou de expor por 404 se um e-mail inexistente foi informado.
+- Verificação de e-mail do cliente não emite nova sessão quando a empresa/assinatura ficou indisponível durante o processo.
+- Após entrar na lista de espera pública, a identidade Google temporária é removida da sessão do navegador.
+- Cliente Google já cadastrado pode entrar no app mesmo com novos agendamentos desativados; somente novas contas ficam impedidas nesse cenário.
+- `ProductionReadinessService` deixou de ler `env()` em runtime e agora respeita `config:cache` ao validar Mercado Pago.
+- Publicador Hostinger corrigido para FTPS explícito na porta 21 por padrão; FTPS implícito na 990 e FTP simples continuam disponíveis de forma explícita.
+
+### Changed
+- Versão unificada em `2.6.13`, Android/iOS build `26013` e cache PWA `v2613`.
+- Publicação Android recomenda FTPS por padrão e alerta quando FTP sem criptografia é escolhido.
+- Sessões Mobile expiradas ou corrompidas são removidas do SecureStore na inicialização.
+
+### Tests
+- Adicionadas regressões para bloqueio SaaS no Mobile, agendamento online desativado, logout/push, token Expo inválido, reset de plataforma e leitura de configuração de pagamento.
+
+## 2.6.12 — Google no Web/Mobile e atualização própria
+
+### Added
+- Login/cadastro Google para clientes no aplicativo nativo e na página pública de agendamento.
+- Entrada Google para proprietários e equipe no aplicativo, vinculada aos acessos autorizados no painel Web.
+- Ponte OAuth Mobile pelo backend: o APK recebe apenas um código temporário de uso único, sem segredo Google embarcado.
+- Canal de atualização Android em `updates.megaonline.app.br/android/prumo-app`, com consulta ao abrir/retomar o aplicativo.
+
+### Changed
+- Versão unificada em `2.6.12`, sem sufixos de pré-lançamento, com Android/iOS build `26012`.
+- Pacote de distribuição usa o nome estável `PRUMO.apk`, sem versão no nome do arquivo.
+- Página pública preenche dados Google também na lista de espera.
+- Configuração FTP da publicação Android foi consolidada no `.env` principal; o `.env.hostinger-mobile.example` foi removido.
+
+### Fixed
+- A mesma conta Google de cliente pode existir em empresas diferentes sem conflito de unicidade.
+- Agendamento público mantém o mesmo cliente vinculado ao Google após o preenchimento do WhatsApp, evitando cadastros duplicados.
+- Falhas/cancelamentos no Google público retornam à página da empresa em vez de cair em 404.
+- Verificação de atualização evita alertas duplicados quando a abertura e o retorno ao primeiro plano ocorrem ao mesmo tempo.
+
+## 2.6.11 — Build APK local compatível com Gradle
+
+- corrigida a falha do plugin de resolução automática de toolchains durante o build local do React Native;
+- a Central agora exige um JDK completo, valida Java 17 ou superior e informa a versão localizada;
+- o ajuste é aplicado somente ao ambiente local; o projeto EAS e suas credenciais permanecem inalterados;
+- removida a configuração de tema que gerava aviso de dependência ausente durante o `expo prebuild`.
+
+## 2.6.10 — Compatibilidade com TypeScript 6
+
+### Fixed
+- Removida a opção obsoleta `baseUrl` do TypeScript; os aliases usam caminhos explicitamente relativos ao `tsconfig.json`.
+- Validação Mobile deixa de reinstalar todas as dependências após simples mudança de versão quando `npm ls` confirma o ambiente íntegro.
+
+### Notes
+- O aviso de `uuid` vem de uma dependência transitiva das ferramentas nativas e não deve ser corrigido com `npm audit fix --force`.
+
+## 2.6.9 — APK local no Windows
+
+### Added
+- Build local de APK de homologação pela Central Windows e pelo script `build:android:local`.
+- Diagnóstico de Java, Android SDK e Platform Tools antes de iniciar o Gradle.
+- Cópia automática do APK final para `dist/mobile-local` com identificação da release.
+
+### Changed
+- Menu Mobile reorganizado para manter builds locais e EAS como caminhos independentes.
+- Documentação diferencia a chave local de desenvolvimento da assinatura usada em distribuição pública.
+
+## 2.6.8 — Conexão WhatsApp universal
+
+### Added
+- Conectores neutros para webhook padrão, API HTTP configurável e API oficial.
+- Autenticação Bearer, cabeçalho personalizado ou conexão sem autenticação para APIs HTTP.
+- Mapeamento dos campos de telefone, mensagem, referência e instância sem dependência de fornecedor.
+- Modelos aprovados por tipo de automação na API oficial e teste seguro de conexão.
+
+### Security
+- Tokens permanecem criptografados e nunca são reapresentados no formulário.
+- Endpoints exigem HTTPS e conexões a endereços privados, reservados ou locais são bloqueadas.
+- Cada envio recebe referência única para idempotência e mantém auditoria da resposta.
+
+## 2.6.7 — Expediente com salvamento automático
+
+### Changed
+- Expediente semanal salva cada alteração diretamente no interruptor ou no campo de horário, sem botão de confirmação por linha.
+- Alterações rápidas são enfileiradas para que a gravação mais recente prevaleça sem desfazer os demais dias.
+- Rótulos antigos de versão foram removidos da interface e das rotinas operacionais.
+
+### Fixed
+- API de expediente agora responde em JSON nas gravações automáticas e mantém o redirecionamento nos envios tradicionais.
+- Versão canônica e builds Mobile sincronizados com a release atual.
+
+## 2.6.6 — Distribuição Android própria
+
+### Added
+- Verificação nativa de atualizações publicadas no domínio do PRUMO.
+- Preparador de APK para Hostinger com página de download, manifesto, tamanho e SHA-256.
+- Nova opção na Central Windows para preparar um APK baixado do EAS para publicação.
+
+### Fixed
+- Splash migrado para o plugin compatível com o Expo atual.
+- TypeScript alinhado à versão exigida pelo SDK, eliminando as duas falhas do Expo Doctor.
+- Documentado o conflito de assinatura que causa “App não instalado” ao substituir builds antigos.
+
+## 2.6.5 — Build Android no Windows
+
+### Fixed
+- A Central Windows não solicita mais que o EAS instale o APK automaticamente no emulador após o build, evitando o comando inválido `ll` no Windows.
+- Builds são enviados em modo assíncrono e terminam corretamente após exibir o link de acompanhamento.
+- Definida a origem local da versão do aplicativo, removendo o aviso futuro do EAS.
+- Projeto vinculado à conta EAS oficial já criada para o PRUMO.
+
+## 2.6.4 — Jornada operacional nativa
+
+### Added
+- Recuperação de senha por código de e-mail para clientes e equipe.
+- Comanda nativa para adicionar serviços e produtos, escolher pagamento e concluir atendimento.
+- Registro de dispositivos, notificações push, lembretes e atalhos para a tela relacionada.
+- Configuração externa do projeto EAS por ambiente, sem gravar credenciais no código.
+- Testes das novas jornadas de acesso, checkout e dispositivos.
+
+### Changed
+- Todos os testes com versões ou codinomes no nome do arquivo foram renomeados por finalidade funcional.
+- Documentação e validação passaram a usar os novos nomes legíveis.
+
+## 2.6.3 — Organização e identidade Mobile
+
+### Changed
+- Documentação consolidada em índice, notas da release atual e roadmap de pendências.
+- Ícone e splash do aplicativo nativo alinhados ao ícone canônico do projeto.
+- Foreground adaptativo Android separado para evitar recorte incorreto da marca.
+- Build Android e iOS incrementado para `26003`.
+
+### Removed
+- Relatórios históricos avulsos e notas redundantes da raiz do projeto.
+
+## 2.6.2 — Hotfix do build Android
+
+### Fixed
+- Builds APK/AAB não dependem mais de uma instalação global do comando `eas`.
+- Scripts Mobile executam automaticamente a versão atual do EAS CLI via `npx`.
+- Central Windows orienta login Expo e configuração das credenciais no primeiro build.
+
+## 2.6.1 — Experiência por perfil
+
+### Added
+- Um único aplicativo nativo com entrada separada para cliente e profissional.
+- Área profissional com Hoje, Agenda, Comissão e Conta.
+- Ações rápidas para receber cliente, iniciar atendimento e registrar falta.
+- Tokens independentes e revogáveis para usuários da equipe.
+- Isolamento da agenda do barbeiro pelo vínculo com o profissional.
+- Opção “Qualquer disponível” no agendamento do cliente.
+- Atalhos “Agendar novamente” e repetição do último serviço.
+
+### Changed
+- Navegação e conteúdo agora são definidos pelo perfil autenticado.
+- O cliente agenda em quatro passos com menos decisões obrigatórias.
+- O profissional vê somente informações necessárias à operação diária.
+
+## 2.5.2 — Aplicativo nativo do cliente
+
+### Added
+- Aplicativo React Native/Expo para Android e iOS, sem WebView.
+- Cadastro e login do cliente com confirmação de e-mail e tokens revogáveis.
+- Início, agendamento, histórico/cancelamento, benefícios e perfil em telas nativas.
+- API Laravel versionada e isolada por empresa/cliente.
+- Builds de homologação e produção com EAS.
+
+### Fixed
+- Agenda reorganizada antes de a sidebar comprimir a grade em notebooks e desktops menores.
+- Campos de data/hora dos bloqueios passam a respeitar a largura do card, sem vazamento lateral.
+- Grade diária mantém a rolagem horizontal contida e utilizável em telas pequenas.
+- Validação garante que o OAuth Google nativo do PRUMO não use o endpoint local do Supabase.
+- Corrigido o carregamento das rotas de portal, financeiro e suporte SaaS.
+- Removida a exposição pública acidental da rota Enterprise.
+- Corrigida a homologação, que ainda bloqueava a release exigindo a v1.2.5.
+- Sincronizados Web, PWA, Android, documentação e identificação visual.
+- Corrigido o MRR para considerar somente assinaturas ativas.
+- Substituídos indicadores fixos do financeiro e suporte por dados reais.
+
+### Security
+- Webhooks do Mercado Pago agora rejeitam assinatura expirada/reutilizada.
+- Pagamentos só ativam assinatura quando moeda e valor coincidem com o checkout local.
+- Token ausente também bloqueia consultas de pagamento recebidas pelo webhook.
+
+### Tests
+- Adicionadas regressões de autorização Enterprise e integridade do webhook de pagamento.
+
+## 2.4.1 — Enterprise Platform
 
 ### Added
 
@@ -23,7 +348,7 @@
 - Estrutura inicial de chamados de suporte.
 
 ### Changed
-- Padronização da versão do projeto para 2.4.0-RC1.
+- Padronização da versão do projeto para 2.4.1.
 - Sincronização dos identificadores de versão.
 - Organização do histórico de releases.
 

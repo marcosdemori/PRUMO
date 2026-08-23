@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\CompanyPaymentSetting;
+use App\Models\MerchantPaymentRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -51,8 +53,14 @@ class OrderController extends Controller
         $products = Product::where('company_id', $companyId)->where('active', true)->orderBy('name')->get();
         $cashRegister = $cashRegisters->current(Auth::user());
         $benefits = $recurrence->availableFor($order->client);
+        $pixSetting = CompanyPaymentSetting::where('company_id', $companyId)->first();
+        $pixRequest = MerchantPaymentRequest::where('company_id', $companyId)->where('order_id', $order->id)->latest('id')->first();
+        $pixLocksOrder = $pixRequest
+            && $pixRequest->status === 'pending'
+            && filled($pixRequest->provider_payment_id)
+            && (! $pixRequest->expires_at || $pixRequest->expires_at->isFuture());
 
-        return view('orders.show', compact('order', 'services', 'products', 'cashRegister', 'benefits'));
+        return view('orders.show', compact('order', 'services', 'products', 'cashRegister', 'benefits', 'pixSetting', 'pixRequest', 'pixLocksOrder'));
     }
 
     public function addItem(Request $request, Order $order, OrderService $orders): RedirectResponse

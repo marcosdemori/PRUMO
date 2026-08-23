@@ -3,7 +3,7 @@
 @section('page-title',$company->name)
 @section('top-actions')<a class="btn ghost" href="{{ route('platform.dashboard') }}">← Empresas</a>@endsection
 @section('content')
-<div class="welcome-strip"><div><span>Agendamento público</span><strong>{{ url('/agendar/'.$company->slug) }}</strong></div><div class="signal"><i></i>{{ $state['message'] }}</div></div>
+<div class="welcome-strip platform-company-access"><div><span>Agendamento público</span><strong>{{ url('/agendar/'.$company->slug) }}</strong><small>Código no aplicativo: <b>{{ $company->slug }}</b></small></div><div class="signal"><i></i>{{ $state['message'] }}</div></div>
 @if($pendingPlanChange)
 <div class="release-banner plan-request-banner"><span><x-icon name="spark" size="18"/></span><div><strong>Alteração de plano solicitada</strong><small>{{ $pendingPlanChange->currentPlan?->name ?? 'Plano atual' }} → {{ $pendingPlanChange->requestedPlan?->name }} por {{ $pendingPlanChange->requestedBy?->name ?? 'cliente' }}@if($pendingPlanChange->message) · {{ $pendingPlanChange->message }}@endif</small></div><b>REVISAR</b></div>
 @endif
