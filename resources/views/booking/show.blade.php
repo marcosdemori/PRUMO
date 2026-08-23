@@ -59,7 +59,7 @@
     </form></section>
     @endif
 </main>
-<footer class="booking-footer">Powered by <a href="{{ route('landing') }}"><strong>PRUMO</strong></a> · Gestão para barbearias</footer>
+<footer class="booking-footer">Tecnologia <a href="{{ route('landing') }}"><strong>PRUMO</strong></a> · Gestão para barbearias</footer>
 </div>
 <script>
 document.querySelectorAll('[data-slot]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('[data-slot]').forEach(b=>b.classList.remove('selected'));button.classList.add('selected');document.getElementById('booking-slot').value=button.dataset.slot;document.getElementById('selected-slot').textContent='Horário selecionado: '+button.textContent;document.getElementById('booking-submit').disabled=false;}));

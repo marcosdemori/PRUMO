@@ -115,7 +115,7 @@
                         <span class="movement-sign {{ $movement->direction === 'in' ? 'positive' : 'negative' }}">{{ $movement->direction === 'in' ? '+' : '-' }}</span>
                         <div>
                             <strong>{{ $movement->description }}</strong>
-                            <small>{{ $movement->created_at->format('H:i') }} · {{ ucfirst($movement->type) }}</small>
+                            <small>{{ $movement->created_at->format('H:i') }} · {{ \App\Support\UiLabel::type($movement->type) }}</small>
                         </div>
                         <b>R$ {{ number_format((float) $movement->amount, 2, ',', '.') }}</b>
                     </div>
@@ -168,7 +168,7 @@
         <div class="panel-head"><div><p class="eyebrow">CONTAS</p><h2>Próximos vencimentos</h2></div></div>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Tipo</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+                <thead><tr><th>Tipo</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Ações</th></tr></thead>
                 <tbody>
                 @forelse($entries as $entry)
                     <tr class="{{ $entry->status === 'pending' && $entry->due_date->isPast() ? 'overdue-row' : '' }}">

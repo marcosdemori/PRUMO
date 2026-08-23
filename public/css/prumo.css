@@ -117,7 +117,7 @@
 /* v2.7 - PIX integrado */
 .payment-settings-form{max-width:760px}.integrated-pix{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);margin-bottom:14px}.integrated-pix>div:first-child{display:grid;gap:3px}.integrated-pix small{display:block}.pix-qr{width:190px;max-width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:12px;padding:8px;margin:auto}.pix-copy{display:grid;gap:8px}.pix-copy textarea{min-height:74px;resize:none;font-size:11px;word-break:break-all}
 
-/* PRUMO v2.7.25 - administração da plataforma realmente responsiva. */
+/* PRUMO v2.7.26 - administração da plataforma realmente responsiva. */
 .platform-main{min-width:0}
 .platform-mobile-topbar{display:none}
 .plan-admin-card,.plan-admin-card>*{min-width:0}

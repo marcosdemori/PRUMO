@@ -50,7 +50,7 @@ class GoogleOAuthService
             throw new RuntimeException('Estado OAuth inválido ou expirado.');
         }
         if ($startedAt < now()->subMinutes(10)->timestamp) {
-            throw new RuntimeException('A tentativa de login Google expirou.');
+            throw new RuntimeException('A tentativa de acesso com Google expirou.');
         }
 
         $code = trim((string) $request->query('code'));

@@ -54,7 +54,7 @@
                                     <div class="appointment-actions">
                                         @if(!in_array($appointment->status,['cancelled','no_show','completed'],true))
                                             @if(!$appointment->checked_in_at)
-                                            <form method="post" action="{{ route('appointments.checkin',$appointment) }}">@csrf<button class="mini-action" type="submit">✓ Check-in</button></form>
+                                            <form method="post" action="{{ route('appointments.checkin',$appointment) }}">@csrf<button class="mini-action" type="submit">✓ Registrar chegada</button></form>
                                             @endif
                                             @if($appointment->status!=='in_service')
                                             <form method="post" action="{{ route('appointments.start',$appointment) }}">@csrf<button class="mini-action primary" type="submit">▶ Iniciar atendimento</button></form>
@@ -79,14 +79,14 @@
                                     @endif
                                     @endprumoPermission
                                     <div class="appointment-timestamps">
-                                        @if($appointment->checked_in_at)<small>Check-in {{ $appointment->checked_in_at->format('H:i') }}</small>@endif
+                                        @if($appointment->checked_in_at)<small>Chegada {{ $appointment->checked_in_at->format('H:i') }}</small>@endif
                                         @if($appointment->service_started_at)<small>Início {{ $appointment->service_started_at->format('H:i') }}</small>@endif
                                         @if($appointment->service_completed_at)<small>Fim {{ $appointment->service_completed_at->format('H:i') }}</small>@endif
                                     </div>
                                     @if($appointment->statusHistory->isNotEmpty())
                                         <div class="history-list"><strong>Histórico</strong>
                                         @foreach($appointment->statusHistory->take(5) as $history)
-                                            <small>{{ $history->created_at->format('d/m H:i') }} · {{ $history->from_status ?: 'novo' }} → {{ $history->to_status }}</small>
+                                            <small>{{ $history->created_at->format('d/m H:i') }} · {{ $history->from_status ? \App\Support\UiLabel::status($history->from_status) : 'Novo' }} → {{ \App\Support\UiLabel::status($history->to_status) }}</small>
                                         @endforeach
                                         </div>
                                     @endif

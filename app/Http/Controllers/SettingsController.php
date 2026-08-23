@@ -87,7 +87,7 @@ class SettingsController extends Controller
         $enabled = $request->boolean('mercadopago_pix_enabled');
         $token = trim((string) ($data['mercadopago_access_token'] ?? ''));
         if ($enabled && $token === '' && blank($setting->mercadopago_access_token)) {
-            throw ValidationException::withMessages(['mercadopago_access_token' => 'Informe o Access Token Mercado Pago da própria barbearia antes de ativar o PIX integrado.']);
+            throw ValidationException::withMessages(['mercadopago_access_token' => 'Informe a chave de acesso do Mercado Pago da própria barbearia antes de ativar o PIX integrado.']);
         }
         $setting->mercadopago_pix_enabled = $enabled;
         if ($token !== '') $setting->mercadopago_access_token = $token;

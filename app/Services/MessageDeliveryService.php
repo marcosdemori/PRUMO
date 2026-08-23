@@ -69,7 +69,7 @@ class MessageDeliveryService
         }
 
         if (($settings->connector_type ?: 'standard_webhook') === 'standard_webhook') {
-            return ['message' => 'Configuração válida. O webhook será confirmado no próximo envio.'];
+            return ['message' => 'Configuração válida. A conexão automática será confirmada no próximo envio.'];
         }
 
         $request = $settings->connector_type === 'official_api'

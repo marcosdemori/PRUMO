@@ -26,7 +26,7 @@
             </a>
             @if(config('prumo.google_self_registration'))<small class="google-auth-note">Primeiro acesso? O cadastro da barbearia continua após validar sua conta Google.</small>@endif
         @elseif(app()->environment('local'))
-            <small class="google-auth-note setup">Login Google disponível após configurar GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no .env.</small>
+            <small class="google-auth-note setup">Acesso com Google disponível após configurar GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no .env.</small>
         @endif
         <a class="login-back" href="{{ route('landing') }}">← Voltar para o site do PRUMO</a>
         @if(app()->environment('local'))<small class="demo-note">Barbearia: admin@prumo.local · Prumo@123<br>Plataforma: plataforma@prumo.local · Prumo@123</small>@endif

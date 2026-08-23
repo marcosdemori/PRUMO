@@ -14,8 +14,8 @@
 </section>
 <section class="panel mt-panel">
     <div class="panel-head"><div><p class="eyebrow">AUDITORIA</p><h2>Histórico de solicitações</h2></div></div>
-    <div class="table-wrap"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Operação</th><th>Status</th><th>Responsável</th><th>Observação</th></tr></thead><tbody>
-    @forelse($requests as $item)<tr><td>{{ $item->created_at?->format('d/m/Y H:i') }}</td><td>{{ $item->client?->name ?? 'Cliente removido' }}</td><td>{{ $item->type==='export'?'Exportação':'Anonimização' }}</td><td><span class="badge {{ $item->status==='completed'?'status-confirmed':'status-cancelled' }}">{{ ucfirst($item->status) }}</span></td><td>{{ $item->requestedBy?->name ?? 'Sistema' }}</td><td>{{ $item->notes ?: '—' }}</td></tr>@empty<tr><td colspan="6">Nenhuma solicitação registrada.</td></tr>@endforelse
+    <div class="table-wrap"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Operação</th><th>Situação</th><th>Responsável</th><th>Observação</th></tr></thead><tbody>
+    @forelse($requests as $item)<tr><td>{{ $item->created_at?->format('d/m/Y H:i') }}</td><td>{{ $item->client?->name ?? 'Cliente removido' }}</td><td>{{ $item->type==='export'?'Exportação':'Anonimização' }}</td><td><span class="badge {{ $item->status==='completed'?'status-confirmed':'status-cancelled' }}">{{ \App\Support\UiLabel::status($item->status) }}</span></td><td>{{ $item->requestedBy?->name ?? 'Sistema' }}</td><td>{{ $item->notes ?: '—' }}</td></tr>@empty<tr><td colspan="6">Nenhuma solicitação registrada.</td></tr>@endforelse
     </tbody></table></div>
 </section>
 @endsection

@@ -16,10 +16,10 @@ class CommercialReadinessService
         $add = function (string $key, bool $ok, string $message, bool $critical = true) use (&$checks): void {
             $checks[] = compact('key','ok','message','critical');
         };
-        $add('landing', Route::has('landing'), 'Landing comercial publicada na rota principal.');
-        $add('login', Route::has('login'), 'Acesso do cliente separado da landing.');
+        $add('landing', Route::has('landing'), 'Página comercial publicada na rota principal.');
+        $add('login', Route::has('login'), 'Acesso do cliente separado da página inicial.');
         $add('public_plans', SaasPlan::where('active',true)->where('slug','!=','legacy')->exists(), 'Existe ao menos um plano comercial ativo.');
-        $add('mobile_version', config('prumo.version') === trim((string) file_get_contents(base_path('VERSION'))), 'Versão comercial Web/Mobile sincronizada em '.config('prumo.version').'.');
+        $add('mobile_version', config('prumo.version') === trim((string) file_get_contents(base_path('VERSION'))), 'Versão comercial Web/aplicativo sincronizada em '.config('prumo.version').'.');
         $add('production_url', str_starts_with((string)config('prumo.production_url'),'https://'), 'URL oficial do PRUMO usa HTTPS.');
 
         $incomplete = 0;
@@ -28,7 +28,7 @@ class CommercialReadinessService
                 if (! $this->onboarding->status((int)$companyId)['completed']) $incomplete++;
             }
         } catch (\Throwable) { $incomplete = -1; }
-        $add('onboarding', $incomplete === 0, $incomplete < 0 ? 'Não foi possível conferir onboarding das empresas.' : ($incomplete ? "{$incomplete} empresa(s) ainda não finalizaram onboarding." : 'Empresas ativas com onboarding concluído.'), false);
+        $add('onboarding', $incomplete === 0, $incomplete < 0 ? 'Não foi possível conferir a implantação das empresas.' : ($incomplete ? "{$incomplete} empresa(s) ainda não finalizaram a implantação." : 'Empresas ativas com implantação concluída.'), false);
 
         return [
             'checks'=>$checks,

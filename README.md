@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.25</h1>
+  <h1>PRUMO v2.7.26</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -36,18 +36,17 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.25
+## Destaques da 2.7.26
 
-- publicação Hostinger passa a tratar `550` no comando FTP `SIZE` como limitação do servidor, não como falha automática do upload;
-- quando `SIZE` não está disponível, `PRUMO.apk` e `latest.json` são conferidos por SHA-256 via download FTP em streaming antes de liberar a atualização;
-- `hostinger-publish` continua reaproveitando `dist/mobile`, portanto uma falha de canal pode ser corrigida e republicada sem recompilar o APK;
-- release Mobile permanece atômico: APK e manifesto usam a versão capturada no início do build e não podem misturar versões se a pasta fonte mudar durante o Gradle;
-- consistência de VERSION/package/app/buildCode continua verificada antes da compilação;
-- `CMAKE_OBJECT_PATH_MAX` retorna a `240`, pois o log real mostrou que `180` aumentava os avisos do Codegen; o workspace físico curto e Ninja 1.13.2 continuam sendo as proteções principais;
-- WhatsApp no cadastro e no Perfil usa máscara brasileira em tempo real, enquanto a API recebe somente os dígitos;
-- nascimento é exibido em `DD/MM/AAAA` e convertido para `AAAA-MM-DD` somente no envio;
-- descoberta de barbearias, disponibilidade em lote, cache de bootstrap e proteções contra respostas fora de ordem permanecem ativas;
-- build Android usa `D:\MobileApp\PRUMO\build`, com caches dedicados, quota de 8 GB, sem junction e sem `SUBST`;
+- interface Web/PWA/Mobile revisada para português do Brasil, eliminando termos visíveis em inglês que ainda restavam;
+- validações Laravel agora possuem traduções locais em `pt_BR`, evitando mensagens como `validation.required` e `(and 1 more error)`;
+- API JSON devolve a primeira mensagem de validação traduzida e o Mobile também sanitiza respostas de backends antigos;
+- termos estrangeiros visíveis ao usuário foram substituídos por equivalentes naturais em português;
+- estados técnicos de assinatura, pagamentos, auditoria, prioridades e perfis são convertidos por um catálogo central de rótulos antes da renderização;
+- mensagens de cópia de segurança, migrações, implantação e diagnóstico operacional foram padronizadas em português;
+- máscaras brasileiras de WhatsApp e nascimento continuam ativas no Mobile;
+- publicação Hostinger mantém validação SHA-256, release atômico e reaproveitamento de `dist/mobile` sem recompilar;
+- build Android continua em `D:\MobileApp\PRUMO\build`, com caches dedicados, quota de 8 GB e Ninja 1.13.2;
 - nenhuma migration e nenhuma dependência nova.
 
 ## Visão geral
@@ -65,7 +64,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - agenda diária por profissional;
 - expediente, bloqueios, folgas e encaixes;
 - agendamento público com prevenção de conflito;
-- check-in, início e finalização de atendimento;
+- registro de chegada, início e finalização de atendimento;
 - comandas com serviços e produtos;
 - pagamentos únicos ou divididos;
 - comissão automática por profissional;
@@ -77,7 +76,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - histórico de atendimentos e comandas;
 - preferências de corte, barba, produtos e observações;
 - fotos privadas de referência;
-- ticket médio, frequência e retorno previsto;
+- gasto médio, frequência e retorno previsto;
 - CRM de recuperação, aniversários e clientes fiéis;
 - lista de espera;
 - lembretes e confirmações de agendamento;
@@ -91,7 +90,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - contas a pagar e receber;
 - repasses de comissão;
 - fluxo financeiro e relatórios mensais;
-- backup privado do banco com SHA-256.
+- cópia de segurança privada do banco com SHA-256.
 
 ### Recorrência
 
@@ -107,7 +106,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - múltiplas barbearias isoladas por empresa;
 - planos Starter, Profissional e Rede;
 - limites por plano;
-- onboarding de novas empresas;
+- implantação de novas empresas;
 - administração PRUMO separada dos usuários das barbearias;
 - auditoria da plataforma;
 - suspensão sem exclusão dos dados.
@@ -363,9 +362,9 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.25`
-- release: `2.7.25`
-- versionCode/buildNumber: `27025`
+- versão do aplicativo: `2.7.26`
+- release: `2.7.26`
+- versionCode/buildNumber: `27026`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.
@@ -423,7 +422,7 @@ A própria Central Windows oferece menus para quality, compilação Blade, homol
 - auditoria de ações do tenant e da plataforma;
 - fotos de clientes em storage privado;
 - LGPD operacional com exportação e anonimização;
-- backup privado com manifesto SHA-256;
+- cópia de segurança privada com manifesto SHA-256;
 - headers HTTP de segurança;
 - credenciais Google e administrativas fora do repositório.
 

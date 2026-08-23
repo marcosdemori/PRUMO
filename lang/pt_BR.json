@@ -1,0 +1,3 @@
+{
+    "(and :count more error)|(and :count more errors)": "(e mais :count erro)|(e mais :count erros)"
+}

@@ -19,7 +19,7 @@
         <p>{{ $currentPlan?->description ?: 'Acompanhe consumo, limites, cobrança e opções disponíveis para sua empresa.' }}</p>
     </div>
     <div class="plan-hero-price">
-        <span class="badge saas-status-{{ $subscription?->status ?? 'missing' }}">{{ strtoupper($subscription?->status ?? 'SEM ASSINATURA') }}</span>
+        <span class="badge saas-status-{{ $subscription?->status ?? 'missing' }}">{{ $subscription ? \App\Support\UiLabel::status($subscription->status) : 'Sem assinatura' }}</span>
         <strong>R$ {{ number_format((float)($currentPlan?->monthly_price ?? 0),2,',','.') }}</strong><small>/ mês</small>
     </div>
 </section>
@@ -66,7 +66,7 @@
                 @if(config('services.mercadopago.enabled'))
                 <form method="post" action="{{ route('account.plan.checkout',$plan) }}" class="stack-form">@csrf
                     <button class="btn primary full" type="submit">Contratar {{ $plan->name }} online</button>
-                    <small>Pagamento processado pelo Mercado Pago. O plano só é ativado após confirmação segura do webhook.</small>
+                    <small>Pagamento processado pelo Mercado Pago. O plano só é ativado após confirmação segura da notificação automática do provedor.</small>
                 </form>
                 <div class="plan-option-divider"><span>ou</span></div>
                 @endif
@@ -85,9 +85,9 @@
 
 <section class="panel">
     <div class="panel-head"><div><p class="eyebrow">COBRANÇAS</p><h2>Histórico recente</h2></div></div>
-    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Referência</th><th>Valor</th><th>Status</th></tr></thead><tbody>
+    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Referência</th><th>Valor</th><th>Situação</th></tr></thead><tbody>
     @forelse($billingEvents as $event)
-        <tr><td>{{ ($event->occurred_at ?? $event->created_at)?->format('d/m/Y H:i') }}</td><td>{{ $event->type }}</td><td>{{ $event->reference ?: '—' }}</td><td>{{ $event->amount !== null ? 'R$ '.number_format((float)$event->amount,2,',','.') : '—' }}</td><td><span class="badge saas-status-{{ $event->status }}">{{ strtoupper($event->status) }}</span></td></tr>
+        <tr><td>{{ ($event->occurred_at ?? $event->created_at)?->format('d/m/Y H:i') }}</td><td>{{ \App\Support\UiLabel::type($event->type) }}</td><td>{{ $event->reference ?: '—' }}</td><td>{{ $event->amount !== null ? 'R$ '.number_format((float)$event->amount,2,',','.') : '—' }}</td><td><span class="badge saas-status-{{ $event->status }}">{{ \App\Support\UiLabel::status($event->status) }}</span></td></tr>
     @empty
         <tr><td colspan="5"><div class="empty">Nenhum evento de cobrança registrado ainda.</div></td></tr>
     @endforelse

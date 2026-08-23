@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTenantAccess;
@@ -34,6 +35,19 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (ValidationException $exception, Request $request) {
+            if (! $request->expectsJson()) {
+                return null;
+            }
+
+            $errors = $exception->errors();
+            $first = collect($errors)->flatten()->first();
+
+            return response()->json([
+                'message' => is_string($first) && $first !== '' ? $first : 'Confira os dados informados e tente novamente.',
+                'errors' => $errors,
+            ], $exception->status);
+        });
         $exceptions->render(function (QueryException $exception, Request $request) {
             if (config('app.env') !== 'local') {
                 return null;

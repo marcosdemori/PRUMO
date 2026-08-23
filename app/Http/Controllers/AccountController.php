@@ -79,13 +79,13 @@ class AccountController extends Controller
         } catch (\Throwable $e) {
             $checkout->update(['status'=>'failed','metadata'=>['error'=>$e->getMessage()]]);
             report($e);
-            return back()->withErrors(['checkout' => 'Não foi possível iniciar o checkout. Verifique a configuração do gateway.']);
+            return back()->withErrors(['checkout' => 'Não foi possível iniciar o pagamento online. Verifique a configuração do provedor de pagamentos.']);
         }
 
         if (! empty($data['url'])) {
             return redirect()->away($data['url']);
         }
-        return back()->with('success','Checkout PRUMO criado: '.$checkout->external_id);
+        return back()->with('success','Pagamento online PRUMO criado: '.$checkout->external_id);
     }
 
     public function requestPlanChange(Request $request): RedirectResponse

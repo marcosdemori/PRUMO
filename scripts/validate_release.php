@@ -16,11 +16,12 @@ $contains = function (string $path, string $needle, string $label) use ($assert,
 $required = [
     'PRUMO.bat','VERSION','README.md','CHANGELOG.md','composer.json','.env.example','.gitignore',
     'config/prumo.php','config/permissions.php','bootstrap/app.php','routes/web.php','routes/api.php','routes/console.php',
+    'lang/pt_BR/validation.php','lang/pt_BR/auth.php','lang/pt_BR/passwords.php','lang/pt_BR/pagination.php','lang/pt_BR.json','app/Support/UiLabel.php',
     'public/css/prumo.css','public/js/prumo.js','public/manifest.webmanifest','public/service-worker.js',
     'mobile/package.json','mobile/package-lock.json','mobile/app.json','mobile/app.config.js','mobile/eas.json','mobile/.easignore','mobile/tsconfig.json','mobile/.env.example','mobile/README.md','mobile/scripts/Gerar-Apk.ps1','docs/mobile/ANDROID.md',
     'mobile/assets/icon-source.png','mobile/assets/logo.png','mobile/assets/adaptive-icon.png','mobile/assets/notification-icon.png','mobile/assets/splash.png',
     'mobile/app/_layout.tsx','mobile/app/companies.tsx','mobile/app/barbearia/[slug].tsx','mobile/app/login.tsx','mobile/app/register.tsx','mobile/app/verify.tsx','mobile/app/password.tsx','mobile/app/(tabs)/index.tsx','mobile/app/(tabs)/schedule.tsx','mobile/app/(tabs)/appointments.tsx','mobile/app/(tabs)/benefits.tsx','mobile/app/(tabs)/profile.tsx',
-    'mobile/app/(staff)/_layout.tsx','mobile/app/(staff)/index.tsx','mobile/app/(staff)/agenda.tsx','mobile/app/(staff)/service.tsx','mobile/app/(staff)/commissions.tsx','mobile/app/(staff)/account.tsx','mobile/src/api.ts','mobile/src/auth.tsx','mobile/src/catalog.ts','mobile/src/companies.ts','mobile/src/date.ts','mobile/src/notifications.ts','mobile/src/updates.ts','mobile/src/google-auth.ts',
+    'mobile/app/(staff)/_layout.tsx','mobile/app/(staff)/index.tsx','mobile/app/(staff)/agenda.tsx','mobile/app/(staff)/service.tsx','mobile/app/(staff)/commissions.tsx','mobile/app/(staff)/account.tsx','mobile/src/api.ts','mobile/src/auth.tsx','mobile/src/catalog.ts','mobile/src/companies.ts','mobile/src/date.ts','mobile/src/labels.ts','mobile/src/notifications.ts','mobile/src/updates.ts','mobile/src/google-auth.ts',
     'docs/README.md','docs/WINDOWS.md','docs/ARCHITECTURE.md','docs/OPERATIONS.md','docs/DEPLOY_HOSTINGER.md','docs/GOOGLE_LOGIN.md','docs/TROUBLESHOOTING_MARIADB_WINDOWS.md','docs/mobile/ANDROID.md','docs/brand/IDENTIDADE.md','docs/brand/PRUMO_identidade_visual.png','docs/product/ROADMAP.md','docs/release/RELEASE_NOTES.md','docs/release/HOMOLOGACAO_COMERCIAL.md','database/schema/prumo.sql',
     'scripts/validate_release.php','scripts/create_local_database.php','scripts/check_database_connection.php','scripts/check_production_mobile.ps1','scripts/repair_local_mariadb_auth.ps1','scripts/stop_local_processes.ps1','scripts/prepare_mobile_distribution.mjs','scripts/prepare_android_local_build.mjs','scripts/publish-mobile-hostinger.ps1',
     'app/Services/AutomationService.php','app/Services/AvailabilityService.php','app/Services/BackupService.php','app/Services/CashRegisterService.php','app/Services/ClientInsightService.php',
@@ -75,16 +76,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.25', 'VERSION canônico em 2.7.25');
+$assert($canonicalVersion === '2.7.26', 'VERSION canônico em 2.7.26');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27025, 'Android versionCode 27025');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27025', 'iOS buildNumber 27025');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2725') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2725'), 'assets PWA sincronizados com build 27025');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27026, 'Android versionCode 27026');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27026', 'iOS buildNumber 27026');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2726') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2726'), 'assets PWA sincronizados com build 27026');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -117,6 +118,21 @@ $assert(str_contains($clientMiddleware,'account.company.subscription.plan'), 'se
 $assert(str_contains($staffMiddleware,'user.company.subscription.plan'), 'sessão profissional eager-load da assinatura SaaS');
 $mobileApi=$read('mobile/src/api.ts');
 $assert(str_contains($mobileApi,'API_CANCELLED_STATUS=499') && str_contains($mobileApi,'cancelledByCaller'), 'API Mobile diferencia cancelamento do usuário de timeout');
+$assert(str_contains($mobileApi,'validation.required') && str_contains($mobileApi,'readableServerMessage'), 'Mobile traduz validações legadas antes de exibir ao usuário');
+$assert(str_contains($read('bootstrap/app.php'),'ValidationException') && str_contains($read('bootstrap/app.php'),"'message' => is_string(\$first)"), 'API JSON retorna primeiro erro de validação traduzido');
+$assert(str_contains($read('lang/pt_BR/validation.php'),"'required' => 'O campo :attribute é obrigatório.'"), 'Laravel possui tradução pt_BR para campo obrigatório');
+$assert(str_contains($read('lang/pt_BR.json'),'(e mais :count erro)'), 'resumo plural de validação possui tradução pt_BR');
+$assert(str_contains($read('app/Support/UiLabel.php'),"'company.created' => 'Barbearia criada'") && str_contains($read('app/Support/UiLabel.php'),"'pending' => 'Pendente'"), 'rótulos administrativos convertem códigos internos para português');
+foreach ([
+    ['resources/views/appointments/index.blade.php','Check-in','agenda Web sem Check-in em inglês'],
+    ['resources/views/orders/show.blade.php','Check-in','comanda sem Check-in em inglês'],
+    ['resources/views/account/status.blade.php','Trial até','conta sem Trial em inglês'],
+    ['resources/views/account/status.blade.php','Onboarding','conta sem Onboarding em inglês'],
+    ['resources/views/booking/action.blade.php','Powered by','agendamento público sem Powered by'],
+    ['resources/views/platform/index.blade.php','Slug público','administração sem Slug público'],
+    ['resources/views/settings/index.blade.php','Access Token','configurações sem Access Token'],
+    ['resources/views/clients/index.blade.php','Ticket médio','clientes sem Ticket médio'],
+] as [$path,$english,$label]) $assert(! str_contains($read($path),$english),$label);
 $assert(is_file($root.'/mobile/src/catalog.ts') && str_contains($read('mobile/src/catalog.ts'),'CLIENT_BOOTSTRAP_TTL_MS=60000'), 'Mobile reutiliza bootstrap do cliente por 60 segundos');
 $assert(str_contains($read('mobile/src/catalog.ts'),'generation') && str_contains($read('mobile/app/(tabs)/index.tsx'),'loadGeneration'), 'Mobile impede resposta antiga de sobrescrever refresh mais novo');
 $assert(str_contains($read('mobile/app/companies.tsx'),'controller.abort()'), 'busca de barbearias cancela requisição obsoleta');
@@ -140,7 +156,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.25', 'versão Mobile 2.7.25');
+$assert(($expo['expo']['version'] ?? null) === '2.7.26', 'versão Mobile 2.7.26');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -151,11 +167,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.25','VERSION em 2.7.25'],
-    ['public/service-worker.js','prumo-shell-v2725','cache PWA v2.7.25'],
-    ['public/service-worker.js','/css/prumo.css?v=2725','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2725','cache PWA pré-carrega JS da release atual'],
-    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27025`','documentação Android versionCode 27025'],
+    ['VERSION','2.7.26','VERSION em 2.7.26'],
+    ['public/service-worker.js','prumo-shell-v2726','cache PWA v2.7.26'],
+    ['public/service-worker.js','/css/prumo.css?v=2726','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2726','cache PWA pré-carrega JS da release atual'],
+    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27026`','documentação Android versionCode 27026'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -458,8 +474,8 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.25'],['CHANGELOG.md','## 2.7.25'],['docs/README.md','documentação canônica'],
-    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.25'],
+    ['README.md','PRUMO v2.7.26'],['CHANGELOG.md','## 2.7.26'],['docs/README.md','documentação canônica'],
+    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.26'],
     ['docs/WINDOWS.md','PRUMO.bat'],['docs/OPERATIONS.md','prumo:backup --keep=14'],
     ['docs/DEPLOY_HOSTINGER.md','SESSION_ENCRYPT=true'],['docs/DEPLOY_HOSTINGER.md','prumo:production-check --strict'],
     ['docs/DEPLOY_HOSTINGER.md','/health/ready'],['docs/DEPLOY_HOSTINGER.md','schedule:run'],
@@ -549,7 +565,7 @@ $assert(str_contains($bat,'mobile\\node_modules\\expo\\package.json'),'diagnóst
 $assert(! str_contains(strtolower($bat),'npx cap '),'Central Windows não depende mais do Capacitor');
 $assert(str_contains($read('mobile/package.json'),'npx --yes eas-cli@latest build'),'build Mobile executa EAS CLI sem instalação global');
 $assert(str_contains($read('public/service-worker.js'),"fetch(event.request).then(response=>"),'service worker produção usa rede para assets dinâmicos');
-foreach (['settings.users.professional','professional_id','Agenda no app'] as $needle) {
+foreach (['settings.users.professional','professional_id','Agenda no aplicativo'] as $needle) {
     $source=$needle==='settings.users.professional'?$read('routes/web.php'):($needle==='professional_id'?$read('app/Http/Controllers/SettingsController.php'):$read('resources/views/settings/index.blade.php'));
     $assert(str_contains($source,$needle),'vínculo profissional no app contém '.$needle);
 }

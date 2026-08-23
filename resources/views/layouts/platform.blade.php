@@ -12,13 +12,13 @@
         <span class="brand-caption">Administração da plataforma</span>
         <nav>
             <a class="{{ request()->routeIs('platform.dashboard') || request()->routeIs('platform.companies.*') ? 'active' : '' }}" href="{{ route('platform.dashboard') }}">▦ <span>Empresas e planos</span></a>
-            <a class="{{ request()->routeIs('platform.saas.dashboard') ? 'active' : '' }}" href="{{ route('platform.saas.dashboard') }}">◫ <span>Dashboard SaaS</span></a>
-            <a class="{{ request()->routeIs('platform.billing.*') ? 'active' : '' }}" href="{{ route('platform.billing.index') }}">$ <span>Cobranças e upgrades</span></a>
+            <a class="{{ request()->routeIs('platform.saas.dashboard') ? 'active' : '' }}" href="{{ route('platform.saas.dashboard') }}">◫ <span>Painel SaaS</span></a>
+            <a class="{{ request()->routeIs('platform.billing.*') ? 'active' : '' }}" href="{{ route('platform.billing.index') }}">$ <span>Cobranças e mudanças de plano</span></a>
             <a class="{{ request()->routeIs('platform.finance.*') ? 'active' : '' }}" href="{{ route('platform.finance.index') }}">◈ <span>Financeiro SaaS</span></a>
             <a class="{{ request()->routeIs('platform.operations.*') ? 'active' : '' }}" href="{{ route('platform.operations.index') }}">◎ <span>Operação</span></a>
             <a class="{{ request()->routeIs('platform.support.*') ? 'active' : '' }}" href="{{ route('platform.support.index') }}">? <span>Suporte</span></a>
         </nav>
-        <div class="sidebar-user"><div class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</div><div><strong>{{ auth()->user()->name }}</strong><small>Admin PRUMO</small></div><form method="post" action="{{ route('logout') }}">@csrf<button title="Sair" aria-label="Sair do PRUMO">↗</button></form></div>
+        <div class="sidebar-user"><div class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name,0,1)) }}</div><div><strong>{{ auth()->user()->name }}</strong><small>Administrador PRUMO</small></div><form method="post" action="{{ route('logout') }}">@csrf<button title="Sair" aria-label="Sair do PRUMO">↗</button></form></div>
     </aside>
     <main class="main-area platform-main" id="main-content" tabindex="-1">
         <div class="mobile-topbar platform-mobile-topbar"><a href="{{ route('platform.dashboard') }}" class="mobile-brand"><span class="brand-mark"><i></i></span><strong>PRUMO</strong></a><button type="button" data-mobile-menu-open aria-label="Abrir menu da plataforma" aria-controls="mobile-drawer" aria-expanded="false"><x-icon name="menu" size="22"/></button></div>
@@ -33,8 +33,8 @@
     <div class="mobile-drawer-head"><div><span class="eyebrow">PLATAFORMA PRUMO</span><strong>{{ auth()->user()->name }}</strong></div><button type="button" data-mobile-menu-close aria-label="Fechar menu"><x-icon name="close" size="22"/></button></div>
     <nav>
         <a href="{{ route('platform.dashboard') }}">▦ Empresas e planos</a>
-        <a href="{{ route('platform.saas.dashboard') }}">◫ Dashboard SaaS</a>
-        <a href="{{ route('platform.billing.index') }}">$ Cobranças e upgrades</a>
+        <a href="{{ route('platform.saas.dashboard') }}">◫ Painel SaaS</a>
+        <a href="{{ route('platform.billing.index') }}">$ Cobranças e mudanças de plano</a>
         <a href="{{ route('platform.finance.index') }}">◈ Financeiro SaaS</a>
         <a href="{{ route('platform.operations.index') }}">◎ Operação</a>
         <a href="{{ route('platform.support.index') }}">? Suporte</a>

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PlatformAdmin;
 use App\Models\User;
+use App\Support\UiLabel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -28,29 +29,29 @@ class ProductionReadinessService
         $add('log_level', ! $production || in_array(strtolower((string)config('logging.channels.single.level','debug')),['warning','error','critical','alert','emergency'],true), 'LOG_LEVEL de produção deve ser warning ou superior.', false);
 
         $health = $this->health->check();
-        foreach ($health['checks'] as $name=>$ok) $add('health_'.$name,(bool)$ok,'Health '.$name.' disponível.');
+        foreach ($health['checks'] as $name=>$ok) $add('health_'.$name,(bool)$ok,UiLabel::healthCheck($name).' disponível.');
 
         try {
             $dbMigrations = Schema::hasTable('migrations') ? DB::table('migrations')->pluck('migration')->all() : [];
             $files = array_map(fn($file)=>pathinfo($file,PATHINFO_FILENAME), glob(database_path('migrations/*.php')) ?: []);
             $pending = array_values(array_diff($files,$dbMigrations));
-            $add('migrations', $pending === [], $pending ? 'Migrations pendentes: '.implode(', ',$pending) : 'Todas as migrations foram aplicadas.');
+            $add('migrations', $pending === [], $pending ? 'Migrações pendentes: '.implode(', ',$pending) : 'Todas as migrações foram aplicadas.');
         } catch (\Throwable $e) {
-            $add('migrations', false, 'Não foi possível conferir migrations.');
+            $add('migrations', false, 'Não foi possível conferir as migrações.');
         }
 
         try {
             $add('platform_admin', PlatformAdmin::where('active',true)->exists(), 'Existe administrador ativo da plataforma.');
             $demo = User::whereIn('email',['admin@prumo.local','plataforma@prumo.local'])->exists();
-            $add('demo_accounts', ! $production || ! $demo, 'Contas demo não devem existir em produção.');
+            $add('demo_accounts', ! $production || ! $demo, 'Contas de demonstração não devem existir em produção.');
         } catch (\Throwable $e) {
             $add('platform_admin', false, 'Não foi possível conferir administrador da plataforma.');
         }
 
         $gatewayEnabled = (bool) config('services.mercadopago.enabled', false);
         $gatewayToken = trim((string) config('services.mercadopago.access_token', ''));
-        $add('gateway_config', ! $gatewayEnabled || $gatewayToken !== '', 'Gateway de pagamento configurado ou desativado explicitamente.', false);
-        $add('webhook_route', \Illuminate\Support\Facades\Route::has('webhooks.mercadopago'), 'Webhook de pagamento disponível.', false);
+        $add('gateway_config', ! $gatewayEnabled || $gatewayToken !== '', 'Provedor de pagamento configurado ou desativado explicitamente.', false);
+        $add('webhook_route', \Illuminate\Support\Facades\Route::has('webhooks.mercadopago'), 'Notificação automática de pagamento disponível.', false);
         $add('mail_config', !empty(config('mail.default')), 'Configuração de e-mail disponível.', false);
         $add('saas_tables', Schema::hasTable('saas_notifications') || Schema::hasTable('saas_plans'), 'Estruturas SaaS disponíveis.', false);
 
@@ -63,14 +64,14 @@ class ProductionReadinessService
                 $backupIntegrity = hash_equals((string)$latest['sha256'], (string)hash_file('sha256', $backupFile));
             }
         }
-        $add('backup', ! $production || ($recent && $backupIntegrity), $latest ? 'Último backup: '.($latest['created_at'] ?? 'desconhecido').($backupIntegrity ? ' (integridade OK)' : ' (integridade não confirmada)') : 'Nenhum backup privado registrado.', false);
+        $add('backup', ! $production || ($recent && $backupIntegrity), $latest ? 'Última cópia de segurança: '.($latest['created_at'] ?? 'desconhecido').($backupIntegrity ? ' (integridade OK)' : ' (integridade não confirmada)') : 'Nenhuma cópia de segurança privada registrada.', false);
 
         $heartbeat = storage_path('app/private/health/scheduler.json');
         $schedulerFresh = false;
         if (is_file($heartbeat)) {
             $schedulerFresh = (time() - filemtime($heartbeat)) <= 600;
         }
-        $add('scheduler', ! $production || $schedulerFresh, $schedulerFresh ? 'Scheduler com heartbeat recente.' : 'Heartbeat do scheduler ausente ou antigo.', false);
+        $add('scheduler', ! $production || $schedulerFresh, $schedulerFresh ? 'Agendador com sinal de atividade recente.' : 'Sinal de atividade do agendador ausente ou antigo.', false);
 
         return $items;
     }

@@ -44,7 +44,7 @@ class MercadoPagoWebhookController extends Controller
                     ? SaasCheckout::lockForUpdate()->find((int)$externalReference)
                     : null;
                 if (! $checkout) {
-                    $event->update(['status'=>'ignored','error'=>'Checkout local não encontrado.','processed_at'=>now()]);
+                    $event->update(['status'=>'ignored','error'=>'Pagamento local não encontrado.','processed_at'=>now()]);
                     return;
                 }
 
@@ -53,7 +53,7 @@ class MercadoPagoWebhookController extends Controller
                 if ($currency !== 'BRL' || (int) round($paidAmount * 100) !== (int) round((float) $checkout->amount * 100)) {
                     $event->update([
                         'status'=>'rejected',
-                        'error'=>'Pagamento divergente do checkout local (valor ou moeda).',
+                        'error'=>'Pagamento divergente da transação local (valor ou moeda).',
                         'processed_at'=>now(),
                     ]);
                     return;

@@ -22,7 +22,7 @@ class MobileApplicationTest extends TestCase
         $this->getJson('/api/v1/mobile/status')
             ->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('version', '2.7.25')
+            ->assertJsonPath('version', '2.7.26')
             ->assertJsonPath('api', 'v1/mobile')
             ->assertJsonPath('api_revision', 1);
     }
@@ -51,6 +51,18 @@ class MobileApplicationTest extends TestCase
         $this->getJson('/api/v1/mobile/companies?q=Modelo')
             ->assertOk()
             ->assertJsonCount(0, 'companies');
+    }
+
+    public function test_mobile_validation_errors_are_returned_in_portuguese_without_framework_keys(): void
+    {
+        $response = $this->postJson('/api/v1/mobile/auth/login', []);
+
+        $response->assertUnprocessable();
+        $message = (string) $response->json('message');
+        $this->assertStringContainsString('obrigatório', $message);
+        $this->assertStringNotContainsString('validation.', $message);
+        $this->assertStringNotContainsString('(and ', $message);
+        $this->assertStringNotContainsString('field is required', $message);
     }
 
     public function test_register_returns_friendly_message_for_unknown_company_code(): void
@@ -94,11 +106,11 @@ class MobileApplicationTest extends TestCase
         $package=json_decode(file_get_contents(base_path('mobile/package.json')),true);
         $app=json_decode(file_get_contents(base_path('mobile/app.json')),true);
         $this->assertSame('expo-router/entry',$package['main']);
-        $this->assertSame('2.7.25',$package['version']);
-        $this->assertSame('2.7.25',$app['expo']['version']);
-        $this->assertSame(27025,$app['expo']['android']['versionCode']);
+        $this->assertSame('2.7.26',$package['version']);
+        $this->assertSame('2.7.26',$app['expo']['version']);
+        $this->assertSame(27026,$app['expo']['android']['versionCode']);
         $this->assertSame('resize',$app['expo']['android']['softwareKeyboardLayoutMode']);
-        $this->assertSame('27025',$app['expo']['ios']['buildNumber']);
+        $this->assertSame('27026',$app['expo']['ios']['buildNumber']);
         $this->assertStringContainsString('npx --yes eas-cli@latest build',$package['scripts']['build:android:preview']);
         $this->assertStringContainsString('--no-wait',$package['scripts']['build:android:preview']);
         $this->assertSame('marcosdemori',$app['expo']['owner']);

@@ -60,6 +60,6 @@ export function AuthProvider({children}:{children:React.ReactNode}){
 
 export function useAuth(){
   const value=useContext(AuthContext);
-  if(!value)throw new Error('AuthProvider ausente');
+  if(!value)throw new Error('Provedor de autenticação ausente');
   return value;
 }

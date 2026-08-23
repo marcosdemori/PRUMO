@@ -10,9 +10,9 @@ class BackupService
     {
         $connection = config('database.default');
         $db = config("database.connections.{$connection}");
-        if (! in_array($db['driver'] ?? null, ['mysql','mariadb'], true)) throw new RuntimeException('Backup automático disponível apenas para MySQL/MariaDB.');
+        if (! in_array($db['driver'] ?? null, ['mysql','mariadb'], true)) throw new RuntimeException('Cópia de segurança automática disponível apenas para MySQL/MariaDB.');
         $dir = storage_path('app/private/backups');
-        if (! is_dir($dir) && ! mkdir($dir, 0750, true) && ! is_dir($dir)) throw new RuntimeException('Não foi possível criar a pasta privada de backups.');
+        if (! is_dir($dir) && ! mkdir($dir, 0750, true) && ! is_dir($dir)) throw new RuntimeException('Não foi possível criar a pasta privada de cópias de segurança.');
         $stamp = now()->format('Ymd_His');
         $sql = "{$dir}/prumo_{$stamp}.sql";
         $manifest = "{$dir}/prumo_{$stamp}.json";
@@ -53,10 +53,10 @@ class BackupService
 
             $handle = fopen($file, 'wb');
             if (! $handle) {
-                throw new RuntimeException('Não foi possível criar o arquivo de backup.');
+                throw new RuntimeException('Não foi possível criar o arquivo de cópia de segurança.');
             }
 
-            fwrite($handle, "-- PRUMO backup PDO ".now()->toIso8601String()."\\n\\n");
+            fwrite($handle, "-- PRUMO cópia de segurança PDO ".now()->toIso8601String()."\\n\\n");
             $tables = $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
 
             foreach ($tables as $table) {
@@ -74,7 +74,7 @@ class BackupService
             fclose($handle);
         } catch (\Throwable $e) {
             @unlink($file);
-            throw new RuntimeException('Falha no backup compatível com hospedagem: '.$e->getMessage());
+            throw new RuntimeException('Falha na cópia de segurança compatível com hospedagem: '.$e->getMessage());
         }
     }
 
@@ -82,9 +82,9 @@ class BackupService
     {
         $path = realpath($file) ?: realpath(storage_path('app/private/backups/'.basename($file)));
         $backupDir = realpath(storage_path('app/private/backups'));
-        if (! $path || ! $backupDir || ! str_starts_with($path, $backupDir.DIRECTORY_SEPARATOR) || ! str_ends_with(strtolower($path), '.sql')) throw new RuntimeException('Arquivo de backup inválido ou fora da pasta privada do PRUMO.');
+        if (! $path || ! $backupDir || ! str_starts_with($path, $backupDir.DIRECTORY_SEPARATOR) || ! str_ends_with(strtolower($path), '.sql')) throw new RuntimeException('Arquivo de cópia de segurança inválido ou fora da pasta privada do PRUMO.');
         $connection = config('database.default'); $db = config("database.connections.{$connection}");
-        if (! in_array($db['driver'] ?? null, ['mysql','mariadb'], true)) throw new RuntimeException('Restore automático disponível apenas para MySQL/MariaDB.');
+        if (! in_array($db['driver'] ?? null, ['mysql','mariadb'], true)) throw new RuntimeException('Restauração automática disponível apenas para MySQL/MariaDB.');
         $command = ['mysql','--host='.(string)$db['host'],'--port='.(string)$db['port'],'--user='.(string)$db['username'],(string)$db['database']];
         $descriptor = [0=>['file',$path,'rb'],1=>['pipe','w'],2=>['pipe','w']];
         $previousPassword = getenv('MYSQL_PWD'); putenv('MYSQL_PWD='.(string)($db['password']??''));

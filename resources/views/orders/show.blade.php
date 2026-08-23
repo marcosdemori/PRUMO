@@ -21,7 +21,7 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
 
         @if($order->appointment)
         <div class="service-progress">
-            <div class="{{ $order->appointment->checked_in_at ? 'done' : '' }}"><i>1</i><span>Check-in<small>{{ optional($order->appointment->checked_in_at)->format('H:i') ?: 'pendente' }}</small></span></div>
+            <div class="{{ $order->appointment->checked_in_at ? 'done' : '' }}"><i>1</i><span>Chegada<small>{{ optional($order->appointment->checked_in_at)->format('H:i') ?: 'pendente' }}</small></span></div>
             <b></b>
             <div class="{{ $order->appointment->service_started_at ? 'done' : '' }}"><i>2</i><span>Atendimento<small>{{ optional($order->appointment->service_started_at)->format('H:i') ?: 'pendente' }}</small></span></div>
             <b></b>
@@ -82,10 +82,10 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
             <div class="integrated-pix">
                 <div><strong>PIX Mercado Pago</strong><small>Gera a cobrança e confirma o pagamento sem duplicar o fechamento da comanda.</small></div>
                 @if($pixRequest && in_array($pixRequest->status,['pending','approved'],true) && abs((float)$pixRequest->amount-(float)$order->total)<0.009)
-                    @if($pixRequest->qr_code_base64)<img class="pix-qr" src="data:image/png;base64,{{ $pixRequest->qr_code_base64 }}" alt="QR Code PIX">@endif
+                    @if($pixRequest->qr_code_base64)<img class="pix-qr" src="data:image/png;base64,{{ $pixRequest->qr_code_base64 }}" alt="Código QR PIX">@endif
                     @if($pixRequest->qr_code)<div class="pix-copy"><textarea readonly id="pix-code-{{ $pixRequest->id }}">{{ $pixRequest->qr_code }}</textarea><button type="button" class="btn ghost full" onclick="navigator.clipboard?.writeText(document.getElementById('pix-code-{{ $pixRequest->id }}').value)">Copiar PIX</button></div>@endif
                     <form method="post" action="{{ route('orders.pix.confirm',[$order,$pixRequest]) }}">@csrf<button class="btn primary full" @disabled(!$cashRegister)>Verificar pagamento e finalizar</button></form>
-                    <small class="muted">Status: {{ $pixRequest->provider_status ?: 'pendente' }} · R$ {{ number_format((float)$pixRequest->amount,2,',','.') }}</small>
+                    <small class="muted">Situação: {{ \App\Support\UiLabel::status($pixRequest->provider_status ?: 'pending') }} · R$ {{ number_format((float)$pixRequest->amount,2,',','.') }}</small>
                 @else
                     <form method="post" action="{{ route('orders.pix.create',$order) }}">@csrf<button class="btn ghost full" @disabled(!$cashRegister || (float)$order->total<=0)>Gerar cobrança PIX</button></form>
                     <small class="muted">Para usar benefícios, aplique-os pelo fechamento normal. O PIX integrado usa o valor atual da comanda.</small>

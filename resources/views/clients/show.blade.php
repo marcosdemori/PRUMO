@@ -9,7 +9,7 @@
     <div class="client-kpis">
         <div><span>Última visita</span><strong>{{ $insight['last_visit']?->format('d/m/Y') ?? '—' }}</strong></div>
         <div><span>Frequência</span><strong>{{ $insight['return_cycle_days'] ? $insight['return_cycle_days'].' dias' : 'Calculando' }}</strong></div>
-        <div><span>Ticket médio</span><strong>R$ {{ number_format($insight['average_ticket'],2,',','.') }}</strong></div>
+        <div><span>Gasto médio</span><strong>R$ {{ number_format($insight['average_ticket'],2,',','.') }}</strong></div>
         <div><span>Visitas</span><strong>{{ $insight['visit_count'] }}</strong></div>
         <div><span>Preferido</span><strong>{{ $insight['preferred_professional']?->name ?? '—' }}</strong></div>
     </div>

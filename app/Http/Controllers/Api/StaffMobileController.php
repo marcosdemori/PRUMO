@@ -126,9 +126,9 @@ class StaffMobileController extends Controller
         $permissions->assert($user,'appointments.service');
         $data=$request->validate(['action'=>['required','in:check_in,start,no_show']]);
         if (in_array($appointment->status,['cancelled','completed'],true)) throw ValidationException::withMessages(['appointment'=>'Este atendimento não aceita mais alterações.']);
-        if ($data['action']==='check_in' && ! in_array($appointment->status,['scheduled','confirmed'],true)) throw ValidationException::withMessages(['appointment'=>'O check-in não está disponível neste status.']);
+        if ($data['action']==='check_in' && ! in_array($appointment->status,['scheduled','confirmed'],true)) throw ValidationException::withMessages(['appointment'=>'O registro de chegada não está disponível nesta situação.']);
         if ($data['action']==='start' && ! in_array($appointment->status,['scheduled','confirmed','in_service'],true)) throw ValidationException::withMessages(['appointment'=>'Este atendimento não pode ser iniciado.']);
-        if ($data['action']==='no_show' && ! in_array($appointment->status,['scheduled','confirmed'],true)) throw ValidationException::withMessages(['appointment'=>'A falta não pode ser registrada neste status.']);
+        if ($data['action']==='no_show' && ! in_array($appointment->status,['scheduled','confirmed'],true)) throw ValidationException::withMessages(['appointment'=>'A falta não pode ser registrada nesta situação.']);
 
         $order=null;
         DB::transaction(function () use ($appointment,$data,$user) {

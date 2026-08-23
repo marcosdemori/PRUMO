@@ -15,14 +15,14 @@
 <div class="automation-grid">
 <section class="panel">
 <div class="panel-head"><div><p class="eyebrow">MENSAGENS</p><h2>Fila de relacionamento</h2></div></div>
-<div class="table-wrap"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Tipo</th><th>Mensagem</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Quando</th><th>Cliente</th><th>Tipo</th><th>Mensagem</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
 @forelse($messages as $message)
 <tr>
 <td>{{ $message->scheduled_for->format('d/m H:i') }}</td>
 <td><strong>{{ $message->client?->name ?? 'Cliente removido' }}</strong><small class="table-sub">{{ $message->recipient }}</small></td>
-<td>{{ ['confirmation'=>'Confirmação','reminder_24h'=>'Lembrete 24h','reminder_2h'=>'Lembrete 2h','recovery'=>'Recuperação','birthday'=>'Aniversário','waitlist'=>'Lista de espera','conversation'=>'Atendimento'][$message->type] ?? $message->type }}</td>
+<td>{{ \App\Support\UiLabel::type($message->type) }}</td>
 <td class="message-preview">{{ \Illuminate\Support\Str::limit($message->message, 110) }}</td>
-<td><span class="badge message-{{ $message->status }}">{{ ['pending'=>'Pendente','sending'=>'Enviando','sent'=>'Enviada','failed'=>'Falhou','cancelled'=>'Cancelada'][$message->status] ?? $message->status }}</span>@if($message->error_message)<small class="table-sub error-text">{{ $message->error_message }}</small>@endif</td>
+<td><span class="badge message-{{ $message->status }}">{{ \App\Support\UiLabel::status($message->status) }}</span>@if($message->error_message)<small class="table-sub error-text">{{ $message->error_message }}</small>@endif</td>
 <td><div class="row-actions">
 @if(in_array($message->status,['pending','failed'],true))<a target="_blank" rel="noopener" class="btn ghost small" href="{{ route('automation.messages.whatsapp',$message) }}">Abrir WhatsApp</a>@endif
 @if(in_array($message->status,['pending','failed'],true))<form method="post" action="{{ route('automation.messages.sent',$message) }}">@csrf<button class="btn ghost small">Marcar enviada</button></form>@endif
@@ -49,12 +49,12 @@
 <label>Cancelamento online até quantas horas antes<input type="number" min="0" max="168" name="client_cancel_min_hours" value="{{ old('client_cancel_min_hours',$settings->client_cancel_min_hours) }}" required></label>
 <label>Modo de envio<select name="delivery_mode" data-delivery-mode><option value="manual" @selected($settings->delivery_mode==='manual')>Manual pelo WhatsApp</option><option value="webhook" @selected($settings->delivery_mode==='webhook')>Automático por conexão</option></select></label>
 <div data-connection-settings>
-<label>Tipo de conexão<select name="connector_type" data-connector-type><option value="standard_webhook" @selected($settings->connector_type==='standard_webhook')>Webhook padrão</option><option value="http_api" @selected($settings->connector_type==='http_api')>API HTTP configurável</option><option value="official_api" @selected($settings->connector_type==='official_api')>API oficial</option></select></label>
+<label>Tipo de conexão<select name="connector_type" data-connector-type><option value="standard_webhook" @selected($settings->connector_type==='standard_webhook')>Conexão padrão</option><option value="http_api" @selected($settings->connector_type==='http_api')>API HTTP configurável</option><option value="official_api" @selected($settings->connector_type==='official_api')>API oficial</option></select></label>
 <label>URL HTTPS da conexão<input name="webhook_url" value="{{ old('webhook_url',$settings->webhook_url ?: ($settings->connector_type==='official_api' ? 'https://graph.facebook.com' : '')) }}" placeholder="https://servidor.com/api"></label>
-<label>Token de acesso<input type="password" name="webhook_token" autocomplete="new-password" placeholder="Deixe vazio para manter o atual"></label>
+<label>Chave de acesso<input type="password" name="webhook_token" autocomplete="new-password" placeholder="Deixe vazio para manter o atual"></label>
 
 <div data-connector-panel="http_api">
-<div class="form-row"><label>Autenticação<select name="api_auth_type"><option value="bearer" @selected($settings->api_auth_type==='bearer')>Bearer Token</option><option value="header" @selected($settings->api_auth_type==='header')>Cabeçalho personalizado</option><option value="none" @selected($settings->api_auth_type==='none')>Sem autenticação</option></select></label><label>Nome do cabeçalho<input name="api_auth_header" value="{{ old('api_auth_header',$settings->api_auth_header) }}" placeholder="X-API-Key"></label></div>
+<div class="form-row"><label>Autenticação<select name="api_auth_type"><option value="bearer" @selected($settings->api_auth_type==='bearer')>Chave de acesso (Bearer)</option><option value="header" @selected($settings->api_auth_type==='header')>Cabeçalho personalizado</option><option value="none" @selected($settings->api_auth_type==='none')>Sem autenticação</option></select></label><label>Nome do cabeçalho<input name="api_auth_header" value="{{ old('api_auth_header',$settings->api_auth_header) }}" placeholder="X-API-Key"></label></div>
 <div class="form-row"><label>Identificador da instância<input name="api_instance_id" value="{{ old('api_instance_id',$settings->api_instance_id) }}"></label><label>Campo da instância<input name="api_instance_field" value="{{ old('api_instance_field',$settings->api_instance_field) }}" placeholder="instance"></label></div>
 <div class="form-row"><label>Rota de envio<input name="api_send_path" value="{{ old('api_send_path',$settings->api_send_path) }}" placeholder="Deixe vazio para usar a URL"></label><label>Rota de status<input name="api_status_path" value="{{ old('api_status_path',$settings->api_status_path) }}" placeholder="status"></label></div>
 <div class="form-row"><label>Campo do telefone<input name="api_phone_field" value="{{ old('api_phone_field',$settings->api_phone_field ?: 'number') }}"></label><label>Campo da mensagem<input name="api_message_field" value="{{ old('api_message_field',$settings->api_message_field ?: 'body') }}"></label></div>
@@ -89,7 +89,7 @@
 <div class="automation-grid waitlist-section">
 <section class="panel">
 <div class="panel-head"><div><p class="eyebrow">LISTA DE ESPERA</p><h2>Clientes aguardando vaga</h2></div></div>
-<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Preferência</th><th>Período</th><th>Status</th><th></th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Serviço</th><th>Preferência</th><th>Período</th><th>Situação</th><th></th></tr></thead><tbody>
 @forelse($waitlist as $entry)<tr><td><strong>{{ $entry->client->name }}</strong><small class="table-sub">{{ $entry->client->phone }}</small></td><td>{{ $entry->service->name }}</td><td>{{ $entry->professional?->name ?? 'Qualquer profissional' }}</td><td>{{ $entry->desired_from->format('d/m') }} → {{ $entry->desired_until->format('d/m') }}<small class="table-sub">{{ ['any'=>'qualquer horário','morning'=>'manhã','afternoon'=>'tarde','evening'=>'noite'][$entry->day_period] }}</small></td><td><span class="badge">{{ $entry->status==='waiting'?'Aguardando':'Contatado' }}</span></td><td><form method="post" action="{{ route('automation.waitlist.update',$entry) }}">@csrf @method('PATCH')<select name="status" onchange="this.form.submit()"><option value="waiting" @selected($entry->status==='waiting')>Aguardando</option><option value="contacted" @selected($entry->status==='contacted')>Contatado</option><option value="booked">Agendou</option><option value="cancelled">Cancelar</option></select></form></td></tr>
 @empty<tr><td colspan="6"><div class="empty">Lista de espera vazia.</div></td></tr>@endforelse
 </tbody></table></div>

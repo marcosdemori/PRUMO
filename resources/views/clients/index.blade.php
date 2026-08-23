@@ -23,7 +23,7 @@
 </div>
 <div class="split-layout">
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">BASE</p><h2>{{ $clients->total() }} clientes</h2></div></div>
-<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Última visita</th><th>Retorno</th><th>Preferência</th><th>Ticket médio</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Última visita</th><th>Retorno</th><th>Preferência</th><th>Gasto médio</th></tr></thead><tbody>
 @forelse($clients as $client)
 @php($insight = $clientInsights[$client->id] ?? [])
 <tr class="clickable-row" onclick="window.location='{{ route('clients.show',$client) }}'">

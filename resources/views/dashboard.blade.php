@@ -14,7 +14,7 @@
     <div class="panel-head business-head"><div><p class="eyebrow">INTELIGÊNCIA DO NEGÓCIO</p><h2>Desempenho do mês</h2><small>Indicadores calculados com os dados que o PRUMO já registra na operação.</small></div><span class="trend-pill {{ $business['revenue_trend'] >= 0 ? 'positive' : 'negative' }}">{{ $business['revenue_trend'] >= 0 ? '+' : '' }}{{ number_format($business['revenue_trend'],1,',','.') }}% vs. período anterior</span></div>
     <div class="insight-kpis">
         <article><span>Ocupação da agenda</span><strong>{{ number_format($business['occupancy'],1,',','.') }}%</strong><small>{{ number_format($business['scheduled_hours'],1,',','.') }}h ocupadas de {{ number_format($business['capacity_hours'],1,',','.') }}h disponíveis</small><i><b style="width:{{ min(100,$business['occupancy']) }}%"></b></i></article>
-        <article><span>Ticket médio</span><strong>R$ {{ number_format($business['ticket_average'],2,',','.') }}</strong><small>média das comandas fechadas no mês</small></article>
+        <article><span>Gasto médio</span><strong>R$ {{ number_format($business['ticket_average'],2,',','.') }}</strong><small>média das comandas fechadas no mês</small></article>
         <article><span>Retenção em 90 dias</span><strong>{{ number_format($business['retention_90d'],1,',','.') }}%</strong><small>{{ $business['repeat_clients_90d'] }} de {{ $business['served_clients_90d'] }} clientes voltaram</small></article>
         <article><span>Faltas</span><strong>{{ number_format($business['no_show_rate'],1,',','.') }}%</strong><small>cancelamentos: {{ number_format($business['cancellation_rate'],1,',','.') }}%</small></article>
     </div>

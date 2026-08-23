@@ -42,7 +42,7 @@ class MercadoPagoPaymentGateway implements PaymentGateway
         );
 
         if (! $response->successful()) {
-            throw new RuntimeException('Mercado Pago recusou a criação do checkout (HTTP '.$response->status().').');
+            throw new RuntimeException('Mercado Pago recusou a criação do pagamento online (HTTP '.$response->status().').');
         }
 
         $body = $response->json();
@@ -63,7 +63,7 @@ class MercadoPagoPaymentGateway implements PaymentGateway
     public function createMerchantPix(array $data, string $accessToken, string $idempotencyKey): array
     {
         $token = trim($accessToken);
-        if ($token === '') throw new RuntimeException('Token Mercado Pago da barbearia não configurado.');
+        if ($token === '') throw new RuntimeException('Chave de acesso do Mercado Pago da barbearia não configurada.');
 
         $response = Http::acceptJson()->asJson()->withToken($token)
             ->withHeaders(['X-Idempotency-Key' => $idempotencyKey])
@@ -85,7 +85,7 @@ class MercadoPagoPaymentGateway implements PaymentGateway
     public function getPaymentWithToken(string $paymentId, string $accessToken): array
     {
         $token = trim($accessToken);
-        if ($token === '') throw new RuntimeException('Token Mercado Pago não configurado.');
+        if ($token === '') throw new RuntimeException('Chave de acesso do Mercado Pago não configurada.');
         $response = Http::acceptJson()->withToken($token)->timeout(20)->retry(2, 300, throw: false)
             ->get('https://api.mercadopago.com/v1/payments/'.rawurlencode($paymentId));
         if (! $response->successful()) {

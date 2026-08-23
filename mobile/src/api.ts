@@ -3,6 +3,40 @@ export const WEB_URL=(process.env.EXPO_PUBLIC_WEB_URL||API_URL.replace(/\/api\/v
 const API_TIMEOUT_MS=20000;
 export const API_CANCELLED_STATUS=499;
 
+
+const validationKeyMessages:Record<string,string>={
+  'validation.required':'Preencha os campos obrigatórios.',
+  'validation.email':'Informe um e-mail válido.',
+  'validation.confirmed':'A confirmação informada não confere.',
+  'validation.date':'Informe uma data válida.',
+  'validation.before':'Informe uma data anterior à data atual.',
+  'validation.digits':'Informe o código com a quantidade correta de números.',
+  'validation.in':'Selecione uma opção válida.',
+  'validation.integer':'Informe um número inteiro válido.',
+  'validation.numeric':'Informe um valor numérico válido.',
+  'validation.min':'O valor informado está abaixo do mínimo permitido.',
+  'validation.max':'O valor informado excede o máximo permitido.',
+  'validation.unique':'Este dado já está em uso.',
+  'validation.exists':'A opção selecionada não é mais válida.',
+};
+
+function readableServerMessage(body:any):string{
+  const firstFieldError=body?.errors&&typeof body.errors==='object'
+    ? Object.values(body.errors).flat().find(item=>typeof item==='string'&&item.trim())
+    : undefined;
+  const source=String(firstFieldError||body?.message||'').trim();
+  if(!source)return 'Não foi possível concluir a operação.';
+  const exact=validationKeyMessages[source];
+  if(exact)return exact;
+  const validationKey=source.match(/validation\.[a-z_]+/i)?.[0]?.toLowerCase();
+  if(validationKey)return validationKeyMessages[validationKey]||'Confira os dados informados e tente novamente.';
+  return source
+    .replace(/\s*\(and\s+\d+\s+more\s+errors?\)\.?/gi,'')
+    .replace(/The ([^.]*) field is required\.?/gi,'O campo $1 é obrigatório.')
+    .replace(/The ([^.]*) field must be a valid email address\.?/gi,'Informe um e-mail válido no campo $1.')
+    .trim();
+}
+
 export class ApiError extends Error {
   constructor(message:string,public status:number,public fields?:Record<string,string[]>){super(message);}
 }
@@ -29,8 +63,9 @@ export async function api<T>(path:string,options:RequestInit={},token?:string|nu
     });
     const body=await response.json().catch(()=>({message:'Resposta inválida do servidor.'}));
     const rawMessage=typeof body?.message==='string'?body.message:'';
+    const readableMessage=readableServerMessage(body);
     const missingApiRoute=response.status===404&&/route\s+api\/v1\/mobile/i.test(rawMessage);
-    if(!response.ok)throw new ApiError(missingApiRoute?'O servidor do PRUMO está desatualizado em relação a este aplicativo. Atualize a Web/API no servidor e tente novamente.':(rawMessage||'Não foi possível concluir a operação.'),response.status,body.errors);
+    if(!response.ok)throw new ApiError(missingApiRoute?'O servidor do PRUMO está desatualizado em relação a este aplicativo. Atualize a Web/API no servidor e tente novamente.':readableMessage,response.status,body.errors);
     return body as T;
   }catch(error){
     if(error instanceof ApiError)throw error;

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.26 — interface em português do Brasil e validações amigáveis
+
+- Adicionado catálogo nativo de traduções Laravel em `lang/pt_BR` para validação, autenticação, recuperação de senha e paginação; mensagens como `validation.required` deixam de chegar à interface.
+- Erros JSON de validação passam a retornar como mensagem principal o primeiro erro realmente traduzido, sem o resumo em inglês `(and N more errors)`.
+- O Mobile ganhou uma camada adicional de compatibilidade que converte chaves `validation.*` e mensagens de validação em inglês recebidas de backends antigos antes de exibi-las ao cliente.
+- Termos visíveis da Web/PWA/Mobile foram padronizados para português: `Check-in` virou `Chegada/Registrar chegada`, `Trial` virou `Período de teste`, `Onboarding` virou `Implantação`, `Powered by` virou `Tecnologia`, `Access Token` virou `Chave de acesso`, `Slug` virou `Identificador público`, `Ticket médio` virou `Gasto médio` e `Status` virou `Situação` nos cabeçalhos e formulários.
+- Situações, tipos de evento, perfis, prioridades, formas de pagamento, verificações de saúde e ações de auditoria passam por um catálogo central de rótulos em português, evitando códigos internos em inglês nas telas administrativas.
+- Mensagens operacionais de cópia de segurança, migrações, implantação, pagamento, chegada e diagnóstico de produção também foram revisadas para português.
+- Corrigido o retorno visual de estados do Mercado Pago para usar rótulos traduzidos quando o provedor responder com valores internos como `pending`, `approved` ou `in_process`.
+- Adicionada regressão automatizada para garantir que a API Mobile não volte a expor `validation.*`, `field is required` ou o sufixo `(and ... more errors)`.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2726`; Android/iOS build `27026`.
+
 ## 2.7.25 — compatibilidade FTP 550 e validação remota resiliente
 
 - Corrigida a falha após upload bem-sucedido na Hostinger quando o servidor FTP responde `550` ao comando `SIZE`: o publicador passa a reconhecer que o recurso pode estar indisponível mesmo com o arquivo existente.

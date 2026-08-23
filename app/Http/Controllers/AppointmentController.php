@@ -115,7 +115,7 @@ class AppointmentController extends Controller
         if (in_array($data['status'], ['cancelled', 'no_show'], true)) $automations->cancelAppointmentMessages($appointment->fresh());
         if ($data['status'] === 'confirmed') $automations->cancelAppointmentMessages($appointment->fresh(), ['confirmation']);
         if ($data['status'] === 'cancelled') $automations->queueWaitlistForOpening($appointment->fresh());
-        return back()->with('success', 'Status atualizado.');
+        return back()->with('success', 'Situação atualizada.');
     }
 
     public function checkIn(Appointment $appointment): RedirectResponse
@@ -123,7 +123,7 @@ class AppointmentController extends Controller
         $user = Auth::user();
         abort_unless($appointment->company_id === $user->company_id, 404);
         if (in_array($appointment->status, ['cancelled', 'no_show', 'completed'], true)) {
-            throw ValidationException::withMessages(['appointment' => 'Este agendamento não aceita check-in.']);
+            throw ValidationException::withMessages(['appointment' => 'Este agendamento não aceita registro de chegada.']);
         }
 
         DB::transaction(function () use ($appointment, $user) {
@@ -144,7 +144,7 @@ class AppointmentController extends Controller
             ]);
         });
 
-        return back()->with('success', 'Check-in registrado.');
+        return back()->with('success', 'Chegada registrada.');
     }
 
     public function startService(Appointment $appointment, OrderService $orders): RedirectResponse

@@ -6,4 +6,4 @@
 @if(!empty($actionLabel))
 <form method="post" action="{{ request()->fullUrl() }}" class="booking-action-form">@csrf<button class="btn {{ ($actionClass ?? 'primary') === 'danger' ? 'danger' : 'primary' }} full">{{ $actionLabel }}</button></form>
 @endif
-</main><footer class="booking-footer">Powered by <strong>PRUMO</strong></footer></div></body></html>
+</main><footer class="booking-footer">Tecnologia <strong>PRUMO</strong></footer></div></body></html>

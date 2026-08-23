@@ -118,7 +118,7 @@ class PlatformController extends Controller
             return $company;
         });
         $audit->log($request,'company.created',$company->id,Company::class,$company->id,['plan_id'=>$plan->id,'start_as'=>$data['start_as']]);
-        return redirect()->route('platform.companies.show',$company)->with('success','Barbearia criada e pronta para onboarding.');
+        return redirect()->route('platform.companies.show',$company)->with('success','Barbearia criada e pronta para a implantação.');
     }
 
     public function updateSubscription(Request $request, Company $company, PlatformAuditService $audit): RedirectResponse

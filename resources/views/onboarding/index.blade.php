@@ -8,7 +8,7 @@
     <div class="onboarding-progress"><strong>{{ $state['percent'] }}%</strong><span>{{ $state['done'] }}/{{ $state['total'] }} etapas</span><i><b style="width:{{ $state['percent'] }}%"></b></i></div>
 </section>
 <div class="onboarding-layout">
-<section class="panel"><div class="panel-head"><div><p class="eyebrow">CHECKLIST</p><h2>Preparação da barbearia</h2></div></div>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">LISTA DE VERIFICAÇÃO</p><h2>Preparação da barbearia</h2></div></div>
     <div class="commercial-checklist">
     @foreach($state['items'] as $key=>$item)
         <div class="{{ $item['done'] ? 'done' : '' }}"><span>{{ $item['done'] ? '✓' : $loop->iteration }}</span><div><strong>{{ $item['label'] }}</strong><small>{{ $item['description'] }}</small></div>

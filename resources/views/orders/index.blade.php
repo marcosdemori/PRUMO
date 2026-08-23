@@ -19,7 +19,7 @@
     </div>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>Comanda</th><th>Cliente</th><th>Profissional</th><th>Aberta em</th><th>Status</th><th>Total</th><th></th></tr></thead>
+            <thead><tr><th>Comanda</th><th>Cliente</th><th>Profissional</th><th>Aberta em</th><th>Situação</th><th>Total</th><th></th></tr></thead>
             <tbody>
             @forelse($orders as $order)
                 <tr>

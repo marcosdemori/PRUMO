@@ -1,16 +1,33 @@
-# PRUMO 2.7.25
+# PRUMO 2.7.26
+
+## Português do Brasil e mensagens de validação
+
+- Laravel passa a carregar traduções locais de validação, autenticação, senha e paginação em `lang/pt_BR`.
+- Respostas JSON de validação usam o primeiro erro traduzido como `message`, sem expor chaves internas ou o resumo inglês do framework.
+- O aplicativo mantém uma proteção adicional para interpretar `validation.*` e mensagens antigas em inglês durante períodos de atualização gradual do backend.
+- Rótulos de situação, tipo, perfil, prioridade, forma de pagamento, saúde operacional e auditoria são traduzidos antes de chegar à interface.
+- Termos visíveis remanescentes em inglês foram substituídos por equivalentes em português nas telas Web/PWA/Mobile.
+
 
 ## Ajustes desta revisão
 
-- corrigida a publicação Hostinger quando o servidor aceita o upload, mas responde `550` ao comando FTP `SIZE`;
-- `PRUMO.apk` e `latest.json` usam fallback de validação SHA-256 via download FTP em streaming quando `SIZE` estiver indisponível;
-- divergência de hash continua bloqueando a ativação do `latest.json`, mantendo a publicação fail-safe;
-- `hostinger-publish` reaproveita o pacote em `dist/mobile`, sem exigir nova compilação depois de erro de canal;
-- autenticação FTP continua validada antes da remessa e erros `530` permanecem diagnosticados como credencial/host recusado;
-- APK e `latest.json` continuam usando a versão capturada atomicamente no início da compilação;
-- CMake volta a `CMAKE_OBJECT_PATH_MAX=240` após o log real mostrar mais avisos com `180`;
+- adicionados arquivos locais de idioma para validação, autenticação, redefinição de senha e paginação do Laravel;
+- respostas de validação da API passam a usar o primeiro erro traduzido, sem expor `validation.*` nem o resumo inglês do framework;
+- o Mobile converte mensagens legadas de servidores ainda não atualizados para português antes de exibi-las;
+- situações, tipos, perfis, prioridades, formas de pagamento, auditoria e verificações operacionais passaram a usar rótulos centralizados em português;
+- termos estrangeiros remanescentes nas interfaces Web, PWA e Mobile foram substituídos por equivalentes naturais em português;
+- mensagens operacionais de pagamento, cópia de segurança, implantação, acesso Google e registro de chegada foram padronizadas;
 - WhatsApp e nascimento permanecem formatados no Mobile, sem alterar o contrato da API;
 - nenhuma migration e nenhuma dependência nova.
+
+## Base técnica preservada da 2.7.25
+
+- publicação Hostinger mantém validação alternativa por SHA-256 via download FTP em streaming quando o servidor não disponibiliza o comando `SIZE`;
+- divergência de hash continua bloqueando a ativação de `latest.json`;
+- `hostinger-publish` continua reaproveitando o pacote em `dist/mobile`, sem exigir nova compilação depois de erro de canal;
+- autenticação FTP permanece validada antes da remessa e erros `530` seguem diagnosticados como credencial ou host recusado;
+- APK e `latest.json` continuam usando a versão capturada atomicamente no início da compilação;
+- `CMAKE_OBJECT_PATH_MAX=240` permanece aplicado ao projeto Android gerado.
 
 ## Workspace Android físico
 
@@ -119,7 +136,7 @@
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2725`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2726`.
 
 ## Administração e experiência Mobile
 
@@ -131,10 +148,10 @@
 
 ## Identificação
 
-- versão do aplicativo: `2.7.25`;
-- Android `versionCode`: `27025`;
-- iOS `buildNumber`: `27025`;
-- cache PWA: `prumo-shell-v2725`;
+- versão do aplicativo: `2.7.26`;
+- Android `versionCode`: `27026`;
+- iOS `buildNumber`: `27026`;
+- cache PWA: `prumo-shell-v2726`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

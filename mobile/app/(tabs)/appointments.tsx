@@ -5,6 +5,7 @@ import {api,ApiError,post} from '@/api';
 import {useAuth} from '@/auth';
 import {Button,Card,ErrorText,H1,Muted,Screen} from '@/components';
 import {colors} from '@/theme';
+import {statusLabel} from '@/labels';
 
 const labels:Record<string,string>={scheduled:'Aguardando confirmação',confirmed:'Confirmado',in_service:'Em atendimento',completed:'Concluído',cancelled:'Cancelado',no_show:'Não compareceu'};
 
@@ -51,7 +52,7 @@ export default function Appointments(){
       const canCancel=future&&['scheduled','confirmed'].includes(item.status);
       const selected=ratings[item.id]||0;
       return <Card key={item.id} style={styles.card}>
-        <View style={styles.row}><View style={{flex:1}}><Text style={styles.date}>{new Date(item.scheduled_at).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</Text><Text style={styles.time}>{new Date(item.scheduled_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</Text></View><Text style={[styles.badge,item.status==='cancelled'&&{color:colors.danger}]}>{labels[item.status]||item.status}</Text></View>
+        <View style={styles.row}><View style={{flex:1}}><Text style={styles.date}>{new Date(item.scheduled_at).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</Text><Text style={styles.time}>{new Date(item.scheduled_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</Text></View><Text style={[styles.badge,item.status==='cancelled'&&{color:colors.danger}]}>{labels[item.status]||statusLabel(item.status)}</Text></View>
         <Text style={styles.service}>{item.service?.name}</Text><Muted>com {item.professional?.name}</Muted>
         {canCancel&&<Button title="Cancelar horário" kind="ghost" onPress={()=>cancel(item)}/>} 
         {!future&&item.status==='completed'&&<Button title="Agendar novamente" onPress={()=>repeat(item)}/>} 
