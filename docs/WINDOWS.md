@@ -111,4 +111,6 @@ A ativação repete o diagnóstico da API, confirma que o APK remoto corresponde
 
 ## Build Android e cache Gradle do PRUMO
 
+Para evitar o limite legado de 260 caracteres do Ninja/CMake no Windows, a Central cria automaticamente um alias curto via `SUBST` para a pasta `mobile` (preferencialmente `P:`). O projeto não é movido nem copiado. A letra escolhida fica em `%USERPROFILE%\.prumo\android\build-drive.txt` e é reutilizada; letras já ocupadas são ignoradas. Na primeira migração, apenas caches `.cxx` que podem guardar caminhos absolutos antigos são renovados.
+
 Os builds locais usam um cache Gradle próprio em `%USERPROFILE%\.prumo\gradle`. Isso evita incompatibilidades de scripts Kotlin causadas por caches compartilhados entre projetos. Para React Native 0.86.2, a Central valida Gradle 9.3.1 e Foojay 1.0.0. O build normal preserva daemon, build cache e caches dos plugins, reaproveita `mobile\android` quando a configuração nativa não mudou e não executa bundle/compilação Java duplicados. Use `set PRUMO_MOBILE_DEEP_PREFLIGHT=1` apenas quando precisar do diagnóstico profundo. Não remova manualmente o bloco `foojay-resolver-convention` de `node_modules/@react-native/gradle-plugin/settings.gradle.kts`; instalações antigas com esse workaround são reparadas automaticamente.

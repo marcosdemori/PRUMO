@@ -1,4 +1,22 @@
-# PRUMO 2.7.14
+# PRUMO 2.7.16
+
+Release de compatibilidade do build Android no Windows. O Expo prebuild usa o caminho físico do projeto para preservar o autolinking, e Gradle/CMake/Ninja continuam usando o alias curto via `SUBST` para evitar o limite de 260 caracteres.
+
+## Separação correta entre Expo e toolchain nativo
+
+- `expo prebuild` executa em `D:\...\PRUMO\mobile`, onde o autolinking consegue subir até o `package.json`;
+- a unidade `P:` aponta para a raiz do PRUMO e Gradle executa em `P:\mobile\android` (ou outra letra reservada), reduzindo os caminhos usados pelo CMake/Ninja;
+- o script de preparação incremental roda pelo caminho físico e altera os mesmos arquivos vistos pelo alias; aliases legados que apontavam direto para `mobile` são migrados automaticamente;
+- Android Studio abre o projeto pelo alias curto para manter a mesma proteção.
+
+## Caminho curto para CMake/Ninja
+
+- a Central reserva automaticamente uma letra livre entre `P:` e `Z:` e aponta para `mobile`;
+- somente Gradle/CMake/Ninja executam pelo alias curto; `expo prebuild` permanece no caminho físico do projeto para manter o autolinking correto;
+- a letra escolhida e persistida em `%USERPROFILE%\.prumo\android\build-drive.txt`;
+- unidades existentes nao sao substituidas;
+- na primeira migracao, somente caches `.cxx` com caminhos absolutos antigos sao removidos;
+- o fingerprint nativo força um unico prebuild de migracao e depois volta a reutilizar `mobile/android`.
 
 Release de robustez do build Android no Windows. Corrige o contrato de retorno do executor Gradle no PowerShell 5.1 e preserva o modo incremental introduzido na release anterior.
 
@@ -103,10 +121,10 @@ Release de robustez do build Android no Windows. Corrige o contrato de retorno d
 
 ## Identificação
 
-- versão do aplicativo: `2.7.14`;
-- Android `versionCode`: `27014`;
-- iOS `buildNumber`: `27014`;
-- cache PWA: `prumo-shell-v2714`;
+- versão do aplicativo: `2.7.16`;
+- Android `versionCode`: `27016`;
+- iOS `buildNumber`: `27016`;
+- cache PWA: `prumo-shell-v2716`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

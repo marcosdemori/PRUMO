@@ -19,7 +19,13 @@ $nativeMarker = Join-Path $mobileRoot '.prumo-native.sha256'
 $signingEnvFile = Join-Path $env:USERPROFILE '.prumo\android\signing.env'
 $gradleUserHome = Join-Path $env:USERPROFILE '.prumo\gradle'
 $gradleToolchainMarker = Join-Path $gradleUserHome '.prumo-toolchain.txt'
-$expectedGradleToolchain = 'react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=2'
+$expectedGradleToolchain = 'react-native=0.86.2;gradle=9.3.1;foojay=1.0.0;jdk=17-preferred;schema=5'
+$shortBuildStateDir = Join-Path $env:USERPROFILE '.prumo\android'
+$shortBuildDriveMarker = Join-Path $shortBuildStateDir 'build-drive.txt'
+$shortBuildSchemaMarker = Join-Path $shortBuildStateDir 'build-path-schema.txt'
+$script:androidBuildMobileRoot = $mobileRoot
+$script:androidBuildDir = $androidDir
+$script:androidBuildDrive = ''
 $transcriptStarted = $false
 
 function Write-Section {
@@ -143,7 +149,7 @@ function Get-NativeConfigurationFingerprint {
     $normalizedApp = $app | ConvertTo-Json -Depth 100 -Compress
     $configPath = Join-Path $mobileRoot 'app.config.js'
     $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -LiteralPath $configPath -Raw } else { '' }
-    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`n" + (Get-DependencyFingerprint))
+    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`nshort-build-path=subst-v3`n" + (Get-DependencyFingerprint))
 }
 
 function Test-DependencyInstallCurrent {
@@ -248,6 +254,122 @@ function Ensure-MobileDependencies {
         Pop-Location
     }
     Save-DependencyInstallFingerprint
+}
+
+function Get-SubstMappings {
+    $mappings = @{}
+    $substCommand = Get-Command 'subst.exe' -ErrorAction SilentlyContinue
+    if (-not $substCommand) { return $mappings }
+
+    $lines = @(& $substCommand.Source 2>$null)
+    foreach ($line in $lines) {
+        if ([string]$line -match '^\s*([A-Za-z]):\\:\s*=>\s*(.+?)\s*$') {
+            $drive = $Matches[1].ToUpperInvariant()
+            $target = $Matches[2].Trim().TrimEnd('\\')
+            $mappings[$drive] = $target
+        }
+    }
+    return $mappings
+}
+
+function Reset-NativeCxxCachesForShortPath {
+    param([string]$DriveLetter)
+
+    New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
+    $schema = "subst-v3|$DriveLetter"
+    $current = ''
+    if (Test-Path -LiteralPath $shortBuildSchemaMarker -PathType Leaf) {
+        $current = (Get-Content -LiteralPath $shortBuildSchemaMarker -Raw -ErrorAction SilentlyContinue).Trim()
+    }
+    if ($current -eq $schema) { return }
+
+    $cacheCandidates = @(
+        (Join-Path $androidDir '.cxx'),
+        (Join-Path $androidDir 'app\.cxx'),
+        (Join-Path $mobileRoot 'node_modules\react-native-gesture-handler\android\.cxx'),
+        (Join-Path $mobileRoot 'node_modules\react-native-screens\android\.cxx'),
+        (Join-Path $mobileRoot 'node_modules\react-native-reanimated\android\.cxx'),
+        (Join-Path $mobileRoot 'node_modules\react-native-worklets\android\.cxx'),
+        (Join-Path $mobileRoot 'node_modules\expo-modules-core\android\.cxx')
+    )
+    $removed = 0
+    foreach ($cache in $cacheCandidates) {
+        if (-not (Test-Path -LiteralPath $cache)) { continue }
+        Remove-Item -LiteralPath $cache -Recurse -Force -ErrorAction SilentlyContinue
+        if (-not (Test-Path -LiteralPath $cache)) { $removed++ }
+    }
+    Set-Content -LiteralPath $shortBuildSchemaMarker -Value ($schema + "`r`n") -Encoding ASCII
+    if ($removed -gt 0) {
+        Write-Host ("[INFO] {0} cache(s) CMake antigos removidos na migracao para caminho curto." -f $removed) -ForegroundColor Yellow
+    }
+}
+
+function Initialize-ShortAndroidBuildPath {
+    # A unidade curta aponta para a raiz do projeto, nao diretamente para mobile.
+    # Assim o toolchain nativo usa P:\mobile\android e o Node/Expo nunca recebe a
+    # pasta mobile como raiz logica da unidade, situacao que quebra o find-up do
+    # expo-modules-autolinking no Windows.
+    $target = (Resolve-Path -LiteralPath $projectRoot).Path.TrimEnd('\')
+    $legacyTarget = (Resolve-Path -LiteralPath $mobileRoot).Path.TrimEnd('\')
+    $mappings = Get-SubstMappings
+    $preferred = ''
+    if (Test-Path -LiteralPath $shortBuildDriveMarker -PathType Leaf) {
+        $candidate = (Get-Content -LiteralPath $shortBuildDriveMarker -Raw -ErrorAction SilentlyContinue).Trim().TrimEnd(':').ToUpperInvariant()
+        if ($candidate -match '^[A-Z]$') { $preferred = $candidate }
+    }
+
+    $letters = @()
+    if ($preferred) { $letters += $preferred }
+    $letters += @('P','Q','R','S','T','U','V','W','X','Y','Z')
+    $letters = @($letters | Select-Object -Unique)
+    $substCommand = Require-Command 'subst.exe' 'O comando SUBST do Windows e necessario para evitar o limite de 260 caracteres do Ninja/CMake.'
+
+    foreach ($letter in $letters) {
+        if ($mappings.ContainsKey($letter)) {
+            if ([string]::Equals([string]$mappings[$letter], $target, [StringComparison]::OrdinalIgnoreCase)) {
+                $script:androidBuildDrive = "$letter`:"
+                $script:androidBuildMobileRoot = "$letter`:\mobile"
+                $script:androidBuildDir = "$letter`:\mobile\android"
+                New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
+                Set-Content -LiteralPath $shortBuildDriveMarker -Value ($letter + "`r`n") -Encoding ASCII
+                Reset-NativeCxxCachesForShortPath $letter
+                Write-Host ("[OK] Caminho curto Android reutilizado: {0} -> {1}" -f $script:androidBuildDrive, $target) -ForegroundColor Green
+                Write-Host ("[INFO] Mobile no alias: {0}" -f $script:androidBuildMobileRoot) -ForegroundColor DarkGray
+                return
+            }
+
+            # Migra automaticamente o alias criado pela 2.7.15, que apontava
+            # diretamente para mobile e fazia o Expo enxergar P:\ como raiz do app.
+            if ([string]::Equals([string]$mappings[$letter], $legacyTarget, [StringComparison]::OrdinalIgnoreCase)) {
+                & $substCommand ("{0}:" -f $letter) /d | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    [void]$mappings.Remove($letter)
+                    Write-Host ("[INFO] Alias legado {0}: -> mobile removido; migrando para a raiz do PRUMO." -f $letter) -ForegroundColor Yellow
+                } else {
+                    continue
+                }
+            } else {
+                continue
+            }
+        }
+
+        if (Test-Path -LiteralPath ("{0}:\" -f $letter)) { continue }
+        & $substCommand ("{0}:" -f $letter) $target | Out-Null
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath ("{0}:\" -f $letter))) { continue }
+
+        $script:androidBuildDrive = "$letter`:"
+        $script:androidBuildMobileRoot = "$letter`:\mobile"
+        $script:androidBuildDir = "$letter`:\mobile\android"
+        New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
+        Set-Content -LiteralPath $shortBuildDriveMarker -Value ($letter + "`r`n") -Encoding ASCII
+        Reset-NativeCxxCachesForShortPath $letter
+        Write-Host ("[OK] Caminho curto Android criado: {0} -> {1}" -f $script:androidBuildDrive, $target) -ForegroundColor Green
+        Write-Host ("[INFO] Mobile no alias: {0}" -f $script:androidBuildMobileRoot) -ForegroundColor DarkGray
+        Write-Host '[INFO] O alias SUBST reduz os caminhos CMake/Ninja sem mover ou copiar o projeto.' -ForegroundColor DarkGray
+        return
+    }
+
+    throw 'Nao foi possivel reservar uma unidade curta (P:..Z:) para o build Android. Libere uma dessas letras ou defina outro local para o projeto.'
 }
 
 function Get-JavaVersionInfo {
@@ -521,7 +643,14 @@ function Prepare-AndroidProject {
     if (Test-NativeProjectCurrent) {
         Write-Host '[FAST] Projeto Android nativo inalterado; expo prebuild foi dispensado.' -ForegroundColor Green
     } else {
+        # O Expo autolinking precisa encontrar package.json subindo a arvore real do
+        # projeto. Quando o cwd e a raiz de uma unidade SUBST (ex.: P:\), o
+        # expo-modules-autolinking pode parar na raiz logica do drive e falhar com
+        # "Couldn't find package.json up from path P:\". O limite de 260 caracteres
+        # existe no CMake/Ninja, nao no prebuild; por isso prebuild roda pelo caminho
+        # fisico e somente Gradle/CMake/Ninja usam o alias curto.
         Invoke-Native '[1/2] Gerando/atualizando o projeto Android nativo' $NpxCommand @('expo', 'prebuild', '--platform', 'android', '--no-install') $mobileRoot
+        Write-Host ("[OK] Expo prebuild executado pelo caminho real; Gradle usara o alias curto {0}." -f $script:androidBuildDrive) -ForegroundColor Green
         Save-NativeProjectFingerprint
     }
 
@@ -709,6 +838,7 @@ try {
     }
 
     if ($BuildType -eq 'debug') {
+        Initialize-ShortAndroidBuildPath
         Prepare-AndroidProject $nodeCommand $npxCommand
         $javaRuntime = Resolve-JavaHome
         $androidSdk = Resolve-AndroidSdk
@@ -717,9 +847,9 @@ try {
         $env:ANDROID_SDK_ROOT = $androidSdk
         Write-AndroidLocalProperties $androidSdk
         Write-Step '[3/3] Compilando APK debug local'
-        $gradle = Join-Path $androidDir 'gradlew.bat'
+        $gradle = Join-Path $script:androidBuildDir 'gradlew.bat'
         if (-not (Test-Path -LiteralPath $gradle)) { throw 'gradlew.bat nao foi gerado pelo Expo prebuild.' }
-        [void](Invoke-GradleDetailed 'Gradle assembleDebug' $gradle @('assembleDebug','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $androidDir)
+        [void](Invoke-GradleDetailed 'Gradle assembleDebug' $gradle @('assembleDebug','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $script:androidBuildDir)
         $artifact = Copy-DebugArtifact $version
         Write-Section 'APK debug concluido'
         Write-Host ("Arquivo : {0}" -f $artifact) -ForegroundColor Green
@@ -761,6 +891,7 @@ try {
         }
 
         Write-Step '[6/8] Preparando projeto Android para release local'
+        Initialize-ShortAndroidBuildPath
         Prepare-AndroidProject $nodeCommand $npxCommand -ReleaseSigning
         $javaRuntime = Resolve-JavaHome
         $androidSdk = Resolve-AndroidSdk
@@ -769,12 +900,12 @@ try {
         $env:ANDROID_SDK_ROOT = $androidSdk
         Write-AndroidLocalProperties $androidSdk
 
-        $gradle = Join-Path $androidDir 'gradlew.bat'
+        $gradle = Join-Path $script:androidBuildDir 'gradlew.bat'
         if (-not (Test-Path -LiteralPath $gradle)) { throw 'gradlew.bat nao foi gerado pelo Expo prebuild.' }
 
         if ($deepPreflight) {
             Write-Step '[7/8] Diagnostico profundo do compilador Android'
-            $compileResults = @(Invoke-GradleDetailed 'Gradle compileReleaseJavaWithJavac' $gradle @(':app:compileReleaseJavaWithJavac','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $androidDir -AllowFailure)
+            $compileResults = @(Invoke-GradleDetailed 'Gradle compileReleaseJavaWithJavac' $gradle @(':app:compileReleaseJavaWithJavac','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $script:androidBuildDir -AllowFailure)
             $compileCheck = $compileResults | Where-Object { $_ -and (Find-PSObjectProperty $_ 'Success') -and (Find-PSObjectProperty $_ 'Log') } | Select-Object -Last 1
             if ($null -eq $compileCheck) {
                 throw 'O executor Gradle nao retornou um resultado estruturado para o preflight Java.'
@@ -791,7 +922,7 @@ try {
         }
 
         Write-Step '[7/8] Compilando APK release assinado - modo incremental'
-        [void](Invoke-GradleDetailed 'Gradle assembleRelease' $gradle @('assembleRelease','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $androidDir)
+        [void](Invoke-GradleDetailed 'Gradle assembleRelease' $gradle @('assembleRelease','--build-cache','--parallel','--no-configuration-cache','--console=plain','--stacktrace') $script:androidBuildDir)
         $artifact = Copy-ReleaseArtifact $version
         Write-Host ("[OK] APK release: {0}" -f $artifact) -ForegroundColor Green
 
@@ -825,6 +956,7 @@ try {
     }
 
     if ($BuildType -eq 'studio') {
+        Initialize-ShortAndroidBuildPath
         Prepare-AndroidProject $nodeCommand $npxCommand
         $javaRuntime = Resolve-JavaHome
         $androidSdk = Resolve-AndroidSdk
@@ -835,11 +967,11 @@ try {
         $studio = Find-AndroidStudio
         if ($studio) {
             Write-Step '[3/3] Abrindo Android Studio'
-            Start-Process -FilePath $studio -ArgumentList ('"{0}"' -f $androidDir)
+            Start-Process -FilePath $studio -ArgumentList ('"{0}"' -f $script:androidBuildDir)
             Write-Host '[OK] Android Studio iniciado.' -ForegroundColor Green
         } else {
             Write-Warning 'Android Studio nao foi localizado automaticamente. A pasta Android sera aberta no Explorer.'
-            Start-Process explorer.exe -ArgumentList ('"{0}"' -f $androidDir)
+            Start-Process explorer.exe -ArgumentList ('"{0}"' -f $script:androidBuildDir)
         }
         return
     }

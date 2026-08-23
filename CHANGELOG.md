@@ -1,22 +1,43 @@
 # Changelog
 
-## 2.7.14 — fingerprint compatível com package-lock v3 no PowerShell 5.1
+## 2.7.16 — Expo prebuild compatível com alias curto no Windows
+
+- Corrigida a falha `Couldn't find "package.json" up from path "P:\\"` do `expo-modules-autolinking` quando o prebuild era iniciado na raiz da unidade `SUBST`.
+- `expo prebuild` agora executa pelo caminho físico de `mobile`; apenas Gradle/CMake/Ninja usam o alias curto, exatamente onde o limite de 260 caracteres precisa ser evitado.
+- A unidade curta agora aponta para a raiz do PRUMO e o `assembleRelease` roda em `P:\mobile\android` (ou outra letra livre), evitando a raiz lógica problemática e mantendo o workaround do Ninja.
+- O alias legado da 2.7.15, que apontava diretamente para `mobile`, é detectado, removido e recriado automaticamente apontando para a raiz do PRUMO.
+- Android Studio passa a abrir o projeto pelo alias curto para preservar o mesmo comportamento em builds manuais.
+- Esquema do caminho curto e do toolchain incrementados para renovar uma única vez caches nativos potencialmente gravados com a estratégia anterior.
+- Versão sincronizada em `2.7.16`, Android/iOS build `27016` e cache PWA `v2716`.
+
+## 2.7.15 — build Android protegido contra limite de 260 caracteres no Windows
+
+- Corrigida a falha nativa `Filename longer than 260 characters` do Ninja/CMake ao compilar o codegen do `react-native-gesture-handler` em projetos armazenados em caminhos longos.
+- O gerador Mobile cria/reutiliza automaticamente uma unidade virtual curta via `SUBST` (preferencialmente `P:`), apontando para `mobile`, sem mover ou copiar o projeto.
+- `expo prebuild`, Gradle e CMake passam a executar pelo alias curto, reduzindo drasticamente os caminhos de objetos nativos.
+- A primeira migração para o caminho curto remove somente caches `.cxx` conhecidos que podem conter caminhos absolutos antigos; `node_modules`, Gradle cache, JKS e fontes são preservados.
+- A unidade escolhida fica registrada em `%USERPROFILE%\.prumo\android\build-drive.txt` e é reaproveitada nas próximas compilações; letras já ocupadas nunca são sobrescritas.
+- O fingerprint nativo recebeu schema próprio para forçar um único `expo prebuild` após esta mudança e depois voltar ao modo incremental.
+- Mantidas as otimizações de dependências, daemon/build cache, ABIs ARM, assinatura persistente e publicação automática Hostinger.
+- Versão sincronizada em `2.7.15`, Android/iOS build `27015` e cache PWA `v2715`.
+
+## 2.7.15 — fingerprint compatível com package-lock v3 no PowerShell 5.1
 
 - Corrigida a causa real do erro imediato `o valor do argumento "name" não é válido`: o Windows PowerShell 5.1 não consegue converter com `ConvertFrom-Json` o objeto `packages` do `package-lock.json` v3 porque ele contém a chave raiz vazia `""`.
 - O fingerprint de dependências deixa de desserializar o `package-lock.json`; o lockfile passa a ser normalizado como texto bruto, neutralizando apenas as duas ocorrências da versão do aplicativo raiz.
 - A otimização permanece: bump de `2.7.x` sem alteração do grafo npm não força `npm ci`, mas qualquer mudança real no lockfile altera o fingerprint.
 - Removido também o último uso de `PSObject.Properties['Success']` no diagnóstico profundo do Gradle, evitando a mesma classe de incompatibilidade no PowerShell 5.1.
 - Adicionada regressão para proibir `ConvertFrom-Json` do `package-lock.json` dentro do gerador Mobile.
-- Versão sincronizada em `2.7.14`, Android/iOS build `27014` e cache PWA `v2714`.
+- Versão sincronizada em `2.7.15`, Android/iOS build `27015` e cache PWA `v2715`.
 
-## 2.7.14 — compatibilidade do fingerprint com Windows PowerShell 5.1
+## 2.7.15 — compatibilidade do fingerprint com Windows PowerShell 5.1
 
 - Corrigido erro imediato `o valor do argumento "name" não é válido` no gerador Mobile ao calcular o fingerprint de dependências no Windows PowerShell 5.1.
 - O cálculo incremental não usa mais o indexador `PSObject.Properties['nome']` para propriedades opcionais ausentes; a leitura agora é explícita e compatível com PowerShell 5.1.
 - Dependências opcionais ausentes em `package.json` e campos opcionais do `package-lock.json` passam a ser tratados como ausência válida, sem interromper o build.
 - Mantidas as otimizações da 2.7.12: reutilização de `node_modules`, projeto Android incremental, Gradle daemon/build cache e preflights pesados opcionais.
 - Adicionada regressão estática para impedir a volta do indexador incompatível na rotina de fingerprint.
-- Cache PWA e assets sincronizados em `v2714`; Android/iOS build `27014`.
+- Cache PWA e assets sincronizados em `v2715`; Android/iOS build `27015`.
 
 ## 2.7.12 — correção do retorno Gradle no PowerShell 5.1
 

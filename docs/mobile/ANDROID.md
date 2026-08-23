@@ -3,10 +3,14 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- release: `2.7.14`
-- versão do aplicativo: `2.7.14`
-- versionCode/buildNumber: `27014`
+- release: `2.7.16`
+- versão do aplicativo: `2.7.16`
+- versionCode/buildNumber: `27016`
 - stack: React Native 0.86, Expo 57 e Expo Router
+
+## Build Windows com caminho curto
+
+O `expo prebuild` deve executar pelo caminho físico da pasta `mobile`; o autolinking do Expo não é executado a partir da raiz de uma unidade `SUBST`. Depois do prebuild, a unidade curta aponta para a raiz do PRUMO e Gradle/CMake/Ninja usam `P:\mobile\android` (ou equivalente) para evitar o limite de 260 caracteres do Ninja sem transformar `mobile` na raiz lógica do drive.
 
 ## Arquitetura
 
@@ -93,7 +97,7 @@ PRUMO.bat mobile debug
 A Central valida o ambiente, reaproveita o projeto Android quando possivel (executando `expo prebuild` somente quando necessario), aplica a configuracao Gradle incremental e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
 
 ```text
-mobile\dist\PRUMO-2.7.14-debug.apk
+mobile\dist\PRUMO-2.7.16-debug.apk
 mobile\dist\SHA256SUMS-DEBUG.txt
 mobile\logs\prumo-mobile-debug-<data-hora>.log
 ```
@@ -143,7 +147,7 @@ PRUMO.bat mobile release
 gera:
 
 ```text
-mobile\dist\PRUMO-2.7.14-release.apk
+mobile\dist\PRUMO-2.7.16-release.apk
 mobile\dist\SHA256SUMS-RELEASE.txt
 ```
 

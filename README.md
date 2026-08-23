@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.14</h1>
+  <h1>PRUMO v2.7.16</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -36,8 +36,15 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.14
+## Destaques da 2.7.16
 
+- corrigido o autolinking do Expo: `expo prebuild` roda pelo caminho físico do projeto, enquanto Gradle/CMake/Ninja usam a unidade `SUBST`;
+- o alias curto agora aponta para a raiz do PRUMO e o build usa `P:\mobile\android`, evitando que `mobile` seja a raiz lógica do drive e mantendo o caminho nativo curto;
+- aliases legados da 2.7.15 (`P:` apontando direto para `mobile`) são migrados automaticamente;
+- isso elimina `Couldn't find package.json up from path "P:\\"` sem reintroduzir o erro de caminho maior que 260 caracteres do Ninja;
+- Android Studio também é aberto pelo alias curto para que builds iniciados pela IDE mantenham a proteção de caminho;
+- build Android usa automaticamente um alias curto via `SUBST` para evitar o limite de 260 caracteres do Ninja/CMake no Windows, sem mover o projeto;
+- caches `.cxx` antigos são renovados somente na primeira migração para o caminho curto, preservando `node_modules` e o cache Gradle;
 - corrigida a causa real do erro de argumento `name` no Windows PowerShell 5.1: o fingerprint não usa mais `ConvertFrom-Json` no `package-lock.json` v3, que contém a chave raiz vazia `packages[""]` e não pode ser desserializada corretamente pelo PowerShell 5.1;
 - build Android incremental: evita `npm ci`, `expo prebuild`, bundle duplicado e preflight Java quando nada relevante mudou;
 - Gradle com daemon, paralelismo e build cache preservados entre tentativas;
@@ -388,9 +395,9 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.14`
-- release: `2.7.14`
-- versionCode/buildNumber: `27014`
+- versão do aplicativo: `2.7.16`
+- release: `2.7.16`
+- versionCode/buildNumber: `27016`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

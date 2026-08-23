@@ -31,9 +31,13 @@ class WindowsCentralTest extends TestCase
         $mobileGenerator = file_get_contents(base_path('mobile/scripts/Gerar-Apk.ps1'));
         $this->assertIsString($mobileGenerator);
         $this->assertStringContainsString('Find-PSObjectProperty', $mobileGenerator);
-        $this->assertStringContainsString('Get-OptionalPropertyString', $mobileGenerator);
+        $this->assertStringContainsString('package-lock-v3-normalized', $mobileGenerator);
         $this->assertStringNotContainsString('$package.PSObject.Properties[$sectionName]', $mobileGenerator);
         $this->assertStringNotContainsString("$entry.PSObject.Properties['version']", $mobileGenerator);
+        $this->assertStringContainsString('Initialize-ShortAndroidBuildPath', $mobileGenerator);
+        $this->assertStringContainsString("Require-Command 'subst.exe'", $mobileGenerator);
+        $this->assertStringContainsString('Reset-NativeCxxCachesForShortPath', $mobileGenerator);
+        $this->assertStringContainsString('short-build-path=subst-v1', $mobileGenerator);
 
         $signing = file_get_contents(base_path('scripts/configure-android-signing.ps1'));
         $this->assertIsString($signing);
