@@ -12,6 +12,7 @@ use App\Models\SaasBillingEvent;
 use App\Models\SaasPlanChangeRequest;
 use App\Models\User;
 use App\Services\PlatformAuditService;
+use App\Services\SaasBillingService;
 use App\Services\SaasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,6 @@ class PlatformController extends Controller
         $usage = $companies->mapWithKeys(fn($company) => [$company->id => $saas->usage($company->id)]);
         $plans = SaasPlan::orderBy('sort_order')->orderBy('monthly_price')->get();
         $subscriptions = CompanySubscription::whereHas('company', fn($q) => $q->where('active', true));
-        SaasBillingEvent::where('status','pending')->count();
         $metrics = [
             'companies' => Company::count(),
             'active' => (clone $subscriptions)->whereIn('status',['trial','active'])->count(),
@@ -121,7 +121,7 @@ class PlatformController extends Controller
         return redirect()->route('platform.companies.show',$company)->with('success','Barbearia criada e pronta para a implantação.');
     }
 
-    public function updateSubscription(Request $request, Company $company, PlatformAuditService $audit): RedirectResponse
+    public function updateSubscription(Request $request, Company $company, PlatformAuditService $audit, SaasBillingService $billing): RedirectResponse
     {
         $data = $request->validate([
             'saas_plan_id' => ['required','integer','exists:saas_plans,id'],
@@ -132,7 +132,26 @@ class PlatformController extends Controller
             'manual_notes' => ['nullable','string','max:2000'],
         ]);
         $subscription = CompanySubscription::firstOrNew(['company_id'=>$company->id]);
-        $before = $subscription->exists ? $subscription->only(['saas_plan_id','status','trial_ends_at','current_period_end','grace_until']) : [];
+        $before = $subscription->exists ? $subscription->only([
+            'saas_plan_id','status','billing_mode','gateway_subscription_id','gateway_subscription_status',
+            'trial_ends_at','current_period_end','grace_until',
+        ]) : [];
+
+        $changesRecurringTerms = $subscription->exists
+            && $subscription->hasRecurringBilling()
+            && ((int) $subscription->saas_plan_id !== (int) $data['saas_plan_id'] || $data['status'] !== 'active');
+        if ($changesRecurringTerms) {
+            try {
+                $billing->cancelRecurringSubscription($subscription);
+                $subscription->refresh();
+            } catch (\Throwable $e) {
+                report($e);
+                return back()->withErrors([
+                    'subscription'=>'A assinatura recorrente não pôde ser cancelada no Mercado Pago. Nenhuma alteração manual foi aplicada.',
+                ]);
+            }
+        }
+
         $subscription->fill($data);
         $subscription->started_at ??= now();
         $subscription->updated_by_platform_admin_id = $request->user()->platformAdmin->id;
@@ -147,7 +166,7 @@ class PlatformController extends Controller
                 'reviewed_at' => now(),
             ]);
         });
-        $audit->log($request,'subscription.updated',$company->id,CompanySubscription::class,$subscription->id,['before'=>$before,'after'=>$subscription->only(['saas_plan_id','status','trial_ends_at','current_period_end','grace_until'])]);
+        $audit->log($request,'subscription.updated',$company->id,CompanySubscription::class,$subscription->id,['before'=>$before,'after'=>$subscription->only(['saas_plan_id','status','billing_mode','gateway_subscription_id','gateway_subscription_status','trial_ends_at','current_period_end','grace_until'])]);
         return back()->with('success','Assinatura atualizada.');
     }
 

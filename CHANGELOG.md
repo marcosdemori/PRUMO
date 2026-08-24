@@ -1,5 +1,56 @@
 # Changelog
 
+## 2.7.29 — Financeiro SaaS configurável e diagnóstico operacional
+
+- A própria tela **Financeiro SaaS** passa a concentrar configuração e diagnóstico do motor de cobrança, sem criar outro módulo ou menu paralelo.
+- Adicionada configuração persistente para ativar pagamentos online, permitir novas renovações automáticas, definir antecedência de fatura, tolerância de inadimplência e janela de assinatura do webhook.
+- Chave de acesso e segredo do webhook do Mercado Pago podem ser cadastrados pela interface e usam cast `encrypted` do Laravel; campos vazios preservam o valor atual e é possível remover o override para voltar ao `.env`.
+- `.env` continua sendo fallback compatível para instalações existentes; `SaasBillingSettingsService` passa a ser a fonte única das configurações efetivas de cobrança.
+- `MercadoPagoPaymentGateway`, `SaasBillingService`, webhook e `ProductionReadinessService` deixam de ler regras SaaS espalhadas e reutilizam a configuração central.
+- Desativar novas cobranças/renovações não invalida contratos já autorizados: credenciais reais continuam disponíveis para webhooks, sincronização e cancelamentos necessários.
+- A tela ganhou **Testar Mercado Pago**, usando a própria chave ativa sem exibi-la, e registra data/resultado do último teste.
+- O diagnóstico mostra credencial, webhook, último webhook, última cobrança, último monitor, recorrências ativas e falhas recentes.
+- **Executar monitor agora** reutiliza `SaasMonitorService`; a execução agendada também grava data, situação e resumo da última rodada.
+- Planos aparecem no Financeiro apenas como resumo; edição continua centralizada em **Empresas e planos**, evitando duas fontes para preço/trial/limites.
+- Corrigido o valor inicial de período de teste do formulário de novo plano para 7 dias, alinhado ao `SaasPlanCatalog`.
+- Nova migration: `2026_08_24_000030_create_saas_billing_settings`; nenhuma dependência nova.
+- PWA sincronizado em `v2729`; Android/iOS build `27029`.
+
+## 2.7.28 — cobrança SaaS recorrente e repasses profissionais seletivos
+
+- `SaasBillingService` passa a concentrar o ciclo financeiro da assinatura: fatura antecipada, pagamento pendente, tolerância, suspensão, recuperação manual e confirmação de pagamento, reaproveitando `CompanySubscription`, `SaasInvoice`, `SaasCheckout`, `SaasBillingEvent` e `SaasNotification`.
+- Checkout de plano na conta passa a criar assinatura recorrente do Mercado Pago (`/preapproval`); cancelamento de renovação mantém o período já pago e altera somente o ciclo futuro.
+- Webhook Mercado Pago passa a processar `payment`, `subscription_preapproval` e `subscription_authorized_payment`; antes de processar uma cobrança autorizada, sincroniza a assinatura correspondente para suportar entrega fora de ordem.
+- Cancelamento remoto usa o status oficial `canceled`; troca de assinatura recorrente cancela a anterior antes de vincular a nova cobrança e desfaz a nova autorização se a substituição não puder ser concluída com segurança.
+- A autorização recorrente, sozinha, não troca plano nem reativa acesso: somente o pagamento aprovado confirma o plano/período. Faturas recorrentes conferem moeda e valor; cobranças recusadas entram em tolerância. O padrão `PRUMO_SAAS_GRACE_DAYS` passa a 10 dias para acompanhar as retentativas do provedor.
+- Faturas e IDs remotos ganham restrições únicas para reforçar idempotência sob webhooks/scheduler concorrentes; tentativas paralelas de autorização recorrente também são bloqueadas/reutilizadas em vez de criar uma segunda assinatura.
+- O valor recorrente contratado fica congelado no checkout/preapproval que originou a assinatura; mudanças posteriores no preço do catálogo não invalidam cobranças já autorizadas.
+- Trocas de plano respeitam o período já pago ou o trial vigente: a nova cobrança é programada para o próximo vencimento e o plano só muda após pagamento aprovado; uma autorização pendente pode ser cancelada sem derrubar a recorrência atual.
+- `SaasPlanCatalog` unifica preços, trial e limites comerciais; DemoSeeder deixa de sobrescrever regras existentes e uma migration sincroniza Starter, Profissional e Rede no banco já instalado.
+- Administração manual cancela primeiro uma recorrência ativa quando altera plano ou situação incompatível, evitando deixar cobrança automática órfã.
+- Financeiro SaaS passa a mostrar plano, período, origem da cobrança e quantidade de renovações automáticas autorizadas.
+- `FinanceService::payCommissions()` passa a aceitar IDs selecionados ou período, mantendo lock transacional e o comportamento legado de pagar todo o saldo quando nenhum filtro é enviado.
+- Tela Web de comissões permite selecionar lançamentos, selecionar todos e acompanhar quantidade/valor selecionado em tempo real; histórico continua consolidado por repasse.
+- API/Mobile profissional passam a retornar e exibir os últimos repasses com forma, referência e itens vinculados.
+- Prontidão de produção valida Access Token + segredo do webhook quando Mercado Pago estiver habilitado e corrige a conferência da rota real `payments.mercadopago.webhook`.
+- Adicionados testes de catálogo, ciclo SaaS, confirmação server-to-server, repasse parcial e histórico Mobile.
+- Migrations novas: `2026_08_23_000028_extend_saas_billing_cycle` e `2026_08_23_000029_sync_saas_plan_catalog`; nenhuma dependência nova.
+- PWA sincronizado em `v2728`; Android/iOS build `27028`.
+
+## 2.7.27 — hardening de produção, diagnóstico e concorrência da agenda
+
+- Toda requisição Web/API passa a receber `X-Request-ID`, reutilizando um identificador válido enviado pelo cliente ou gerando UUID; o mesmo ID entra no contexto dos logs e nas respostas JSON de validação.
+- Requisições acima de `PRUMO_SLOW_REQUEST_MS` (padrão `1200 ms`) geram aviso estruturado com duração, rota e contexto de empresa/usuário quando disponível, sem criar logger paralelo.
+- `HealthService` passa a validar `bootstrap/cache`, diretórios `storage/framework`, `storage/logs` e armazenamento privado com prova real de escrita, cobrindo a falha observada no deploy Hostinger.
+- `prumo:production-check` informa quando `proc_open` está bloqueado pelo provedor e, em MariaDB/MySQL de produção, confirma InnoDB nas tabelas críticas usadas pelos bloqueios transacionais da agenda.
+- A Central `PRUMO.bat diagnostico` foi ampliada reaproveitando os gates existentes: valida Laravel, release, API de produção e também informa a versão anunciada pelo `latest.json` Android.
+- Agendamento deixa de repetir uma consulta completa de disponibilidade antes da transação; a validação definitiva de expediente, grade, bloqueios e conflitos ocorre após `lockForUpdate()` do profissional.
+- Criação/remoção de bloqueios e alteração de expediente passam a usar o mesmo lock do profissional, impedindo corrida entre um novo agendamento e uma mudança simultânea na agenda.
+- A criação de bloqueio recusa sobreposição com atendimento ativo ou com outro bloqueio, orientando ajustar o registro existente em vez de duplicar intervalos.
+- Adicionado `scripts/deploy-production.sh`, integrado aos mesmos backups/gates do PRUMO, com staging de release, `.env`/`storage` compartilhados, troca de código por symlink, health pós-ativação e rollback de código. O layout é opt-in e não altera o deploy atual sem confirmação explícita.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2727`; Android/iOS build `27027`.
+
 ## 2.7.26 — interface em português do Brasil e validações amigáveis
 
 - O verificador de atualização Android passa a usar a versão/build realmente instalados informados pelo `expo-application`, com fallback para a configuração Expo embutida; isso evita comparação incorreta do `latest.json` em builds nativos.

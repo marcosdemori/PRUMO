@@ -118,6 +118,27 @@ class AvailabilityService
             ->contains(fn (Carbon $slot) => $slot->equalTo($start));
     }
 
+    public function isWithinWorkingHours(Professional $professional, Service $service, Carbon $start): bool
+    {
+        $schedule = ProfessionalSchedule::query()
+            ->where('company_id', $professional->company_id)
+            ->where('professional_id', $professional->id)
+            ->where('weekday', $start->dayOfWeek)
+            ->first();
+
+        if (! $this->hasWorkingSchedule($schedule)) {
+            return false;
+        }
+
+        $workingStart = $start->copy()->setTimeFromTimeString($schedule->start_time);
+        $workingEnd = $start->copy()->setTimeFromTimeString($schedule->end_time);
+        $end = $start->copy()->addMinutes((int) $service->duration_minutes);
+        $offsetMinutes = $workingStart->diffInMinutes($start, false);
+        $alignedToGrid = $offsetMinutes >= 0 && $offsetMinutes % 30 === 0 && $start->second === 0;
+
+        return $alignedToGrid && $start->gte($workingStart) && $end->lte($workingEnd);
+    }
+
     private function buildSlots(?ProfessionalSchedule $schedule, Collection $appointments, Collection $blocks, Service $service, Carbon $date, int $stepMinutes): Collection
     {
         if (! $this->hasWorkingSchedule($schedule)) {

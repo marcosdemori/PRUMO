@@ -43,9 +43,11 @@ class DemoSeeder extends Seeder
         $admin = User::updateOrCreate(['email' => 'admin@prumo.local'], ['company_id' => $company->id, 'branch_id' => $branch->id, 'name' => 'Administrador PRUMO', 'password' => Hash::make('Prumo@123'), 'role' => 'owner', 'active' => true]);
         CompanyProfile::updateOrCreate(['company_id'=>$company->id], ['public_phone'=>'(28) 99999-0000','public_whatsapp'=>'(28) 99999-0000','public_email'=>'contato@barbearia-modelo.local','city'=>'Cachoeiro de Itapemirim','state'=>'ES','tagline'=>'Corte, barba e atendimento no seu ritmo.','booking_intro'=>'Escolha o serviço, o profissional e um horário livre para reservar seu atendimento.','booking_enabled'=>true,'onboarding_completed_at'=>now(),'onboarding_completed_by_user_id'=>$admin->id]);
 
-        $starterPlan = SaasPlan::updateOrCreate(['slug'=>'starter'], ['name'=>'Starter','description'=>'Para barbearias pequenas que estão começando.','monthly_price'=>49,'trial_days'=>14,'max_branches'=>1,'max_users'=>3,'max_professionals'=>3,'max_monthly_appointments'=>300,'active'=>true,'sort_order'=>10]);
-        $professionalPlan = SaasPlan::updateOrCreate(['slug'=>'profissional'], ['name'=>'Profissional','description'=>'Operação completa para barbearias em crescimento.','monthly_price'=>89,'trial_days'=>14,'max_branches'=>2,'max_users'=>8,'max_professionals'=>8,'max_monthly_appointments'=>1000,'active'=>true,'sort_order'=>20]);
-        SaasPlan::updateOrCreate(['slug'=>'rede'], ['name'=>'Rede','description'=>'Multiunidade e maior capacidade operacional.','monthly_price'=>149,'trial_days'=>14,'max_branches'=>5,'max_users'=>25,'max_professionals'=>25,'max_monthly_appointments'=>5000,'active'=>true,'sort_order'=>30]);
+        foreach (\App\Support\SaasPlanCatalog::plans() as $slug => $planData) {
+            SaasPlan::firstOrCreate(['slug'=>$slug], $planData);
+        }
+        $starterPlan = SaasPlan::where('slug','starter')->firstOrFail();
+        $professionalPlan = SaasPlan::where('slug','profissional')->firstOrFail();
         CompanySubscription::updateOrCreate(['company_id'=>$company->id], ['saas_plan_id'=>$professionalPlan->id,'status'=>'active','started_at'=>now(),'current_period_start'=>now(),'current_period_end'=>now()->addMonth()]);
 
         $platformUser = User::updateOrCreate(['email'=>'plataforma@prumo.local'], ['company_id'=>null,'branch_id'=>null,'name'=>'Admin Plataforma PRUMO','password'=>Hash::make('Prumo@123'),'role'=>'admin','active'=>true]);

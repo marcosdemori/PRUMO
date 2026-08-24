@@ -58,20 +58,39 @@ class FinanceService
         });
     }
 
-    public function payCommissions(Professional $professional, User $user, string $method, ?string $reference = null, ?string $notes = null): CommissionPayment
-    {
-        return DB::transaction(function () use ($professional, $user, $method, $reference, $notes) {
+    public function payCommissions(
+        Professional $professional,
+        User $user,
+        string $method,
+        ?string $reference = null,
+        ?string $notes = null,
+        ?array $commissionIds = null,
+        ?string $periodStart = null,
+        ?string $periodEnd = null,
+    ): CommissionPayment {
+        return DB::transaction(function () use ($professional, $user, $method, $reference, $notes, $commissionIds, $periodStart, $periodEnd) {
             abort_unless($professional->company_id === $user->company_id, 404);
-            $commissions = Commission::query()
+
+            $query = Commission::query()
                 ->where('company_id', $user->company_id)
                 ->where('professional_id', $professional->id)
-                ->where('status', 'pending')
-                ->orderBy('generated_at')
-                ->lockForUpdate()
-                ->get();
+                ->where('status', 'pending');
 
+            $ids = collect($commissionIds ?? [])->map(fn ($id) => (int) $id)->filter()->unique()->values();
+            if ($ids->isNotEmpty()) {
+                $query->whereIn('id', $ids);
+            } else {
+                if ($periodStart) $query->whereDate('generated_at', '>=', $periodStart);
+                if ($periodEnd) $query->whereDate('generated_at', '<=', $periodEnd);
+            }
+
+            $commissions = $query->orderBy('generated_at')->orderBy('id')->lockForUpdate()->get();
             if ($commissions->isEmpty()) {
-                throw ValidationException::withMessages(['commission' => 'Este profissional não possui comissões pendentes.']);
+                throw ValidationException::withMessages(['commission' => 'Nenhuma comissão pendente foi encontrada para o filtro informado.']);
+            }
+
+            if ($ids->isNotEmpty() && $commissions->count() !== $ids->count()) {
+                throw ValidationException::withMessages(['commission_ids' => 'Uma ou mais comissões selecionadas já foram pagas ou não pertencem a este profissional. Atualize a tela e tente novamente.']);
             }
 
             $register = null;
@@ -122,7 +141,7 @@ class FinanceService
                 ]);
             }
 
-            return $payment;
+            return $payment->load('items');
         });
     }
 }

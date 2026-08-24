@@ -1,4 +1,4 @@
--- PRUMO 2.7.26 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
+-- PRUMO 2.7.27 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
 -- Preferencialmente aplique as migrations com: php artisan migrate --force
 SET NAMES utf8mb4;
 SET time_zone = '-03:00';
@@ -879,4 +879,25 @@ CREATE TABLE IF NOT EXISTS saas_plan_change_requests (
   CONSTRAINT saas_plan_change_requests_requested_plan_id_foreign FOREIGN KEY (requested_plan_id) REFERENCES saas_plans(id) ON DELETE RESTRICT,
   CONSTRAINT saas_plan_change_requests_requested_by_user_id_foreign FOREIGN KEY (requested_by_user_id) REFERENCES users(id) ON DELETE CASCADE,
   CONSTRAINT saas_plan_change_requests_reviewed_by_platform_admin_id_foreign FOREIGN KEY (reviewed_by_platform_admin_id) REFERENCES platform_admins(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- v2.7.29 - configuração global do Financeiro SaaS (snapshot de referência; migrations são a fonte de verdade)
+CREATE TABLE IF NOT EXISTS saas_billing_settings (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  mercadopago_enabled TINYINT(1) NULL,
+  recurring_enabled TINYINT(1) NULL,
+  mercadopago_access_token TEXT NULL,
+  mercadopago_webhook_secret TEXT NULL,
+  webhook_tolerance_seconds INT UNSIGNED NULL,
+  invoice_lead_days SMALLINT UNSIGNED NULL,
+  grace_days SMALLINT UNSIGNED NULL,
+  last_connection_test_at TIMESTAMP NULL,
+  last_connection_test_status VARCHAR(20) NULL,
+  last_connection_test_message VARCHAR(500) NULL,
+  last_monitor_run_at TIMESTAMP NULL,
+  last_monitor_status VARCHAR(20) NULL,
+  last_monitor_summary JSON NULL,
+  created_at TIMESTAMP NULL,
+  updated_at TIMESTAMP NULL,
+  PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

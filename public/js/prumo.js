@@ -84,3 +84,28 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&drawer.classList.contains('open'))close();});
   window.addEventListener('pageshow',event=>{if(event.persisted)close();});
 });
+
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const money=value=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
+  document.querySelectorAll('[data-commission-selection-form]').forEach(form=>{
+    const boxes=[...form.querySelectorAll('[data-commission-checkbox]')];
+    const count=form.querySelector('[data-commission-selected-count]');
+    const total=form.querySelector('[data-commission-selected-total]');
+    const all=form.querySelector('[data-commission-select-all]');
+    const sync=()=>{
+      const selected=boxes.filter(box=>box.checked);
+      const amount=selected.reduce((sum,box)=>sum+Number(box.dataset.amount||0),0);
+      if(count)count.textContent=String(selected.length);
+      if(total)total.textContent=money(amount);
+      if(all)all.textContent=selected.length===boxes.length&&boxes.length?'Limpar seleção':'Selecionar todas';
+    };
+    boxes.forEach(box=>box.addEventListener('change',sync));
+    all?.addEventListener('click',()=>{
+      const shouldSelect=!boxes.length?false:!boxes.every(box=>box.checked);
+      boxes.forEach(box=>{box.checked=shouldSelect;});
+      sync();
+    });
+    sync();
+  });
+});

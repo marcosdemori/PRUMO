@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/conta/assinatura', [SaasPortalController::class, 'index'])->name('account.subscription');
     Route::post('/conta/plano/solicitar-alteracao', [AccountController::class, 'requestPlanChange'])->name('account.plan.change-request');
     Route::post('/conta/plano/checkout/{plan}', [AccountController::class, 'checkout'])->name('account.plan.checkout');
+    Route::post('/conta/plano/fatura/{invoice}/pagar', [AccountController::class, 'payInvoice'])->name('account.invoice.pay');
+    Route::post('/conta/plano/renovacao/cancelar', [AccountController::class, 'cancelRecurring'])->name('account.recurring.cancel');
 
     Route::prefix('plataforma')->name('platform.')->middleware('platform.admin')->group(function () {
         Route::get('/', [PlatformController::class, 'index'])->name('dashboard');
@@ -80,6 +82,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/dashboard-saas', [SaasDashboardController::class, 'index'])->name('saas.dashboard');
         Route::get('/comunicacoes-saas', [\App\Http\Controllers\SaasNotificationsController::class, 'index'])->name('notifications.index');
         Route::get('/financeiro-saas', [SaasFinanceController::class, 'index'])->name('finance.index');
+        Route::put('/financeiro-saas/configuracao', [SaasFinanceController::class, 'updateSettings'])->name('finance.settings.update');
+        Route::post('/financeiro-saas/testar-mercadopago', [SaasFinanceController::class, 'testMercadoPago'])->middleware('throttle:10,1')->name('finance.mercadopago.test');
+        Route::post('/financeiro-saas/executar-monitor', [SaasFinanceController::class, 'runMonitor'])->middleware('throttle:5,1')->name('finance.monitor.run');
         Route::get('/suporte-saas', [SaasSupportController::class, 'index'])->name('support.index');
         Route::get('/enterprise', [SaasEnterpriseController::class, 'index'])->name('enterprise');
         Route::put('/empresas/{company}/assinatura', [PlatformController::class, 'updateSubscription'])->name('companies.subscription.update');

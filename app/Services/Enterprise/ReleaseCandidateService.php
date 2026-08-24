@@ -2,28 +2,23 @@
 
 namespace App\Services\Enterprise;
 
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use App\Services\HealthService;
 
 class ReleaseCandidateService
 {
+    public function __construct(private readonly HealthService $health) {}
+
     public function status(): array
     {
-        return [
-            'database' => $this->checkDatabase(),
-            'storage' => Storage::disk('local')->exists('.') ? 'ok' : 'warning',
-            'version' => trim((string) @file_get_contents(base_path('VERSION'))),
-            'checked_at' => now()->toDateTimeString(),
-        ];
-    }
+        $health = $this->health->check();
+        $storageChecks = collect($health['checks'])
+            ->only(['storage', 'bootstrap_cache', 'storage_framework', 'storage_logs', 'storage_private']);
 
-    private function checkDatabase(): string
-    {
-        try {
-            DB::select('select 1');
-            return 'ok';
-        } catch (\Throwable $e) {
-            return 'error';
-        }
+        return [
+            'database' => ($health['checks']['database'] ?? false) ? 'ok' : 'error',
+            'storage' => $storageChecks->every(fn ($ok) => $ok === true) ? 'ok' : 'warning',
+            'version' => (string) $health['version'],
+            'checked_at' => $health['checked_at'],
+        ];
     }
 }

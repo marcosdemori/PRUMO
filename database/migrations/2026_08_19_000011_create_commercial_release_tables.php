@@ -26,14 +26,9 @@ return new class extends Migration
             $table->index(['booking_enabled', 'onboarding_completed_at']);
         });
 
-        $plans = [
-            ['name'=>'Starter','slug'=>'starter','description'=>'Para profissionais e operações compactas.','monthly_price'=>49,'trial_days'=>7,'max_branches'=>1,'max_users'=>3,'max_professionals'=>2,'max_monthly_appointments'=>300,'sort_order'=>10],
-            ['name'=>'Profissional','slug'=>'profissional','description'=>'Para barbearias com equipe e rotina de gestão completa.','monthly_price'=>89,'trial_days'=>7,'max_branches'=>2,'max_users'=>10,'max_professionals'=>8,'max_monthly_appointments'=>1500,'sort_order'=>20],
-            ['name'=>'Rede','slug'=>'rede','description'=>'Para operações com mais unidades e equipes maiores.','monthly_price'=>149,'trial_days'=>7,'max_branches'=>10,'max_users'=>50,'max_professionals'=>40,'max_monthly_appointments'=>10000,'sort_order'=>30],
-        ];
-        foreach ($plans as $plan) {
-            if (! DB::table('saas_plans')->where('slug',$plan['slug'])->exists()) {
-                DB::table('saas_plans')->insert([...$plan,'features'=>json_encode(['commercial'=>true]),'active'=>true,'created_at'=>now(),'updated_at'=>now()]);
+        foreach (\App\Support\SaasPlanCatalog::plans() as $slug => $plan) {
+            if (! DB::table('saas_plans')->where('slug',$slug)->exists()) {
+                DB::table('saas_plans')->insert([...$plan,'slug'=>$slug,'features'=>json_encode($plan['features'] ?? []),'created_at'=>now(),'updated_at'=>now()]);
             }
         }
 

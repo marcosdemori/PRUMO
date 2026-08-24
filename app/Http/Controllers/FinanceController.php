@@ -71,9 +71,13 @@ class FinanceController extends Controller
             ->where('active', true)
             ->withSum(['commissions as pending_commission' => fn ($q) => $q->where('status', 'pending')], 'amount')
             ->orderBy('name')->get();
-        $recentPayments = CommissionPayment::with('professional')->where('company_id', $companyId)->latest('paid_at')->limit(30)->get();
+        $pendingCommissions = Commission::with(['professional:id,name','order.client:id,name'])
+            ->where('company_id',$companyId)->where('status','pending')
+            ->orderBy('generated_at')->orderBy('id')->limit(1000)->get()->groupBy('professional_id');
+        $recentPayments = CommissionPayment::with(['professional','items.commission.order.client'])
+            ->where('company_id', $companyId)->latest('paid_at')->limit(30)->get();
 
-        return view('finance.commissions', compact('professionals','recentPayments'));
+        return view('finance.commissions', compact('professionals','pendingCommissions','recentPayments'));
     }
 
     public function report(): View

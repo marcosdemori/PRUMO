@@ -95,4 +95,52 @@ class EnterpriseSecurityTest extends TestCase
 
         $this->assertDatabaseMissing('saas_payment_webhooks', ['event_id' => 'expired-event']);
     }
+
+    public function test_approved_checkout_payment_applies_plan_and_period_after_server_confirmation(): void
+    {
+        $this->seed(DemoSeeder::class);
+        config()->set('services.mercadopago.webhook_secret', 'webhook-test-secret');
+        config()->set('services.mercadopago.access_token', 'access-test-token');
+
+        $subscription = CompanySubscription::firstOrFail();
+        $targetPlan = SaasPlan::whereKeyNot($subscription->saas_plan_id)->firstOrFail();
+        $checkout = SaasCheckout::create([
+            'company_id' => $subscription->company_id,
+            'saas_plan_id' => $targetPlan->id,
+            'status' => 'pending',
+            'gateway' => 'mercadopago',
+            'amount' => $targetPlan->monthly_price,
+        ]);
+
+        Http::fake([
+            'https://api.mercadopago.com/v1/payments/88881' => Http::response([
+                'id' => 88881,
+                'status' => 'approved',
+                'external_reference' => (string) $checkout->id,
+                'transaction_amount' => (float) $targetPlan->monthly_price,
+                'currency_id' => 'BRL',
+                'payment_method_id' => 'pix',
+            ]),
+        ]);
+
+        $timestamp = (string) time();
+        $requestId = 'request-approved-checkout';
+        $manifest = "id:88881;request-id:{$requestId};ts:{$timestamp};";
+        $signature = hash_hmac('sha256', $manifest, 'webhook-test-secret');
+
+        $this->withHeaders([
+            'x-request-id' => $requestId,
+            'x-signature' => "ts={$timestamp},v1={$signature}",
+        ])->postJson(route('payments.mercadopago.webhook', ['data.id' => '88881']), [
+            'id' => 'event-approved-checkout',
+            'type' => 'payment',
+            'data' => ['id' => '88881'],
+        ])->assertOk();
+
+        $this->assertSame('paid', $checkout->fresh()->status);
+        $this->assertSame($targetPlan->id, $subscription->fresh()->saas_plan_id);
+        $this->assertSame('active', $subscription->fresh()->status);
+        $this->assertNotNull($subscription->fresh()->current_period_end);
+    }
+
 }

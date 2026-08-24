@@ -119,6 +119,70 @@ class AgendaTest extends TestCase
         $this->assertDatabaseCount('client_app_accounts', 1);
     }
 
+
+    public function test_public_booking_rejects_time_outside_the_schedule_grid(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::where('slug', 'barbearia-modelo')->firstOrFail();
+        $professional = Professional::where('company_id', $company->id)->where('name', 'Carlos')->firstOrFail();
+        $service = Service::where('company_id', $company->id)->where('name', 'Corte')->firstOrFail();
+        $start = Carbon::parse('next monday')->setTime(11, 7)->seconds(0);
+
+        $this->from(route('booking.show', ['company' => $company->slug]))
+            ->post(route('booking.store', ['company' => $company->slug]), [
+                'name' => 'Cliente Fora da Grade',
+                'phone' => '(28) 99999-1111',
+                'email' => 'grade@example.com',
+                'professional_id' => $professional->id,
+                'service_id' => $service->id,
+                'scheduled_at' => $start->format('Y-m-d H:i:s'),
+            ])
+            ->assertRedirect(route('booking.show', ['company' => $company->slug]))
+            ->assertSessionHasErrors('scheduled_at');
+
+        $this->assertFalse(Appointment::where('company_id', $company->id)->where('scheduled_at', $start)->exists());
+    }
+
+    public function test_schedule_block_cannot_overlap_an_active_appointment(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $user = User::where('email', 'admin@prumo.local')->firstOrFail();
+        $professional = Professional::where('company_id', $user->company_id)->where('name', 'Carlos')->firstOrFail();
+        $service = Service::where('company_id', $user->company_id)->where('name', 'Corte')->firstOrFail();
+        $client = \App\Models\Client::where('company_id', $user->company_id)->firstOrFail();
+        $start = Carbon::parse('next monday')->addWeeks(6)->setTime(14, 0)->seconds(0);
+        $end = $start->copy()->addMinutes($service->duration_minutes);
+
+        Appointment::create([
+            'company_id' => $user->company_id,
+            'branch_id' => $professional->branch_id,
+            'client_id' => $client->id,
+            'professional_id' => $professional->id,
+            'service_id' => $service->id,
+            'scheduled_at' => $start,
+            'end_at' => $end,
+            'status' => 'scheduled',
+            'price' => $service->price,
+            'booking_source' => 'admin',
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('appointments.index'))
+            ->post(route('schedule.blocks.store'), [
+                'professional_id' => $professional->id,
+                'starts_at' => $start->copy()->subMinutes(15)->format('Y-m-d H:i:s'),
+                'ends_at' => $end->copy()->addMinutes(15)->format('Y-m-d H:i:s'),
+                'reason' => 'Folga',
+            ])
+            ->assertRedirect(route('appointments.index'))
+            ->assertSessionHasErrors('starts_at');
+
+        $this->assertFalse(ScheduleBlock::where('professional_id', $professional->id)
+            ->where('starts_at', '<', $end)
+            ->where('ends_at', '>', $start)
+            ->exists());
+    }
+
     public function test_manual_status_change_is_audited(): void
     {
         $this->seed(DemoSeeder::class);

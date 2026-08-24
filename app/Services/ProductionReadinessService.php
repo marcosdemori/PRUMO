@@ -10,7 +10,11 @@ use Illuminate\Support\Facades\Schema;
 
 class ProductionReadinessService
 {
-    public function __construct(private readonly HealthService $health, private readonly BackupService $backups) {}
+    public function __construct(
+        private readonly HealthService $health,
+        private readonly BackupService $backups,
+        private readonly SaasBillingSettingsService $billingSettings,
+    ) {}
 
     public function checks(): array
     {
@@ -27,9 +31,30 @@ class ProductionReadinessService
         $add('session_encrypt', ! $production || config('session.encrypt') === true, 'Sessão criptografada em produção.');
         $add('queue', ! $production || config('queue.default') !== 'sync', 'Fila não deve usar sync em produção.');
         $add('log_level', ! $production || in_array(strtolower((string)config('logging.channels.single.level','debug')),['warning','error','critical','alert','emergency'],true), 'LOG_LEVEL de produção deve ser warning ou superior.', false);
+        $add('proc_open', true, function_exists('proc_open') ? 'proc_open disponível para comandos auxiliares.' : 'proc_open está desativado pelo provedor; o PRUMO segue em modo compatível e alguns comandos auxiliares do framework podem ficar indisponíveis.', false);
 
         $health = $this->health->check();
         foreach ($health['checks'] as $name=>$ok) $add('health_'.$name,(bool)$ok,UiLabel::healthCheck($name).' disponível.');
+
+        $driver = DB::connection()->getDriverName();
+        if ($production && in_array($driver, ['mysql', 'mariadb'], true)) {
+            try {
+                $tables = ['professionals', 'appointments', 'schedule_blocks'];
+                $engines = DB::table('information_schema.TABLES')
+                    ->where('TABLE_SCHEMA', DB::connection()->getDatabaseName())
+                    ->whereIn('TABLE_NAME', $tables)
+                    ->pluck('ENGINE', 'TABLE_NAME')
+                    ->all();
+                $notInnoDb = array_values(array_filter($tables, fn ($table) => strcasecmp((string) ($engines[$table] ?? ''), 'InnoDB') !== 0));
+                $add('booking_transactions', $notInnoDb === [], $notInnoDb === []
+                    ? 'Tabelas críticas da agenda usam InnoDB e suportam bloqueio transacional.'
+                    : 'Tabelas críticas sem InnoDB: '.implode(', ', $notInnoDb).'.');
+            } catch (\Throwable) {
+                $add('booking_transactions', false, 'Não foi possível confirmar o mecanismo transacional das tabelas da agenda.');
+            }
+        } else {
+            $add('booking_transactions', true, 'Mecanismo transacional da agenda será validado no MariaDB/MySQL de produção.', false);
+        }
 
         try {
             $dbMigrations = Schema::hasTable('migrations') ? DB::table('migrations')->pluck('migration')->all() : [];
@@ -48,10 +73,33 @@ class ProductionReadinessService
             $add('platform_admin', false, 'Não foi possível conferir administrador da plataforma.');
         }
 
-        $gatewayEnabled = (bool) config('services.mercadopago.enabled', false);
-        $gatewayToken = trim((string) config('services.mercadopago.access_token', ''));
-        $add('gateway_config', ! $gatewayEnabled || $gatewayToken !== '', 'Provedor de pagamento configurado ou desativado explicitamente.', false);
-        $add('webhook_route', \Illuminate\Support\Facades\Route::has('webhooks.mercadopago'), 'Notificação automática de pagamento disponível.', false);
+        $gatewayEnabled = $this->billingSettings->mercadoPagoEnabled();
+        $gatewayToken = $this->billingSettings->accessToken();
+        $gatewaySecret = $this->billingSettings->webhookSecret();
+        $recurringActive = Schema::hasTable('company_subscriptions')
+            ? \App\Models\CompanySubscription::where('billing_mode','recurring')->where('gateway_subscription_status','authorized')->count()
+            : 0;
+        // Mesmo com novas cobranças desativadas, contratos recorrentes já autorizados
+        // ainda precisam da credencial e do webhook para sincronização/cancelamento.
+        $gatewayRequired = $gatewayEnabled || $recurringActive > 0;
+        $gatewayConfigured = ! $gatewayRequired || ($gatewayToken !== '' && $gatewaySecret !== '');
+        $add(
+            'gateway_config',
+            $gatewayConfigured,
+            $gatewayRequired
+                ? 'Mercado Pago exige chave de acesso e segredo de webhook para cobrança SaaS segura'.($recurringActive > 0 ? ' e para '.$recurringActive.' recorrência(s) já autorizada(s).' : '.')
+                : 'Mercado Pago está desativado e não há recorrências autorizadas dependentes do provedor.',
+            $gatewayRequired
+        );
+        $webhookReady = \Illuminate\Support\Facades\Route::has('payments.mercadopago.webhook');
+        $add(
+            'webhook_route',
+            ! $gatewayRequired || $webhookReady,
+            $gatewayRequired
+                ? 'Webhook Mercado Pago disponível; habilite no painel os tópicos payment, subscription_preapproval e subscription_authorized_payment.'
+                : 'Webhook Mercado Pago não é obrigatório enquanto não houver cobrança online nem recorrências ativas.',
+            $gatewayRequired
+        );
         $add('mail_config', !empty(config('mail.default')), 'Configuração de e-mail disponível.', false);
         $add('saas_tables', Schema::hasTable('saas_notifications') || Schema::hasTable('saas_plans'), 'Estruturas SaaS disponíveis.', false);
 

@@ -1,4 +1,38 @@
-# PRUMO 2.7.26
+# PRUMO 2.7.29
+
+
+## Financeiro SaaS configurável
+
+- a tela **Financeiro SaaS** agora une acompanhamento, configuração e diagnóstico da cobrança;
+- Mercado Pago pode ser ativado/desativado pelo painel, com controle separado para novas renovações automáticas;
+- Access Token e segredo do webhook são armazenados com criptografia do Laravel; `.env` permanece como fallback e pode ser retomado removendo o override do painel;
+- antecedência de fatura, dias de tolerância e janela antirreplay do webhook são configuráveis sem editar arquivo no servidor;
+- botão **Testar Mercado Pago** valida a credencial ativa contra a API;
+- diagnóstico informa último teste, último webhook, última cobrança, última execução do monitor, recorrências autorizadas e falhas dos últimos 7 dias;
+- botão **Executar monitor agora** reutiliza o mesmo `SaasMonitorService` executado pelo scheduler;
+- gateway, billing, webhook e readiness usam a mesma fonte central `SaasBillingSettingsService`;
+- planos são apenas resumidos nessa tela e continuam editáveis somente em **Empresas e planos**;
+- migration nova `2026_08_24_000030_create_saas_billing_settings`; nenhuma dependência nova.
+
+## Cobrança recorrente e financeiro profissional preservados
+
+- renovação automática SaaS via Mercado Pago reutilizando o checkout/fatura/assinatura existentes;
+- faturas locais geradas antes do vencimento e ciclo automático `active → past_due → suspended`, com recuperação após pagamento aprovado;
+- processamento idempotente dos webhooks `payment`, `subscription_preapproval` e `subscription_authorized_payment`;
+- repasse profissional selecionável por comissão ou período e **Meus repasses** no Mobile profissional.
+
+## Base preservada da 2.7.27
+
+## Hardening de produção
+
+- `X-Request-ID` passa a correlacionar requisições Web/API e logs; respostas JSON de validação devolvem o identificador para suporte.
+- o logger existente registra requisições acima de `PRUMO_SLOW_REQUEST_MS`, sem novo canal ou banco de telemetria;
+- health/readiness validam permissões reais de `bootstrap/cache` e `storage`, informam a restrição de `proc_open` e conferem InnoDB nas tabelas críticas da agenda em produção;
+- a Central amplia o diagnóstico já existente para cobrir Laravel, release, API publicada e `latest.json`;
+- agendamento, expediente e bloqueios passam a compartilhar lock transacional do profissional, evitando corrida entre operações concorrentes;
+- bloqueios sobrepostos a atendimento ou outro bloqueio são recusados em vez de gerar registros redundantes;
+- `scripts/deploy-production.sh` adiciona staging, backup, gates, troca por release e rollback de código sem substituir os comandos Artisan já existentes;
+- nenhuma migration e nenhuma dependência nova.
 
 ## Português do Brasil e mensagens de validação
 
@@ -136,7 +170,7 @@
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2726`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2729`.
 
 ## Administração e experiência Mobile
 
@@ -148,16 +182,16 @@
 
 ## Identificação
 
-- versão do aplicativo: `2.7.26`;
-- Android `versionCode`: `27026`;
-- iOS `buildNumber`: `27026`;
-- cache PWA: `prumo-shell-v2726`;
+- versão do aplicativo: `2.7.29`;
+- Android `versionCode`: `27029`;
+- iOS `buildNumber`: `27029`;
+- cache PWA: `prumo-shell-v2729`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 
 ## Banco de dados
 
-Esta release operacional não cria novas migrations. Mesmo assim, no servidor execute o fluxo padrão para garantir que nenhuma migration anterior ficou pendente:
+Esta release cria duas migrations evolutivas para recorrência/faturas e catálogo comercial. No servidor execute o fluxo padrão:
 
 ```bash
 php artisan migrate --force

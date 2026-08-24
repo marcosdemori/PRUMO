@@ -61,6 +61,28 @@ class ProductionReadinessTest extends TestCase
         $this->get(route('health.ready'))->assertOk()->assertJsonPath('ok',true);
     }
 
+
+    public function test_request_context_returns_and_reuses_request_id(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $this->withHeader('X-Request-ID', 'prumo-test-request-123')
+            ->get(route('health.ready'))
+            ->assertOk()
+            ->assertHeader('X-Request-ID', 'prumo-test-request-123');
+    }
+
+    public function test_validation_json_includes_request_id_for_support(): void
+    {
+        $this->seed(DemoSeeder::class);
+
+        $response = $this->withHeader('X-Request-ID', 'mobile-validation-123')
+            ->postJson('/api/v1/mobile/auth/login', []);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('request_id', 'mobile-validation-123');
+    }
+
     public function test_production_readiness_uses_cached_gateway_configuration(): void
     {
         $this->seed(DemoSeeder::class);

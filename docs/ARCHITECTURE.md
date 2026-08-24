@@ -46,3 +46,31 @@ MariaDB/MySQL com migrations Laravel. O snapshot `database/schema/prumo.sql` é 
 ## Workspace Android local (2.7.22)
 
 O build Android local é isolado em `<drive>:\MobileApp\PRUMO\build`, uma cópia física curta da pasta `mobile`. Não há junction ou SUBST. Expo/Codegen/Gradle/CMake/Ninja trabalham na mesma identidade de caminho, enquanto caches Gradle/npm/Expo permanecem em `<drive>:\MobileApp\PRUMO\cache`. Artefatos e logs são copiados de volta para a árvore original. A raiz gerada possui quota automática de 8 GB, verificada no máximo a cada 24 horas; temporários por execução são descartados no encerramento e caches CMake são renovados quando as dependências mudam.
+
+## Hardening de produção (2.7.27)
+
+- `RequestContext` é middleware global e concentra `X-Request-ID` + detecção de requisições lentas no logger já existente.
+- `HealthService` é a fonte única de saúde para banco, cache e diretórios graváveis; serviços Enterprise de health/release passaram a delegar para ele em vez de repetir probes.
+- `AppointmentBookingService`, `ScheduleController` e `AvailabilityService` compartilham a mesma regra transacional por profissional: reserva, bloqueio e expediente são serializados pela linha de `professionals` antes de confirmar mudanças concorrentes.
+- `ProductionReadinessService` reutiliza o health central e acrescenta checks específicos de produção, como migrations, backup, scheduler e InnoDB nas tabelas críticas da agenda.
+- `scripts/deploy-production.sh` é uma camada operacional sobre os mesmos gates/backup do projeto; não contém regras de negócio e não substitui Artisan.
+
+## Cobrança SaaS e repasses (2.7.28)
+
+- `SaasBillingService` é a fonte única do ciclo financeiro SaaS e reutiliza planos, assinatura, checkout, fatura, eventos e notificações existentes.
+- `PaymentGateway` abstrai checkout avulso e assinatura recorrente; o adaptador Mercado Pago usa `/preapproval`, `/preapproval/{id}` e `/authorized_payments/{id}`.
+- `MercadoPagoWebhookController` apenas valida/deduplica eventos, consulta o provedor e delega a mutação financeira ao `SaasBillingService`; eventos de assinatura e fatura podem chegar fora de ordem e autorização sem pagamento não altera o plano vigente.
+- `SaasPlanCatalog` concentra as regras comerciais padrão para fresh install, sincronização e demo, evitando três cópias de preço/trial/limites.
+- `FinanceService::payCommissions()` continua sendo o único fluxo de repasse profissional; seleção de IDs e período são filtros do mesmo pagamento transacional, não um segundo mecanismo.
+- `CommissionPayment` + `CommissionPaymentItem` permanecem o razão de cada repasse e são reutilizados pela Web e pelo Mobile profissional.
+
+
+
+## Configuração do Financeiro SaaS (2.7.29)
+
+- `SaasBillingSettingsService` é a fonte única das configurações efetivas do billing; valores persistidos no painel têm prioridade e `.env` é fallback de compatibilidade.
+- `SaasBillingSetting` guarda somente configuração global da plataforma e segredos com cast `encrypted`; não replica dados de plano, assinatura ou fatura.
+- `MercadoPagoPaymentGateway`, `SaasBillingService`, `MercadoPagoWebhookController` e `ProductionReadinessService` consomem essa mesma fonte.
+- O interruptor de cobrança controla **novas** operações; contratos já autorizados continuam podendo receber webhook, sincronizar e ser cancelados usando a credencial configurada.
+- `SaasMonitorService` continua único e agora registra a última execução na configuração para diagnóstico; o botão da UI chama o mesmo serviço.
+- Planos continuam editados em **Empresas e planos**; o Financeiro SaaS só os consulta para não duplicar a regra comercial.

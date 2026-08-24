@@ -22,7 +22,7 @@ class MobileApplicationTest extends TestCase
         $this->getJson('/api/v1/mobile/status')
             ->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('version', '2.7.26')
+            ->assertJsonPath('version', '2.7.27')
             ->assertJsonPath('api', 'v1/mobile')
             ->assertJsonPath('api_revision', 1);
     }
@@ -106,11 +106,11 @@ class MobileApplicationTest extends TestCase
         $package=json_decode(file_get_contents(base_path('mobile/package.json')),true);
         $app=json_decode(file_get_contents(base_path('mobile/app.json')),true);
         $this->assertSame('expo-router/entry',$package['main']);
-        $this->assertSame('2.7.26',$package['version']);
-        $this->assertSame('2.7.26',$app['expo']['version']);
-        $this->assertSame(27026,$app['expo']['android']['versionCode']);
+        $this->assertSame('2.7.27',$package['version']);
+        $this->assertSame('2.7.27',$app['expo']['version']);
+        $this->assertSame(27027,$app['expo']['android']['versionCode']);
         $this->assertSame('resize',$app['expo']['android']['softwareKeyboardLayoutMode']);
-        $this->assertSame('27026',$app['expo']['ios']['buildNumber']);
+        $this->assertSame('27027',$app['expo']['ios']['buildNumber']);
         $this->assertStringContainsString('npx --yes eas-cli@latest build',$package['scripts']['build:android:preview']);
         $this->assertStringContainsString('--no-wait',$package['scripts']['build:android:preview']);
         $this->assertSame('marcosdemori',$app['expo']['owner']);

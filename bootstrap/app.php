@@ -13,6 +13,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\AuditTenantMutation;
 use App\Http\Middleware\AuthenticateClientApp;
 use App\Http\Middleware\AuthenticateStaffApp;
+use App\Http\Middleware\RequestContext;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->validateCsrfTokens(except: ['webhooks/mercadopago']);
+        $middleware->append(RequestContext::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->alias([
             'platform.admin' => EnsurePlatformAdmin::class,
@@ -46,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json([
                 'message' => is_string($first) && $first !== '' ? $first : 'Confira os dados informados e tente novamente.',
                 'errors' => $errors,
+                'request_id' => $request->attributes->get('request_id'),
             ], $exception->status);
         });
         $exceptions->render(function (QueryException $exception, Request $request) {

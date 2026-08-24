@@ -129,3 +129,36 @@ PRUMO.bat mobile hostinger-activate
 ```
 
 A ativação repete o diagnóstico da API, confirma que o APK remoto corresponde ao pacote local e só então envia `latest.json`. Não é necessário recompilar o APK.
+
+## Deploy protegido por releases
+
+Para reduzir o risco de arquivos parcialmente enviados no Laravel, a base inclui `scripts/deploy-production.sh`. O script não cria uma segunda lógica de aplicação: ele reutiliza os gates existentes (`validate_release.php`, `prumo:backup`, `prumo:production-check` e `prumo:commercial-check`) e apenas organiza a troca do código em releases versionadas.
+
+O layout é opt-in. Enquanto `noprumo` for um diretório físico, o fluxo manual atual continua funcionando. A inicialização do modo por releases exige confirmação explícita e deve ser feita apenas em uma janela de manutenção:
+
+```bash
+cd /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+bash scripts/deploy-production.sh status --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+
+PRUMO_DEPLOY_CONFIRM=ATOMIC bash scripts/deploy-production.sh init \
+  --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+```
+
+Depois da inicialização, envie o ZIP da nova versão para uma pasta fora do `noprumo` ativo e execute:
+
+```bash
+bash /home/u412174530/domains/megaonline.app.br/public_html/noprumo/scripts/deploy-production.sh deploy \
+  --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo \
+  --archive /home/u412174530/PRUMO_RELEASE.zip
+```
+
+O fluxo prepara a release em diretório isolado, reutiliza `.env` e `storage` compartilhados, instala dependências, valida a estrutura, cria backup, entra em manutenção, executa migrations/caches/gates e só então troca o symlink do código ativo. Se o health HTTP falhar após a ativação, o código anterior é restaurado automaticamente. Migrations nunca são revertidas de forma automática.
+
+Rollback somente do código:
+
+```bash
+bash scripts/deploy-production.sh rollback \
+  --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+```
+
+Use `status` a qualquer momento para conferir a release ativa e a anterior. O script mantém por padrão as cinco releases mais recentes.

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.26</h1>
+  <h1>PRUMO v2.7.29</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -36,18 +36,17 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.26
+## Destaques da 2.7.29
 
-- interface Web/PWA/Mobile revisada para português do Brasil, eliminando termos visíveis em inglês que ainda restavam;
-- validações Laravel agora possuem traduções locais em `pt_BR`, evitando mensagens como `validation.required` e `(and 1 more error)`;
-- API JSON devolve a primeira mensagem de validação traduzida e o Mobile também sanitiza respostas de backends antigos;
-- termos estrangeiros visíveis ao usuário foram substituídos por equivalentes naturais em português;
-- estados técnicos de assinatura, pagamentos, auditoria, prioridades e perfis são convertidos por um catálogo central de rótulos antes da renderização;
-- mensagens de cópia de segurança, migrações, implantação e diagnóstico operacional foram padronizadas em português;
-- máscaras brasileiras de WhatsApp e nascimento continuam ativas no Mobile;
-- publicação Hostinger mantém validação SHA-256, release atômico e reaproveitamento de `dist/mobile` sem recompilar;
-- build Android continua em `D:\MobileApp\PRUMO\build`, com caches dedicados, quota de 8 GB e Ninja 1.13.2;
-- nenhuma migration e nenhuma dependência nova.
+- **Financeiro SaaS** passa a configurar o Mercado Pago e as regras do ciclo de cobrança na própria tela administrativa;
+- Chave de acesso e segredo do webhook são armazenados criptografados e o `.env` permanece como fallback;
+- novo botão **Testar Mercado Pago** valida a credencial real sem expor o segredo;
+- diagnóstico integrado mostra último webhook, última cobrança, último monitor, recorrências ativas e falhas recentes;
+- o monitor SaaS pode ser executado manualmente pela mesma tela e continua agendado diariamente;
+- `SaasBillingSettingsService` centraliza a configuração efetiva usada por gateway, billing, webhook e prontidão de produção;
+- planos não ganharam uma segunda tela de edição: o Financeiro exibe resumo e direciona para a gestão existente em **Empresas e planos**;
+- cobrança recorrente, faturas, tolerância, suspensão e repasses profissionais da 2.7.28 permanecem no mesmo fluxo;
+- nova migration de configuração SaaS; nenhuma dependência nova.
 
 ## Visão geral
 
@@ -362,9 +361,9 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.26`
-- release: `2.7.26`
-- versionCode/buildNumber: `27026`
+- versão do aplicativo: `2.7.29`
+- release: `2.7.29`
+- versionCode/buildNumber: `27029`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

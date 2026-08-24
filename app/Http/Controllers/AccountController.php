@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CompanySubscription;
 use App\Models\SaasBillingEvent;
+use App\Models\SaasInvoice;
 use App\Models\SaasPlan;
 use App\Models\SaasPlanChangeRequest;
 use App\Services\OnboardingService;
+use App\Services\SaasBillingService;
 use App\Services\SaasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use App\Models\SaasCheckout;
-use App\Services\PaymentGateway;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Throwable;
 
 class AccountController extends Controller
 {
@@ -29,7 +30,7 @@ class AccountController extends Controller
         return view('account.status', compact('state', 'subscription', 'usage', 'onboarding'));
     }
 
-    public function plan(SaasService $saas): View
+    public function plan(SaasService $saas, SaasBillingService $billing): View
     {
         $user = Auth::user();
         abort_unless($user && $user->company_id, 403);
@@ -41,54 +42,68 @@ class AccountController extends Controller
             ->latest('occurred_at')->latest('id')->limit(12)->get();
         $pendingRequest = SaasPlanChangeRequest::with(['currentPlan','requestedPlan'])
             ->where('company_id', $user->company_id)->where('status', 'pending')->latest('id')->first();
+        $openInvoices = SaasInvoice::where('company_id',$user->company_id)
+            ->whereIn('status',['pending','failed'])->orderBy('due_date')->limit(12)->get();
+        $recurringCheckout = $subscription ? ($billing->pendingRecurringCheckout($user->company_id) ?: $billing->recurringCheckout($subscription)) : $billing->pendingRecurringCheckout($user->company_id);
 
-        return view('account.plan', compact('subscription', 'usage', 'plans', 'billingEvents', 'pendingRequest'));
+        return view('account.plan', compact('subscription', 'usage', 'plans', 'billingEvents', 'pendingRequest', 'openInvoices', 'recurringCheckout'));
     }
 
-    public function checkout(\App\Models\SaasPlan $plan, PaymentGateway $gateway): RedirectResponse
+    public function checkout(SaasPlan $plan, SaasBillingService $billing): RedirectResponse
     {
         $user = Auth::user();
         abort_unless($user && $user->company_id && in_array($user->role, ['owner','admin'], true), 403);
         abort_unless($plan->active, 404);
 
-        $checkout = SaasCheckout::create([
-            'company_id' => $user->company_id,
-            'saas_plan_id' => $plan->id,
-            'status' => 'creating',
-            'gateway' => config('services.mercadopago.enabled') ? 'mercadopago' : 'manual',
-            'amount' => $plan->monthly_price,
-        ]);
-
         try {
-            $data = $gateway->createCheckout([
-                'company_id' => $user->company_id,
-                'plan_id' => $plan->id,
-                'plan_name' => $plan->name,
-                'amount' => $plan->monthly_price,
-                'external_reference' => $checkout->id,
-                'payer_email' => $user->email,
-            ]);
-            $checkout->update([
-                'status' => $data['status'] ?? 'pending',
-                'external_id' => $data['id'] ?? null,
-                'metadata' => [
-                    'checkout_url' => $data['url'] ?? null,
-                    'sandbox_url' => $data['sandbox_url'] ?? null,
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            $checkout->update(['status'=>'failed','metadata'=>['error'=>$e->getMessage()]]);
+            $checkout = $billing->startRecurringSubscription($user->company_id, $plan, $user);
+        } catch (Throwable $e) {
+            if ($e instanceof \Illuminate\Validation\ValidationException) throw $e;
             report($e);
-            return back()->withErrors(['checkout' => 'Não foi possível iniciar o pagamento online. Verifique a configuração do provedor de pagamentos.']);
+            return back()->withErrors(['checkout'=>'Não foi possível iniciar a renovação automática. Verifique a configuração do Mercado Pago e tente novamente.']);
         }
 
-        if (! empty($data['url'])) {
-            return redirect()->away($data['url']);
-        }
-        return back()->with('success','Pagamento online PRUMO criado: '.$checkout->external_id);
+        $url = data_get($checkout->metadata,'checkout_url');
+        if ($url) return redirect()->away($url);
+        return back()->with('success','Assinatura recorrente criada. Conclua a autorização no Mercado Pago para ativar a renovação automática.');
     }
 
-    public function requestPlanChange(Request $request): RedirectResponse
+    public function payInvoice(SaasInvoice $invoice, SaasBillingService $billing): RedirectResponse
+    {
+        $user = Auth::user();
+        abort_unless($user && $user->company_id && in_array($user->role,['owner','admin'],true),403);
+        abort_unless($invoice->company_id === $user->company_id,404);
+
+        try {
+            $checkout = $billing->createInvoiceCheckout($invoice,$user);
+        } catch (Throwable $e) {
+            if ($e instanceof \Illuminate\Validation\ValidationException) throw $e;
+            report($e);
+            return back()->withErrors(['invoice'=>'Não foi possível iniciar o pagamento desta fatura.']);
+        }
+
+        $url=data_get($checkout->metadata,'checkout_url');
+        if ($url) return redirect()->away($url);
+        return back()->with('success','Cobrança preparada. Aguarde a confirmação do pagamento.');
+    }
+
+    public function cancelRecurring(Request $request, SaasBillingService $billing): RedirectResponse
+    {
+        $user=Auth::user();
+        abort_unless($user && $user->company_id && in_array($user->role,['owner','admin'],true),403);
+        $subscription=CompanySubscription::where('company_id',$user->company_id)->firstOrFail();
+        $scope=$request->validate(['scope'=>['nullable',Rule::in(['pending','all'])]])['scope'] ?? 'all';
+        try {
+            $billing->cancelRecurringSubscription($subscription, $scope === 'pending');
+        } catch (Throwable $e) {
+            if ($e instanceof \Illuminate\Validation\ValidationException) throw $e;
+            report($e);
+            return back()->withErrors(['subscription'=>'Não foi possível cancelar a renovação automática no Mercado Pago.']);
+        }
+        return back()->with('success',$scope === 'pending' ? 'Autorização pendente cancelada. A renovação já existente, se houver, foi preservada.' : 'Renovação automática cancelada. O acesso permanece válido até o fim do período já pago.');
+    }
+
+    public function requestPlanChange(Request $request, SaasBillingService $billing): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user && $user->company_id && in_array($user->role, ['owner','admin'], true), 403);
@@ -98,6 +113,9 @@ class AccountController extends Controller
             'message' => ['nullable','string','max:1000'],
         ]);
         $currentPlanId = $user->company?->subscription?->saas_plan_id;
+        if ($billing->pendingRecurringCheckout($user->company_id)) {
+            return back()->withErrors(['saas_plan_id'=>'Já existe uma autorização ou mudança de plano online em andamento. Cancele essa tentativa antes de abrir uma solicitação manual.']);
+        }
         if ((int) $currentPlanId === (int) $data['saas_plan_id']) {
             return back()->withErrors(['saas_plan_id' => 'Este já é o plano atual da sua empresa.']);
         }

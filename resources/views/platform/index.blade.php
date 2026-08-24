@@ -34,7 +34,7 @@
 </aside>
 </div>
 
-<section class="panel mt-panel">
+<section class="panel mt-panel" id="planos-saas">
 <div class="panel-head"><div><p class="eyebrow">PLANOS</p><h2>Planos SaaS</h2></div></div>
 <div class="plan-admin-grid">
 @foreach($plans as $plan)
@@ -48,7 +48,7 @@
 @endforeach
 <form class="plan-admin-card new-plan" method="post" action="{{ route('platform.plans.store') }}">@csrf
     <strong>Novo plano</strong><input name="name" placeholder="Nome" required><input name="slug" placeholder="slug" required><textarea name="description" rows="2" placeholder="Descrição"></textarea>
-    <div class="form-row"><label>Mensalidade<input type="number" name="monthly_price" min="0" step="0.01" value="0"></label><label>Período de teste<input type="number" name="trial_days" min="0" max="90" value="14"></label></div>
+    <div class="form-row"><label>Mensalidade<input type="number" name="monthly_price" min="0" step="0.01" value="0"></label><label>Período de teste<input type="number" name="trial_days" min="0" max="90" value="7"></label></div>
     <div class="plan-limits"><label>Unidades<input name="max_branches" type="number" min="1"></label><label>Usuários<input name="max_users" type="number" min="1"></label><label>Profissionais<input name="max_professionals" type="number" min="1"></label><label>Agend./mês<input name="max_monthly_appointments" type="number" min="1"></label></div>
     <input type="hidden" name="sort_order" value="10"><label class="check"><input type="checkbox" name="active" value="1" checked><span>Ativo</span></label><button class="btn primary">Criar plano</button>
 </form>

@@ -5,7 +5,7 @@ namespace App\Support;
 final class UiLabel
 {
     private const STATUS = [
-        'active' => 'Ativo', 'inactive' => 'Inativo', 'pending' => 'Pendente', 'paid' => 'Pago',
+        'active' => 'Ativo', 'authorized' => 'Autorizado', 'inactive' => 'Inativo', 'pending' => 'Pendente', 'paid' => 'Pago',
         'cancelled' => 'Cancelado', 'canceled' => 'Cancelado', 'completed' => 'Concluído', 'failed' => 'Falhou',
         'sent' => 'Enviado', 'sending' => 'Enviando', 'scheduled' => 'Agendado', 'confirmed' => 'Confirmado',
         'in_service' => 'Em atendimento', 'no_show' => 'Faltou', 'open' => 'Aberto', 'closed' => 'Finalizado',
@@ -16,7 +16,7 @@ final class UiLabel
         'processed' => 'Processado', 'received' => 'Recebido', 'ignored' => 'Ignorado', 'error' => 'Erro',
         'refunded' => 'Reembolsado', 'authorized' => 'Autorizado', 'created' => 'Criado', 'queued' => 'Na fila',
         'rewarded' => 'Recompensado', 'delivered' => 'Entregue', 'disabled' => 'Desativado',
-        'in_process' => 'Em processamento', 'charged_back' => 'Estornado',
+        'in_process' => 'Em processamento', 'charged_back' => 'Estornado', 'paused' => 'Pausado',
     ];
 
     private const TYPE = [
@@ -31,6 +31,8 @@ final class UiLabel
         'recovery' => 'Recuperação', 'birthday' => 'Aniversário', 'waitlist' => 'Lista de espera',
         'conversation' => 'Atendimento', 'login_failed' => 'Falha de acesso', 'login_success' => 'Acesso realizado',
         'google_login_success' => 'Acesso com Google realizado', 'logout' => 'Saída do sistema',
+        'invoice_created' => 'Fatura criada', 'payment_pending' => 'Pagamento pendente',
+        'subscription_suspended' => 'Assinatura suspensa', 'subscription_recurring_cancelled' => 'Renovação automática cancelada',
     ];
 
     private const ROLE = [
@@ -51,6 +53,10 @@ final class UiLabel
     private const HEALTH_CHECK = [
         'database' => 'Banco de dados',
         'storage' => 'Armazenamento de arquivos',
+        'bootstrap_cache' => 'Cache de inicialização do Laravel',
+        'storage_framework' => 'Diretórios internos do framework',
+        'storage_logs' => 'Diretório de logs',
+        'storage_private' => 'Armazenamento privado',
         'cache' => 'Memória temporária',
         'queue_configured' => 'Fila de processamento configurada',
         'mail_configured' => 'Envio de e-mails configurado',
@@ -66,6 +72,9 @@ final class UiLabel
         'subscription.updated' => 'Assinatura atualizada',
         'plan.created' => 'Plano criado',
         'plan.updated' => 'Plano atualizado',
+        'saas.billing_settings.updated' => 'Configuração financeira SaaS atualizada',
+        'saas.mercadopago.connection_tested' => 'Conexão Mercado Pago testada',
+        'saas.monitor.executed' => 'Monitor SaaS executado',
     ];
 
     public static function status(?string $value): string { return self::map($value, self::STATUS, 'Situação não reconhecida'); }

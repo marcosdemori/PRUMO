@@ -39,19 +39,8 @@ class AppointmentBookingService
         $start = $start->copy()->seconds(0);
         $end = $start->copy()->addMinutes((int) $service->duration_minutes);
 
-        if (! $walkIn && ! $this->availability->isAvailable($professional, $service, $start)) {
-            throw ValidationException::withMessages(['scheduled_at' => 'Esse horário não está mais disponível. Escolha outro.']);
-        }
-
-        if ($walkIn) {
-            $blocked = ScheduleBlock::where('company_id', $company->id)
-                ->where('professional_id', $professional->id)
-                ->where('starts_at', '<', $end)
-                ->where('ends_at', '>', $start)
-                ->exists();
-            if ($blocked) {
-                throw ValidationException::withMessages(['scheduled_at' => 'Existe um bloqueio/folga nesse intervalo.']);
-            }
+        if (! $walkIn && $start->lte(now())) {
+            throw ValidationException::withMessages(['scheduled_at' => 'Escolha um horário futuro.']);
         }
 
         $appointment = DB::transaction(function () use ($company, $client, $professional, $service, $start, $end, $source, $changedByUserId, $notes, $walkIn, $matchWaitlist) {
@@ -59,7 +48,29 @@ class AppointmentBookingService
 
             // Serializa reservas do mesmo profissional para impedir corrida quando dois
             // clientes tentam ocupar o mesmo intervalo ao mesmo tempo.
-            Professional::where('company_id', $company->id)->whereKey($professional->id)->lockForUpdate()->firstOrFail();
+            $lockedProfessional = Professional::where('company_id', $company->id)
+                ->whereKey($professional->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $lockedProfessional->active) {
+                throw ValidationException::withMessages(['professional_id' => 'Este profissional não está disponível para novos agendamentos.']);
+            }
+
+            if (! $walkIn && ! $this->availability->isWithinWorkingHours($lockedProfessional, $service, $start)) {
+                throw ValidationException::withMessages(['scheduled_at' => 'Esse horário não está mais disponível. Escolha outro.']);
+            }
+
+            $blocked = ScheduleBlock::where('company_id', $company->id)
+                ->where('professional_id', $professional->id)
+                ->where('starts_at', '<', $end)
+                ->where('ends_at', '>', $start)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($blocked) {
+                throw ValidationException::withMessages(['scheduled_at' => 'Existe um bloqueio/folga nesse intervalo.']);
+            }
 
             $conflict = Appointment::where('company_id', $company->id)
                 ->where('professional_id', $professional->id)

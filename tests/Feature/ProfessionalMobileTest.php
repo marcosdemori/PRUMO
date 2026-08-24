@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Appointment;
+use App\Models\Commission;
 use App\Models\Professional;
 use App\Models\User;
+use App\Services\FinanceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -57,4 +59,33 @@ class ProfessionalMobileTest extends TestCase
         $this->actingAs($owner)->patch(route('settings.users.professional',$barber),['professional_id'=>$professional->id])->assertRedirect();
         $this->assertDatabaseHas('professionals',['id'=>$professional->id,'user_id'=>$barber->id]);
     }
+
+    public function test_professional_mobile_lists_recorded_commission_payments(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $professional=Professional::where('name','Carlos')->firstOrFail();
+        Commission::where('professional_id',$professional->id)->where('status','pending')->firstOrFail();
+        $owner=User::where('email','admin@prumo.local')->firstOrFail();
+        app(FinanceService::class)->payCommissions($professional,$owner,'pix','repasse-teste');
+
+        $user=User::create([
+            'company_id'=>$professional->company_id,
+            'branch_id'=>$professional->branch_id,
+            'name'=>'Carlos Repasses',
+            'email'=>'carlos-repasses@app.test',
+            'password'=>Hash::make('SenhaProfissional123!'),
+            'role'=>'barber',
+            'active'=>true,
+        ]);
+        $professional->update(['user_id'=>$user->id]);
+        $token=$this->postJson('/api/v1/mobile/staff/auth/login',[
+            'email'=>$user->email,
+            'password'=>'SenhaProfissional123!',
+        ])->assertOk()->json('token');
+
+        $response=$this->withToken($token)->getJson('/api/v1/mobile/staff/commissions')->assertOk();
+        $response->assertJsonPath('payments.0.reference','repasse-teste');
+        $this->assertNotEmpty($response->json('payments.0.items'));
+    }
+
 }

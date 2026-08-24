@@ -1399,6 +1399,7 @@ if exist "mobile\scripts\Gerar-Apk.ps1" (echo [OK] gerador Mobile unificado enco
 if exist "scripts\configure-android-signing.ps1" (echo [OK] gerenciador de assinatura Android encontrado.) else (echo [PENDENTE] gerenciador de assinatura Android ausente.)
 if exist "%USERPROFILE%\.prumo\android\signing.env" (echo [OK] assinatura Android persistente configurada.) else (echo [INFO] assinatura Android local ainda nao configurada.)
 if exist "scripts\publish-mobile-hostinger.ps1" (echo [OK] publicador Hostinger unificado encontrado.) else (echo [PENDENTE] publicador Hostinger ausente.)
+if exist "scripts\deploy-production.sh" (echo [OK] deploy protegido Linux/Hostinger encontrado.) else (echo [PENDENTE] deploy protegido Linux/Hostinger ausente.)
 echo.
 if exist ".env" (
   echo [BANCO]
@@ -1407,10 +1408,32 @@ if exist ".env" (
   echo [PENDENTE] .env nao existe; banco nao testado.
 )
 echo.
+echo [LARAVEL]
+if exist "vendor\autoload.php" (
+  if exist ".env" (
+    php artisan prumo:about
+    php artisan prumo:production-check
+    if errorlevel 1 echo [AVISO] O ambiente Laravel possui pendencias criticas.
+  ) else (
+    echo [INFO] Diagnostico Laravel dispensado sem .env.
+  )
+) else (
+  echo [INFO] Diagnostico Laravel dispensado sem vendor.
+)
+echo.
 echo [RELEASE]
 php scripts\validate_release.php
 set "QUALITY_RC=!errorlevel!"
 if "!QUALITY_RC!"=="0" (echo [OK] Gate estrutural aprovado.) else (echo [AVISO] Gate estrutural encontrou pendencias.)
+echo.
+echo [PRODUCAO]
+where powershell.exe >nul 2>&1
+if not errorlevel 1 (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\scripts\check_production_mobile.ps1" -BaseUrl "%MOBILE_PROD_URL%" -ExpectedVersion "%APP_VERSION%"
+  if errorlevel 1 echo [AVISO] Producao ainda nao esta totalmente alinhada com esta base.
+) else (
+  echo [INFO] Diagnostico remoto dispensado sem PowerShell.
+)
 pause
 goto :MENU_MAIN
 

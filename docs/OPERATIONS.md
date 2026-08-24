@@ -84,12 +84,50 @@ Se a comanda mudar após gerar o PIX, gere uma nova cobrança. Benefícios/pacot
 
 ## Cobrança SaaS com Mercado Pago
 
-A v2.4.2 suporta Checkout Pro com ativação de assinatura exclusivamente após confirmação server-to-server do pagamento. Configure no ambiente de produção:
+A 2.7.29 mantém o Checkout Pro e a renovação automática da 2.7.28, mas a configuração principal passa a ser feita em **Plataforma → Financeiro SaaS**. A interface permite ativar cobrança, autorizar novas recorrências, gravar credenciais criptografadas, ajustar antecedência/tolerância e testar a conexão.
+
+O `.env` continua como fallback para instalações existentes e para recuperação operacional:
 
 ```env
 MERCADOPAGO_ENABLED=true
 MERCADOPAGO_ACCESS_TOKEN=APP_USR-...
 MERCADOPAGO_WEBHOOK_SECRET=...
+MERCADOPAGO_WEBHOOK_TOLERANCE_SECONDS=300
+PRUMO_SAAS_INVOICE_LEAD_DAYS=7
+PRUMO_SAAS_GRACE_DAYS=10
+PRUMO_SAAS_RECURRING_ENABLED=true
 ```
 
-Webhook público do PRUMO: `https://noprumo.megaonline.app.br/webhooks/mercadopago`. O endpoint valida a assinatura HMAC, persiste idempotência e consulta o pagamento na API antes de alterar qualquer assinatura. Nunca use apenas o retorno do navegador como prova de pagamento.
+Quando uma credencial é salva no painel, ela tem prioridade sobre o `.env`. Para retornar ao fallback, marque a opção de remover a credencial salva. Nunca copie o valor descriptografado para logs ou documentação.
+
+Webhook público do PRUMO: `https://noprumo.megaonline.app.br/webhooks/mercadopago`.
+
+No painel **Suas integrações → Webhooks** do Mercado Pago, a mesma URL precisa receber estes tópicos:
+
+- `payment` — pagamentos do Checkout Pro e pagamentos vinculados às assinaturas;
+- `subscription_preapproval` — criação/alteração da assinatura;
+- `subscription_authorized_payment` — cada fatura/cobrança recorrente.
+
+O endpoint valida HMAC e janela temporal, persiste idempotência, consulta a entidade diretamente no Mercado Pago e só então altera o banco. Uma cobrança recorrente confere `BRL` e o valor do plano antes de renovar o período. Eventos podem chegar fora de ordem; ao receber uma fatura recorrente, o PRUMO sincroniza primeiro a assinatura remota correspondente.
+
+O scheduler já existente executa `prumo:saas-monitor` diariamente. Ele reaproveita `SaasBillingService` para criar a fatura local antes do vencimento, registrar inadimplência, manter tolerância e suspender o acesso somente ao final do prazo. O padrão de 10 dias acompanha a janela de retentativas da cobrança recorrente do Mercado Pago; ajuste por ambiente apenas se a política comercial exigir.
+
+Na troca online de plano, a recorrência anterior é cancelada antes de a nova ser vinculada localmente. A simples autorização da recorrência não troca o plano nem reativa acesso: o plano/período somente é confirmado quando a fatura recorrente chega com pagamento aprovado. Se o cancelamento remoto falhar, a nova autorização também é cancelada quando possível e o webhook retorna erro temporário para nova tentativa, evitando duas assinaturas cobrando simultaneamente. Tentativas repetidas de autorização enquanto outra está pendente são bloqueadas ou reutilizadas, sem criar uma segunda `preapproval`.
+
+Quando existe trial ou período já pago, a nova `preapproval` é programada para o próximo vencimento. O valor contratado fica registrado no `SaasCheckout` e é essa referência imutável que valida as cobranças futuras, portanto uma alteração posterior no preço público do plano não quebra assinaturas já autorizadas. Se uma nova autorização ainda estiver pendente durante uma recorrência antiga, ela pode ser cancelada isoladamente sem cancelar a renovação vigente.
+
+O proprietário pode pagar uma fatura em aberto manualmente pelo portal. Esse pagamento continua usando Checkout Pro e o mesmo webhook; nunca use o retorno do navegador como prova de pagamento.
+
+### Repasse de comissão
+
+**Financeiro → Comissões** continua usando `FinanceService::payCommissions()`. O administrador pode marcar comissões específicas, informar um período ou deixar os dois filtros vazios para pagar todo o saldo pendente. IDs selecionados têm prioridade sobre o período. O serviço bloqueia as comissões pendentes dentro da transação, cria um único `CommissionPayment`, vincula cada linha em `CommissionPaymentItem` e registra a saída de caixa quando a forma for dinheiro.
+
+O Mobile profissional consulta o mesmo razão e exibe **Meus repasses**, sem criar tabela ou cálculo paralelo.
+
+## Rastreabilidade de requisições
+
+Toda requisição Web/API recebe um `X-Request-ID`. Se o cliente já enviar um identificador válido, ele é preservado; caso contrário o PRUMO gera um UUID. O mesmo identificador entra no contexto dos logs e nas respostas JSON de validação, facilitando localizar uma ocorrência sem expor dados sensíveis.
+
+Requisições acima de `PRUMO_SLOW_REQUEST_MS` (padrão: `1200`) geram aviso no log com duração, rota, empresa e usuário quando disponíveis. Ajuste o limite no `.env` conforme a capacidade do servidor, sem criar um segundo logger ou arquivo paralelo.
+
+O `PRUMO.bat diagnostico` reaproveita o diagnóstico existente e agora inclui prontidão Laravel, versão/API de produção e situação do `latest.json` Android. No servidor, `php artisan prumo:production-check` também valida diretórios graváveis e, em MariaDB/MySQL, confirma InnoDB nas tabelas críticas da agenda.

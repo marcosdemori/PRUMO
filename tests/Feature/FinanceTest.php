@@ -57,4 +57,42 @@ class FinanceTest extends TestCase
         $this->assertSame(0,Commission::where('professional_id',$professional->id)->where('status','pending')->count());
         $this->assertDatabaseHas('commission_payment_items',['commission_payment_id'=>$payment->id,'commission_id'=>$commission->id]);
     }
+
+    public function test_commission_payout_can_pay_only_selected_items(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $user = User::where('email', 'admin@prumo.local')->firstOrFail();
+        $first = Commission::where('company_id',$user->company_id)->where('status','pending')->firstOrFail();
+        $professional = Professional::findOrFail($first->professional_id);
+        $second = Commission::create([
+            'company_id'=>$first->company_id,
+            'order_id'=>$first->order_id,
+            'order_item_id'=>$first->order_item_id,
+            'professional_id'=>$first->professional_id,
+            'calculation_type'=>$first->calculation_type,
+            'calculation_value'=>$first->calculation_value,
+            'base_amount'=>10,
+            'amount'=>5,
+            'status'=>'pending',
+            'generated_at'=>now(),
+        ]);
+
+        $payment = app(FinanceService::class)->payCommissions(
+            $professional,
+            $user,
+            'pix',
+            'parcial',
+            null,
+            [$first->id],
+        );
+
+        $this->assertSame('paid', $first->fresh()->status);
+        $this->assertSame('pending', $second->fresh()->status);
+        $this->assertSame(1, $payment->items->count());
+        $this->assertDatabaseHas('commission_payment_items', [
+            'commission_payment_id'=>$payment->id,
+            'commission_id'=>$first->id,
+        ]);
+    }
+
 }

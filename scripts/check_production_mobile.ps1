@@ -1,6 +1,7 @@
 param(
     [string]$BaseUrl = 'https://noprumo.megaonline.app.br',
-    [string]$ExpectedVersion = ''
+    [string]$ExpectedVersion = '',
+    [string]$ReleaseBaseUrl = 'https://updates.megaonline.app.br/android/prumo-app'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -109,6 +110,26 @@ foreach ($route in $authRoutes) {
         Write-Status 'ERRO' ("Nao foi possivel testar ${route}: $($_.Exception.Message)")
         $failed = $true
     }
+}
+
+
+try {
+    $releaseBase = $ReleaseBaseUrl.TrimEnd('/')
+    $manifest = Invoke-JsonGet "$releaseBase/latest.json"
+    $manifestVersion = [string]$manifest.version
+    $manifestBuild = [string]$manifest.versionCode
+    if ($manifestVersion) {
+        Write-Status 'INFO' ("Canal Android ativo: versao {0}; build {1}." -f $manifestVersion, $manifestBuild)
+        if ($ExpectedVersion -and $manifestVersion -ne $ExpectedVersion) {
+            Write-Status 'AVISO' ("O canal Android ainda anuncia {0}; backend/projeto esperado {1}." -f $manifestVersion, $ExpectedVersion)
+        }
+    }
+    else {
+        Write-Status 'AVISO' 'latest.json respondeu sem versao valida.'
+    }
+}
+catch {
+    Write-Status 'AVISO' ('Nao foi possivel consultar o canal Android latest.json: {0}' -f $_.Exception.Message)
 }
 
 Write-Host ''

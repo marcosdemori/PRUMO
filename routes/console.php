@@ -121,7 +121,7 @@ Artisan::command('prumo:platform-admin {email} {--name=Administrador PRUMO}', fu
 Schedule::command('prumo:heartbeat')->everyMinute()->withoutOverlapping(5);
 Artisan::command('prumo:saas-monitor', function (SaasMonitorService $monitor) {
     $result = $monitor->run();
-    $this->info('Alertas SaaS criados: '.$result['created']);
+    $this->info('SaaS: '.$result['invoices_created'].' fatura(s) criada(s), '.$result['past_due'].' cobrança(s) vencida(s), '.$result['suspended'].' assinatura(s) suspensa(s), '.$result['created'].' alerta(s) operacional(is).');
 })->purpose('Monitora vencimentos e pendencias SaaS');
 
 Schedule::command('prumo:automations')->everyFiveMinutes()->withoutOverlapping(10);

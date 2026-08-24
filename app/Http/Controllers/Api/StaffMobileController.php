@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AppointmentStatusHistory;
 use App\Models\Commission;
+use App\Models\CommissionPayment;
 use App\Models\Professional;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -114,9 +115,18 @@ class StaffMobileController extends Controller
     public function commissions(Request $request): JsonResponse
     {
         $professional=$request->attributes->get('staffProfessional');
-        if (! $professional) return response()->json(['professional'=>null,'month_total'=>0,'pending_total'=>0,'commissions'=>[]]);
+        if (! $professional) return response()->json(['professional'=>null,'month_total'=>0,'pending_total'=>0,'commissions'=>[],'payments'=>[]]);
         $items=Commission::with('order.client')->where('company_id',$professional->company_id)->where('professional_id',$professional->id)->whereBetween('generated_at',[now()->startOfMonth(),now()->endOfMonth()])->latest('generated_at')->limit(100)->get();
-        return response()->json(['professional'=>$professional,'month_total'=>(float)$items->sum('amount'),'pending_total'=>(float)$items->where('status','pending')->sum('amount'),'commissions'=>$items]);
+        $payments=CommissionPayment::with(['items.commission.order.client'])
+            ->where('company_id',$professional->company_id)->where('professional_id',$professional->id)
+            ->latest('paid_at')->limit(24)->get();
+        return response()->json([
+            'professional'=>$professional,
+            'month_total'=>(float)$items->sum('amount'),
+            'pending_total'=>(float)Commission::where('company_id',$professional->company_id)->where('professional_id',$professional->id)->where('status','pending')->sum('amount'),
+            'commissions'=>$items,
+            'payments'=>$payments,
+        ]);
     }
 
     public function action(Request $request, Appointment $appointment, PermissionService $permissions, OrderService $orders, AutomationService $automations, MobilePushService $push): JsonResponse
