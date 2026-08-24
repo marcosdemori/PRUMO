@@ -1,5 +1,10 @@
 # Arquitetura do PRUMO
 
+
+## Pipeline Mobile 2.7.30
+
+O workspace físico continua sendo a única raiz de build Android. A inicialização foi tornada limitada por tempo: quota recursiva com orçamento de 3 segundos, proteção adicional por espaço livre, cache de 24 horas da validação completa da árvore npm e Robocopy multithread. Essas otimizações não alteram a fonte de verdade do projeto nem criam um segundo workspace.
+
 ## Aplicação
 
 PRUMO é um monólito Laravel multiempresa. Regras de negócio, autenticação, painel, booking público, SaaS e APIs usadas pelo Mobile ficam na mesma aplicação.

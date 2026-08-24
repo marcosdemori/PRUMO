@@ -881,7 +881,7 @@ CREATE TABLE IF NOT EXISTS saas_plan_change_requests (
   CONSTRAINT saas_plan_change_requests_reviewed_by_platform_admin_id_foreign FOREIGN KEY (reviewed_by_platform_admin_id) REFERENCES platform_admins(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- v2.7.29 - configuração global do Financeiro SaaS (snapshot de referência; migrations são a fonte de verdade)
+-- v2.7.30 - configuração global do Financeiro SaaS (snapshot de referência; migrations são a fonte de verdade)
 CREATE TABLE IF NOT EXISTS saas_billing_settings (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   mercadopago_enabled TINYINT(1) NULL,

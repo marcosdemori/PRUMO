@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.29</h1>
+  <h1>PRUMO v2.7.30</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
@@ -36,17 +36,16 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.29
+## Destaques da 2.7.30
 
-- **Financeiro SaaS** passa a configurar o Mercado Pago e as regras do ciclo de cobrança na própria tela administrativa;
-- Chave de acesso e segredo do webhook são armazenados criptografados e o `.env` permanece como fallback;
-- novo botão **Testar Mercado Pago** valida a credencial real sem expor o segredo;
-- diagnóstico integrado mostra último webhook, última cobrança, último monitor, recorrências ativas e falhas recentes;
-- o monitor SaaS pode ser executado manualmente pela mesma tela e continua agendado diariamente;
-- `SaasBillingSettingsService` centraliza a configuração efetiva usada por gateway, billing, webhook e prontidão de produção;
-- planos não ganharam uma segunda tela de edição: o Financeiro exibe resumo e direciona para a gestão existente em **Empresas e planos**;
-- cobrança recorrente, faturas, tolerância, suspensão e repasses profissionais da 2.7.28 permanecem no mesmo fluxo;
-- nova migration de configuração SaaS; nenhuma dependência nova.
+- `mobile publish` não fica mais preso em uma varredura recursiva silenciosa do workspace logo após validar Node/npm;
+- a quota de 8 GB continua ativa, mas a medição profunda possui limite de 3 segundos e reaproveitamento por 24 horas;
+- espaço livre do drive é conferido rapidamente em toda execução e o workspace é recriado com segurança quando faltar espaço operacional;
+- validação completa por `npm ls` é reaproveitada por 24 horas quando o fingerprint das dependências continua igual;
+- mudanças reais de dependências continuam obrigando `npm ci` e validação completa;
+- Robocopy usa `/MT:8` na sincronização para `MobileApp\PRUMO`;
+- mensagens `[FAST]` indicam imediatamente o que a Central está fazendo nos pontos potencialmente demorados;
+- nenhuma migration e nenhuma dependência nova.
 
 ## Visão geral
 
@@ -361,9 +360,9 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 ## Mobile e Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.29`
-- release: `2.7.29`
-- versionCode/buildNumber: `27029`
+- versão do aplicativo: `2.7.30`
+- release: `2.7.30`
+- versionCode/buildNumber: `27030`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

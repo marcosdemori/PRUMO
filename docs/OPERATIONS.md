@@ -1,5 +1,10 @@
 # Operação e manutenção
 
+## Build Mobile 2.7.30 — caminho crítico rápido
+
+O `mobile publish` evita operações recursivas sem limite logo após validar Node/npm. A quota de `MobileApp\PRUMO` continua em 8 GB, mas a medição profunda tem orçamento de 3 segundos e resultado reaproveitado por 24 horas. A Central também consulta espaço livre do drive, reutiliza por 24 horas a validação `npm ls` quando o fingerprint não mudou e usa Robocopy `/MT:8`. Mensagens `[FAST]` aparecem antes dessas etapas para que a janela nunca pareça congelada.
+
+
 ## Scheduler
 
 Em produção, mantenha um único cron:

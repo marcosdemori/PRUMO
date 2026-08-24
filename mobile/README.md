@@ -65,8 +65,12 @@ PRUMO.bat mobile api
 `mobile/scripts/Gerar-Apk.ps1` centraliza a rotina que antes ficava espalhada pelo BAT:
 
 - valida Node.js/npm;
+- prepara o workspace com feedback `[FAST]`, sem varredura recursiva ilimitada logo após o preflight;
+- mantém a quota de 8 GB com medição profunda limitada a 3 segundos e proteção adicional por espaço livre;
+- sincroniza fontes com Robocopy multithread (`/MT:8`);
 - confere `package.json` x `package-lock.json`;
 - reaproveita `node_modules` pelo grafo real de dependencias, sem reinstalar por simples bump de versao;
+- reaproveita por 24 horas o `npm ls` completo quando fingerprint e módulos obrigatórios continuam válidos;
 - executa `npm ci` apenas quando as dependencias realmente mudam e repara lockfile fora de sincronia;
 - roda o typecheck;
 - localiza JDK 17+ e Android SDK;

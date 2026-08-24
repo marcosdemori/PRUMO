@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('prepare', 'check', 'start', 'debug', 'release', 'publish', 'studio', 'eas-apk', 'aab', 'clean')]
     [string]$BuildType = 'check',
     [string]$ApiUrl = ''
@@ -35,6 +35,9 @@ $script:ninjaReplacement = $null
 $script:dependenciesChanged = $false
 $script:physicalWorkspaceMaxBytes = [int64](8GB)
 $script:physicalWorkspaceQuotaHours = 24
+$script:physicalWorkspaceQuotaBudgetSeconds = 3
+$script:physicalWorkspaceMinFreeBytes = [int64](6GB)
+$script:dependencyTreeValidationHours = 24
 $transcriptStarted = $false
 
 function Write-Section {
@@ -205,6 +208,26 @@ function Assert-MobileRuntimeDependencies {
     }
 }
 
+function Get-DependencyTreeValidationMarker {
+    return (Join-Path $mobileRoot 'node_modules\.prumo-npm-tree-check.txt')
+}
+
+function Test-DependencyTreeValidationFresh {
+    $marker = Get-DependencyTreeValidationMarker
+    if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { return $false }
+    try {
+        $lastCheck = [DateTimeOffset]::Parse((Get-Content -LiteralPath $marker -Raw -ErrorAction Stop).Trim(), [Globalization.CultureInfo]::InvariantCulture)
+        return (([DateTimeOffset]::UtcNow - $lastCheck).TotalHours -lt $script:dependencyTreeValidationHours)
+    } catch {
+        return $false
+    }
+}
+
+function Save-DependencyTreeValidationTimestamp {
+    $marker = Get-DependencyTreeValidationMarker
+    Set-Content -LiteralPath $marker -Value ([DateTimeOffset]::UtcNow.ToString('o')) -Encoding ASCII
+}
+
 function Ensure-MobileDependencies {
     param([string]$NpmCommand)
 
@@ -213,11 +236,18 @@ function Ensure-MobileDependencies {
     $hasExpo = Test-Path -LiteralPath (Join-Path $mobileRoot 'node_modules\expo\package.json') -PathType Leaf
     $current = Test-DependencyInstallCurrent
     if ($current) {
+        Assert-MobileRuntimeDependencies
+        if (Test-DependencyTreeValidationFresh) {
+            Write-Step '[2/5] Dependencias Mobile ja instaladas e sincronizadas'
+            Write-Host ("[FAST] npm ls completo dispensado; arvore validada nas ultimas {0} hora(s)." -f $script:dependencyTreeValidationHours) -ForegroundColor DarkGray
+            return
+        }
         Push-Location $mobileRoot
         try {
+            Write-Host '[FAST] Validacao periodica da arvore npm...' -ForegroundColor DarkGray
             & $NpmCommand ls --depth=0 --silent *> $null
             if ($LASTEXITCODE -eq 0) {
-                Assert-MobileRuntimeDependencies
+                Save-DependencyTreeValidationTimestamp
                 Write-Step '[2/5] Dependencias Mobile ja instaladas e sincronizadas'
                 return
             }
@@ -236,6 +266,7 @@ function Ensure-MobileDependencies {
             if ($LASTEXITCODE -eq 0) {
                 Assert-MobileRuntimeDependencies
                 Save-DependencyInstallFingerprint
+                Save-DependencyTreeValidationTimestamp
                 Write-Step '[2/5] Dependencias existentes validadas; reinstalacao dispensada'
                 Write-Host '[OK] Fingerprint atualizado sem executar npm ci.' -ForegroundColor Green
                 return
@@ -261,6 +292,7 @@ function Ensure-MobileDependencies {
         & $NpmCommand ls --depth=0 --silent *> $null
         if ($LASTEXITCODE -ne 0) { throw 'A instalacao terminou, mas npm ls detectou dependencias incompletas.' }
         Assert-MobileRuntimeDependencies
+        Save-DependencyTreeValidationTimestamp
     } finally {
         Pop-Location
     }
@@ -277,14 +309,67 @@ function Format-ByteSize {
     return ("{0} B" -f $Bytes)
 }
 
-function Get-DirectorySizeBytes {
-    param([string]$Path)
-    if (-not (Test-Path -LiteralPath $Path -PathType Container)) { return [int64]0 }
-    [int64]$total = 0
-    Get-ChildItem -LiteralPath $Path -File -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
-        $total += [int64]$_.Length
+function Get-DirectorySizeBytesBudgeted {
+    param(
+        [string]$Path,
+        [int]$BudgetSeconds = 3,
+        [int64]$StopAfterBytes = [int64]::MaxValue
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+        return [pscustomobject]@{ Bytes = [int64]0; Complete = $true; ElapsedMs = 0; LimitReached = $false }
     }
-    return $total
+
+    [int64]$total = 0
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $pending = New-Object 'System.Collections.Generic.Stack[string]'
+    $pending.Push([IO.Path]::GetFullPath($Path))
+    $visited = 0
+
+    while ($pending.Count -gt 0) {
+        $current = $pending.Pop()
+        try {
+            foreach ($file in [IO.Directory]::EnumerateFiles($current)) {
+                try { $total += [int64]([IO.FileInfo]::new($file)).Length } catch { }
+                $visited++
+                if ($total -gt $StopAfterBytes) {
+                    $watch.Stop()
+                    return [pscustomobject]@{ Bytes = $total; Complete = $false; ElapsedMs = $watch.ElapsedMilliseconds; LimitReached = $true }
+                }
+                if (($visited % 256) -eq 0 -and $watch.Elapsed.TotalSeconds -ge $BudgetSeconds) {
+                    $watch.Stop()
+                    return [pscustomobject]@{ Bytes = $total; Complete = $false; ElapsedMs = $watch.ElapsedMilliseconds; LimitReached = $false }
+                }
+            }
+            foreach ($directory in [IO.Directory]::EnumerateDirectories($current)) {
+                try {
+                    $attributes = [IO.File]::GetAttributes($directory)
+                    if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
+                    $pending.Push($directory)
+                } catch { }
+                $visited++
+                if (($visited % 256) -eq 0 -and $watch.Elapsed.TotalSeconds -ge $BudgetSeconds) {
+                    $watch.Stop()
+                    return [pscustomobject]@{ Bytes = $total; Complete = $false; ElapsedMs = $watch.ElapsedMilliseconds; LimitReached = $false }
+                }
+            }
+        } catch { }
+    }
+
+    $watch.Stop()
+    return [pscustomobject]@{ Bytes = $total; Complete = $true; ElapsedMs = $watch.ElapsedMilliseconds; LimitReached = $false }
+}
+
+function Reset-PhysicalWorkspaceSafely {
+    param([string]$Base, [string]$Reason)
+    $resolvedBase = [IO.Path]::GetFullPath($Base).TrimEnd('\')
+    if ((Split-Path -Leaf $resolvedBase) -ne 'PRUMO' -or (Split-Path -Leaf (Split-Path -Parent $resolvedBase)) -ne 'MobileApp') {
+        throw ("Protecao de limpeza recusou caminho inesperado: {0}" -f $resolvedBase)
+    }
+    Write-Warning ("{0} O ambiente dedicado sera recriado com seguranca." -f $Reason)
+    if (Test-Path -LiteralPath $resolvedBase) {
+        Remove-Item -LiteralPath $resolvedBase -Recurse -Force -ErrorAction Stop
+    }
 }
 
 function Enforce-PhysicalWorkspaceQuota {
@@ -293,9 +378,12 @@ function Enforce-PhysicalWorkspaceQuota {
     $quotaMarker = Join-Path $Paths.Base '.prumo-quota-check.txt'
     $now = [DateTimeOffset]::UtcNow
     $mustMeasure = $true
+    [int64]$lastKnownSize = 0
+
     if (Test-Path -LiteralPath $quotaMarker -PathType Leaf) {
         try {
             $lines = @(Get-Content -LiteralPath $quotaMarker -ErrorAction Stop)
+            if ($lines.Count -ge 2) { [void][int64]::TryParse([string]$lines[1], [ref]$lastKnownSize) }
             if ($lines.Count -ge 1 -and -not [string]::IsNullOrWhiteSpace([string]$lines[0])) {
                 $lastCheck = [DateTimeOffset]::Parse([string]$lines[0], [Globalization.CultureInfo]::InvariantCulture)
                 if (($now - $lastCheck).TotalHours -lt $script:physicalWorkspaceQuotaHours) {
@@ -307,26 +395,42 @@ function Enforce-PhysicalWorkspaceQuota {
         }
     }
 
+    $driveRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($Paths.Base))
+    try {
+        $drive = [IO.DriveInfo]::new($driveRoot)
+        if ($drive.IsReady -and $drive.AvailableFreeSpace -lt $script:physicalWorkspaceMinFreeBytes) {
+            Reset-PhysicalWorkspaceSafely $Paths.Base ("Espaco livre baixo em {0}: {1}; minimo operacional: {2}." -f $driveRoot, (Format-ByteSize $drive.AvailableFreeSpace), (Format-ByteSize $script:physicalWorkspaceMinFreeBytes))
+            $mustMeasure = $false
+            $lastKnownSize = 0
+        }
+    } catch {
+        Write-Host '[INFO] Nao foi possivel consultar o espaco livre do drive; a quota por pasta continua ativa.' -ForegroundColor DarkGray
+    }
+
     if (-not $mustMeasure) {
-        Write-Host ("Verificacao de quota do cache reutilizada; nova medicao em ate {0} hora(s)." -f $script:physicalWorkspaceQuotaHours) -ForegroundColor DarkGray
+        Write-Host ("[FAST] Quota do workspace reutilizada; nova medicao em ate {0} hora(s)." -f $script:physicalWorkspaceQuotaHours) -ForegroundColor DarkGray
         return
     }
 
-    [int64]$size = Get-DirectorySizeBytes $Paths.Base
-    if ($size -gt $script:physicalWorkspaceMaxBytes) {
-        Write-Warning ("O ambiente dedicado do PRUMO atingiu {0}, acima do limite de {1}. Ele sera recriado para impedir crescimento continuo." -f (Format-ByteSize $size), (Format-ByteSize $script:physicalWorkspaceMaxBytes))
-        $resolvedBase = [IO.Path]::GetFullPath($Paths.Base).TrimEnd('\\')
-        if ((Split-Path -Leaf $resolvedBase) -ne 'PRUMO' -or (Split-Path -Leaf (Split-Path -Parent $resolvedBase)) -ne 'MobileApp') {
-            throw ("Protecao de limpeza recusou caminho inesperado: {0}" -f $resolvedBase)
-        }
-        Remove-Item -LiteralPath $resolvedBase -Recurse -Force -ErrorAction Stop
+    Write-Host ("[FAST] Conferindo quota de {0} com limite de {1}s; a compilacao nao ficara presa nessa varredura." -f (Format-ByteSize $script:physicalWorkspaceMaxBytes), $script:physicalWorkspaceQuotaBudgetSeconds) -ForegroundColor DarkGray
+    $measurement = Get-DirectorySizeBytesBudgeted -Path $Paths.Base -BudgetSeconds $script:physicalWorkspaceQuotaBudgetSeconds -StopAfterBytes $script:physicalWorkspaceMaxBytes
+    [int64]$size = $measurement.Bytes
+
+    if ($measurement.LimitReached -or ($measurement.Complete -and $size -gt $script:physicalWorkspaceMaxBytes)) {
+        Reset-PhysicalWorkspaceSafely $Paths.Base ("O workspace ultrapassou o limite de {0}." -f (Format-ByteSize $script:physicalWorkspaceMaxBytes))
         $size = 0
+        $status = 'reset'
+    } elseif ($measurement.Complete) {
+        Write-Host ("[FAST] Workspace medido em {0:N1}s: {1}." -f ($measurement.ElapsedMs / 1000.0), (Format-ByteSize $size)) -ForegroundColor DarkGray
+        $status = 'complete'
     } else {
-        Write-Host ("Ambiente dedicado medido: {0}; limite automatico: {1}." -f (Format-ByteSize $size), (Format-ByteSize $script:physicalWorkspaceMaxBytes)) -ForegroundColor DarkGray
+        Write-Host ("[FAST] Medicao profunda interrompida apos {0:N1}s para nao atrasar o publish; {1} ja enumerados." -f ($measurement.ElapsedMs / 1000.0), (Format-ByteSize $size)) -ForegroundColor DarkGray
+        Write-Host '[INFO] A protecao por espaco livre permanece ativa; a medicao completa sera tentada novamente no proximo ciclo de quota.' -ForegroundColor DarkGray
+        $status = 'partial'
     }
 
     New-Item -ItemType Directory -Force -Path $Paths.Base | Out-Null
-    Set-Content -LiteralPath $quotaMarker -Value @($now.ToString('o'), [string]$size) -Encoding ASCII
+    Set-Content -LiteralPath $quotaMarker -Value @($now.ToString('o'), [string]$size, $status) -Encoding ASCII
 }
 
 function Remove-PhysicalRunTemp {
@@ -478,6 +582,7 @@ function Sync-MobileProjectToPhysicalBuild {
         '/NJH',
         '/NJS',
         '/NP',
+        '/MT:8',
         '/XD',
         (Join-Path $Source 'node_modules'),
         (Join-Path $Source 'android'),
@@ -1106,6 +1211,7 @@ try {
 
     $usesPhysicalAndroidWorkspace = ($BuildType -in @('check','debug','release','publish','studio'))
     if ($usesPhysicalAndroidWorkspace) {
+        Write-Host '[FAST] Preparando workspace Android curto; verificacoes pesadas possuem limite de tempo.' -ForegroundColor DarkGray
         Initialize-PhysicalAndroidBuildWorkspace
     }
 

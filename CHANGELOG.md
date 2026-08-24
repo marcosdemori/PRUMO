@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.30 — publish Mobile mais rápido e sem travar na quota
+
+- Corrigido o ponto em que `mobile publish` podia parecer travado logo após exibir Node.js/npm: a medição recursiva de `D:\MobileApp\PRUMO` não fica mais sem limite de tempo.
+- A proteção de 8 GB foi preservada, mas a medição profunda agora possui orçamento de 3 segundos; se não terminar, o publish continua e o resultado parcial é reutilizado pelo ciclo de quota de 24 horas.
+- Adicionada verificação rápida de espaço livre do drive em toda execução; quando o espaço operacional cai abaixo de 6 GB, o workspace dedicado é recriado pela mesma proteção segura de caminho já existente.
+- A medição de quota deixa de seguir reparse points, reduzindo risco de loops e enumerações desnecessárias.
+- `npm ls --depth=0` deixa de rodar em todo publish quando fingerprint e módulos obrigatórios continuam válidos; a validação completa da árvore npm é reaproveitada por 24 horas.
+- Instalação nova, mudança real de dependências ou árvore inválida continuam executando `npm ci` e a validação completa normalmente.
+- Sincronização do código para o workspace curto passa a usar Robocopy multithread (`/MT:8`) mantendo os mesmos excludes e o comportamento incremental.
+- A Central passa a imprimir mensagens `[FAST]` antes das verificações potencialmente demoradas, evitando períodos sem feedback visual.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2730`; Android/iOS build `27030`.
+
 ## 2.7.29 — Financeiro SaaS configurável e diagnóstico operacional
 
 - A própria tela **Financeiro SaaS** passa a concentrar configuração e diagnóstico do motor de cobrança, sem criar outro módulo ou menu paralelo.
@@ -14,7 +27,7 @@
 - Planos aparecem no Financeiro apenas como resumo; edição continua centralizada em **Empresas e planos**, evitando duas fontes para preço/trial/limites.
 - Corrigido o valor inicial de período de teste do formulário de novo plano para 7 dias, alinhado ao `SaasPlanCatalog`.
 - Nova migration: `2026_08_24_000030_create_saas_billing_settings`; nenhuma dependência nova.
-- PWA sincronizado em `v2729`; Android/iOS build `27029`.
+- PWA sincronizado em `v2730`; Android/iOS build `27030`.
 
 ## 2.7.28 — cobrança SaaS recorrente e repasses profissionais seletivos
 

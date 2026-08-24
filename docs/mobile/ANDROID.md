@@ -3,9 +3,9 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- release: `2.7.29`
-- versão do aplicativo: `2.7.29`
-- versionCode/buildNumber: `27029`
+- release: `2.7.30`
+- versão do aplicativo: `2.7.30`
+- versionCode/buildNumber: `27030`
 - stack: React Native 0.86, Expo 57 e Expo Router
 
 ## Build Windows com caminho curto
@@ -24,7 +24,7 @@ D:\MobileApp\PRUMO\tools\ninja
 
 A pasta `mobile` do projeto é sincronizada para `D:\MobileApp\PRUMO\build` sem copiar `node_modules`, `android`, `dist`, logs ou caches gerados; esses diretórios são mantidos no workspace para builds consecutivos. `expo prebuild`, React Native Codegen, Gradle, CMake e Ninja executam todos nessa mesma raiz física curta. **Nenhuma junction e nenhuma unidade `SUBST` são usadas.**
 
-Na primeira execução, aliases `SUBST` e o junction legado criados apenas por versões anteriores desta instalação são removidos com segurança. O Gradle/npm/Expo passam a usar caches dedicados em `D:\MobileApp\PRUMO\cache`. O CMake recebe `CMAKE_OBJECT_PATH_MAX=240`; o Ninja 1.13.2 oficial é cacheado com validação SHA-256, aplicado temporariamente ao CMake do Android SDK e restaurado ao final. O ambiente físico tem limite automático de 8 GB, com medição completa no máximo a cada 24 horas; temporários descartáveis da execução são removidos ao final. Se as dependências forem reinstaladas, resíduos CMake conhecidos são renovados antes da compilação.
+Na primeira execução, aliases `SUBST` e o junction legado criados apenas por versões anteriores desta instalação são removidos com segurança. O Gradle/npm/Expo passam a usar caches dedicados em `D:\MobileApp\PRUMO\cache`. O CMake recebe `CMAKE_OBJECT_PATH_MAX=240`; o Ninja 1.13.2 oficial é cacheado com validação SHA-256, aplicado temporariamente ao CMake do Android SDK e restaurado ao final. O ambiente físico mantém limite automático de 8 GB. A medição profunda é tentada no máximo a cada 24 horas, mas possui orçamento de 3 segundos para nunca bloquear o `publish`; quando não termina, o resultado parcial é registrado e a proteção rápida por espaço livre do drive continua ativa. Com menos de 6 GB livres, o workspace dedicado pode ser recriado de forma segura. A árvore npm validada é reutilizada por até 24 horas quando o fingerprint das dependências não mudou, e a sincronização usa Robocopy `/MT:8`. Temporários descartáveis da execução são removidos ao final. Se as dependências forem reinstaladas, resíduos CMake conhecidos são renovados antes da compilação.
 
 ## Arquitetura
 
@@ -120,7 +120,7 @@ PRUMO.bat mobile debug
 A Central valida o ambiente, reaproveita o projeto Android quando possivel (executando `expo prebuild` somente quando necessario), aplica a configuracao Gradle incremental e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
 
 ```text
-mobile\dist\PRUMO-2.7.29-debug.apk
+mobile\dist\PRUMO-2.7.30-debug.apk
 mobile\dist\SHA256SUMS-DEBUG.txt
 mobile\logs\prumo-mobile-debug-<data-hora>.log
 ```
@@ -170,7 +170,7 @@ PRUMO.bat mobile release
 gera:
 
 ```text
-mobile\dist\PRUMO-2.7.29-release.apk
+mobile\dist\PRUMO-2.7.30-release.apk
 mobile\dist\SHA256SUMS-RELEASE.txt
 ```
 

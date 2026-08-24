@@ -1,7 +1,17 @@
-# PRUMO 2.7.29
+# PRUMO 2.7.30
 
+## Inicialização do build Mobile otimizada
 
-## Financeiro SaaS configurável
+- elimina a varredura recursiva sem limite que podia deixar o `mobile publish` aparentemente parado logo após mostrar Node.js e npm;
+- quota do workspace físico continua em 8 GB, porém a medição profunda recebe orçamento máximo de 3 segundos;
+- quando a medição não termina dentro do orçamento, o build segue normalmente, registra o resultado parcial e só tenta nova medição no próximo ciclo de 24 horas;
+- espaço livre do drive é consultado sem enumeração recursiva e, abaixo de 6 GB, o workspace dedicado é recriado pela proteção segura já existente;
+- verificação completa `npm ls --depth=0` é cacheada por 24 horas quando o fingerprint e os módulos nativos obrigatórios continuam válidos;
+- `npm ci` continua obrigatório quando package/lock mudarem ou quando a instalação estiver inconsistente;
+- Robocopy passa a usar `/MT:8` para acelerar a sincronização incremental do código;
+- mensagens `[FAST]` tornam visíveis as etapas de quota, workspace e dependências.
+
+## Base preservada da 2.7.29 — Financeiro SaaS configurável
 
 - a tela **Financeiro SaaS** agora une acompanhamento, configuração e diagnóstico da cobrança;
 - Mercado Pago pode ser ativado/desativado pelo painel, com controle separado para novas renovações automáticas;
@@ -170,7 +180,7 @@
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2729`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2730`.
 
 ## Administração e experiência Mobile
 
@@ -182,10 +192,10 @@
 
 ## Identificação
 
-- versão do aplicativo: `2.7.29`;
-- Android `versionCode`: `27029`;
-- iOS `buildNumber`: `27029`;
-- cache PWA: `prumo-shell-v2729`;
+- versão do aplicativo: `2.7.30`;
+- Android `versionCode`: `27030`;
+- iOS `buildNumber`: `27030`;
+- cache PWA: `prumo-shell-v2730`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

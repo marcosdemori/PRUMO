@@ -77,16 +77,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.29', 'VERSION canônico em 2.7.29');
+$assert($canonicalVersion === '2.7.30', 'VERSION canônico em 2.7.30');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27029, 'Android versionCode 27029');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27029', 'iOS buildNumber 27029');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2729') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2729'), 'assets PWA sincronizados com build 27029');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27030, 'Android versionCode 27030');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27030', 'iOS buildNumber 27030');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2730') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2730'), 'assets PWA sincronizados com build 27030');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -180,7 +180,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.29', 'versão Mobile 2.7.29');
+$assert(($expo['expo']['version'] ?? null) === '2.7.30', 'versão Mobile 2.7.30');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -191,11 +191,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.29','VERSION em 2.7.29'],
-    ['public/service-worker.js','prumo-shell-v2729','cache PWA v2.7.29'],
-    ['public/service-worker.js','/css/prumo.css?v=2729','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2729','cache PWA pré-carrega JS da release atual'],
-    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27029`','documentação Android versionCode 27029'],
+    ['VERSION','2.7.30','VERSION em 2.7.30'],
+    ['public/service-worker.js','prumo-shell-v2730','cache PWA v2.7.30'],
+    ['public/service-worker.js','/css/prumo.css?v=2730','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2730','cache PWA pré-carrega JS da release atual'],
+    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27030`','documentação Android versionCode 27030'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -249,7 +249,11 @@ $assert(str_contains($mobileGenerator,'Reset-NativeCxxCachesForPhysicalWorkspace
 $assert(str_contains($mobileGenerator, "@('expo', 'prebuild', '--clean', '--platform', 'android', '--no-install') \$script:androidBuildMobileRoot") && str_contains($mobileGenerator, '$script:androidBuildDir'), 'Expo prebuild limpo e Gradle usam a mesma copia fisica curta quando a configuracao nativa muda');
 $assert(str_contains($mobileGenerator,'Ensure-ModernNinja') && str_contains($mobileGenerator,'1.13.2') && str_contains($mobileGenerator,'Restore-AndroidSdkNinja'), 'gerador prepara Ninja moderno com restauracao do SDK');
 $assert(str_contains($mobileGenerator,'07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65'), 'download do Ninja 1.13.2 possui SHA-256 fixado');
-$assert(str_contains($mobileGenerator,'Enforce-PhysicalWorkspaceQuota') && str_contains($mobileGenerator,'physicalWorkspaceMaxBytes = [int64](8GB)') && str_contains($mobileGenerator,'physicalWorkspaceQuotaHours = 24'), 'workspace Mobile controla quota de 8 GB com medicao de 24 horas');
+$assert(str_contains($mobileGenerator,'Enforce-PhysicalWorkspaceQuota') && str_contains($mobileGenerator,'physicalWorkspaceMaxBytes = [int64](8GB)') && str_contains($mobileGenerator,'physicalWorkspaceQuotaHours = 24'), 'workspace Mobile controla quota de 8 GB com ciclo de 24 horas');
+$assert(str_contains($mobileGenerator,'physicalWorkspaceQuotaBudgetSeconds = 3') && str_contains($mobileGenerator,'Get-DirectorySizeBytesBudgeted') && str_contains($mobileGenerator,'Medicao profunda interrompida'), 'medicao de quota possui limite de tempo e nao bloqueia o publish');
+$assert(str_contains($mobileGenerator,'physicalWorkspaceMinFreeBytes = [int64](6GB)') && str_contains($mobileGenerator,'AvailableFreeSpace') && str_contains($mobileGenerator,'Reset-PhysicalWorkspaceSafely'), 'workspace protege espaco livre sem depender de varredura recursiva completa');
+$assert(str_contains($mobileGenerator,'dependencyTreeValidationHours = 24') && str_contains($mobileGenerator,'Test-DependencyTreeValidationFresh') && str_contains($mobileGenerator,'.prumo-npm-tree-check.txt'), 'npm ls completo e reaproveitado por 24 horas quando dependencias nao mudam');
+$assert(str_contains($mobileGenerator,"'/MT:8'") && str_contains($mobileGenerator,'Preparando workspace Android curto; verificacoes pesadas possuem limite de tempo'), 'sincronizacao Mobile usa Robocopy multithread e feedback FAST');
 $assert(str_contains($mobileGenerator,'Remove-PhysicalRunTemp') && str_contains($mobileGenerator,'Falha ao limpar temporarios descartaveis'), 'temporarios descartaveis do workspace sao limpos no finally');
 $assert(str_contains($mobileGenerator,'$script:dependenciesChanged') && str_contains($mobileGenerator,"Clear-NativeCxxCaches 'atualizar dependencias'"), 'mudanca real de dependencias renova residuos CMake');
 foreach (['Assert-AndroidSdkIntegrity','Repair-NestedSdkDirectory','android-36','build-tools\\36.0.0','27.1.12297006','cmdline-tools\\latest'] as $needle) $assert(str_contains($mobileGenerator,$needle),'preflight Android valida SDK com '.$needle);
@@ -502,8 +506,8 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.29'],['CHANGELOG.md','## 2.7.29'],['docs/README.md','documentação canônica'],
-    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.29'],
+    ['README.md','PRUMO v2.7.30'],['CHANGELOG.md','## 2.7.30'],['docs/README.md','documentação canônica'],
+    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.30'],
     ['docs/WINDOWS.md','PRUMO.bat'],['docs/OPERATIONS.md','prumo:backup --keep=14'],
     ['docs/DEPLOY_HOSTINGER.md','SESSION_ENCRYPT=true'],['docs/DEPLOY_HOSTINGER.md','prumo:production-check --strict'],
     ['docs/DEPLOY_HOSTINGER.md','/health/ready'],['docs/DEPLOY_HOSTINGER.md','schedule:run'],['docs/DEPLOY_HOSTINGER.md','deploy-production.sh'],['docs/OPERATIONS.md','X-Request-ID'],
