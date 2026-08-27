@@ -467,6 +467,24 @@ function Assert-DistributionPackage {
             throw ("Arquivo obrigatorio ausente em dist/mobile: {0}" -f $required)
         }
     }
+
+    $manifest = Read-DistributionManifest
+    $projectVersion = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw -Encoding UTF8).Trim()
+    $appConfig = Get-Content -LiteralPath (Join-Path $root 'mobile\app.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $projectBuild = [int]$appConfig.expo.android.versionCode
+    $packageVersion = [string]$manifest.version
+    $packageBuild = [int]$manifest.version_code
+
+    if ($packageVersion -ne $projectVersion -or $packageBuild -ne $projectBuild) {
+        throw ("O pacote preparado esta desatualizado: dist/mobile anuncia {0} ({1}), mas o projeto atual e {2} ({3}). Execute 'PRUMO.bat mobile publish' para gerar o APK atual antes de ativar o canal." -f $packageVersion, $packageBuild, $projectVersion, $projectBuild)
+    }
+
+    $apkPath = Join-Path $distDir 'PRUMO.apk'
+    $apkHash = (Get-FileHash -LiteralPath $apkPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $manifestHash = ([string]$manifest.sha256).ToLowerInvariant()
+    if ($apkHash -ne $manifestHash) {
+        throw ("O PRUMO.apk local nao corresponde ao latest.json preparado. APK {0}; manifesto {1}. Gere novamente o pacote antes de publicar." -f $apkHash, $manifestHash)
+    }
 }
 
 function Assert-RemoteApkMatches {
@@ -482,6 +500,75 @@ function Assert-RemoteApkMatches {
     }
 
     Assert-FtpRemoteFileMatches $Config $localApk ($RemoteDir.TrimEnd('/') + '/PRUMO.apk') 'PRUMO.apk'
+}
+
+function Read-DistributionManifest {
+    $path = Join-Path $distDir 'latest.json'
+    if (-not (Test-Path -LiteralPath $path)) { throw 'dist/mobile/latest.json nao foi encontrado.' }
+    try {
+        $manifest = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    } catch {
+        throw ("latest.json local e invalido: {0}" -f $_.Exception.Message)
+    }
+    $version = [string]$manifest.version
+    $build = [int]$manifest.version_code
+    $hash = [string]$manifest.sha256
+    if ([string]::IsNullOrWhiteSpace($version) -or $build -lt 1 -or [string]::IsNullOrWhiteSpace($hash)) {
+        throw 'latest.json local nao possui versao, build e SHA-256 validos.'
+    }
+    return $manifest
+}
+
+function Get-PublicManifest {
+    param([string]$BaseUrl)
+    $nonce = '{0}-{1}' -f ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()), ([Guid]::NewGuid().ToString('N'))
+    $url = $BaseUrl.TrimEnd('/') + '/latest.json?t=' + $nonce
+    $headers = @{
+        Accept = 'application/json'
+        'Cache-Control' = 'no-cache, no-store, max-age=0'
+        Pragma = 'no-cache'
+    }
+    $response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 20 -Headers $headers
+    if ($response.StatusCode -ne 200) { throw ("latest.json publico respondeu HTTP {0}." -f $response.StatusCode) }
+    try {
+        return ($response.Content | ConvertFrom-Json)
+    } catch {
+        throw ("latest.json publico retornou JSON invalido: {0}" -f $_.Exception.Message)
+    }
+}
+
+function Assert-PublicManifestMatches {
+    param([string]$BaseUrl)
+    $expected = Read-DistributionManifest
+    $expectedVersion = [string]$expected.version
+    $expectedBuild = [int]$expected.version_code
+    $expectedHash = ([string]$expected.sha256).ToLowerInvariant()
+    $lastSeen = 'sem resposta valida'
+    $attempts = 6
+
+    for ($attempt = 1; $attempt -le $attempts; $attempt++) {
+        try {
+            $published = Get-PublicManifest $BaseUrl
+            $publishedVersion = [string]$published.version
+            $publishedBuild = [int]$published.version_code
+            $publishedHash = ([string]$published.sha256).ToLowerInvariant()
+            $lastSeen = ('versao {0}; build {1}' -f $publishedVersion, $publishedBuild)
+
+            if ($publishedVersion -eq $expectedVersion -and $publishedBuild -eq $expectedBuild -and $publishedHash -eq $expectedHash) {
+                Write-Log 'OK' ("Canal publico confirmado: versao {0}; build {1}." -f $expectedVersion, $expectedBuild)
+                return
+            }
+
+            Write-Log 'ATENCAO' ("Canal ainda nao refletiu a nova publicacao. Esperado {0} ({1}); recebido {2} ({3}). Tentativa {4}/{5}." -f $expectedVersion, $expectedBuild, $publishedVersion, $publishedBuild, $attempt, $attempts)
+        } catch {
+            $lastSeen = $_.Exception.Message
+            Write-Log 'ATENCAO' ("Nao foi possivel confirmar latest.json publico na tentativa {0}/{1}: {2}" -f $attempt, $attempts, $_.Exception.Message)
+        }
+
+        if ($attempt -lt $attempts) { Start-Sleep -Seconds ([Math]::Min(2 * $attempt, 8)) }
+    }
+
+    throw ("latest.json foi enviado, mas o canal publico NAO confirmou a versao esperada {0} ({1}). Ultimo resultado: {2}. A atualizacao nao sera considerada concluida. Execute novamente 'PRUMO.bat mobile hostinger-activate' depois de conferir cache/diretorio remoto." -f $expectedVersion, $expectedBuild, $lastSeen)
 }
 
 function Stage-Package {
@@ -538,13 +625,7 @@ function Activate-Package {
         Assert-FtpRemoteFileMatches $config $localLatest $remoteLatest 'latest.json'
     }
 
-    try {
-        $manifestUrl = $baseUrl + '/latest.json?t=' + ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
-        $response = Invoke-WebRequest -Uri $manifestUrl -UseBasicParsing -TimeoutSec 20
-        if ($response.StatusCode -ne 200 -or $response.Content -notmatch 'version_code') { throw 'latest.json publico nao respondeu como esperado.' }
-    } catch {
-        throw ("latest.json foi enviado, mas a validacao HTTPS falhou: {0}" -f $_.Exception.Message)
-    }
+    Assert-PublicManifestMatches $baseUrl
 
     Write-Log 'OK' 'Atualizacao ativada e validada para os usuarios.'
     Write-Log 'OK' ($baseUrl + '/latest.json')

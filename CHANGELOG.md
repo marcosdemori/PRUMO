@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.35 — canal Android confirma a versão realmente publicada
+
+- Corrige o caso em que a publicação podia ser marcada como concluída mesmo quando o `latest.json` público ainda entregava uma versão antiga aos aparelhos.
+- A ativação agora compara exatamente versão, build e SHA-256 do manifesto público com o pacote local antes de informar sucesso.
+- A confirmação pública usa endereço sem cache e faz até 6 tentativas curtas para absorver atraso de cache/CDN da hospedagem.
+- Se o canal continuar antigo, a Central falha com mensagem explícita mostrando versão esperada e recebida, em vez de gerar falso `[OK]`.
+- `hostinger-activate` e `hostinger-publish` bloqueiam pacote antigo em `dist/mobile`: versão/build precisam corresponder ao projeto atual e o SHA-256 precisa corresponder ao `PRUMO.apk`.
+- O arquivo `.htaccess` do canal reforça `no-store`, `no-cache`, `max-age=0`, `Pragma`, `Expires` e remove ETag para `apk/json`.
+- O diagnóstico Mobile consulta o canal com cache-busting e passa a comparar também o build esperado durante o publish.
+- No aplicativo, a confirmação manual usa apenas “Versão instalada” e “Versão disponível”, sem expor build/canal ao usuário final.
+- PWA sincronizado em `v2735`; Android/iOS build `27035`.
+- Sem migration e sem dependência nova.
+
 ## 2.7.34 — localização resiliente do Android SDK
 
 - Corrige falha do `mobile publish` que podia informar Android SDK ausente mesmo após builds anteriores bem-sucedidos.

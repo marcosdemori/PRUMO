@@ -1,6 +1,7 @@
 param(
     [string]$BaseUrl = 'https://noprumo.megaonline.app.br',
     [string]$ExpectedVersion = '',
+    [int]$ExpectedBuild = 0,
     [string]$ReleaseBaseUrl = 'https://updates.megaonline.app.br/android/prumo-app'
 )
 
@@ -12,7 +13,9 @@ function Write-Status([string]$kind, [string]$message) {
 }
 
 function Invoke-JsonGet([string]$Url) {
-    return Invoke-RestMethod -Uri $Url -Method Get -Headers @{ Accept = 'application/json' } -TimeoutSec 15
+    $separator = if ($Url.Contains('?')) { '&' } else { '?' }
+    $nonce = '{0}-{1}' -f ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()), ([Guid]::NewGuid().ToString('N'))
+    return Invoke-RestMethod -Uri ($Url + $separator + 't=' + $nonce) -Method Get -Headers @{ Accept = 'application/json'; 'Cache-Control' = 'no-cache, no-store, max-age=0'; Pragma = 'no-cache' } -TimeoutSec 15
 }
 
 function Get-HttpStatus([string]$Url, [string]$Method = 'GET', [string]$Body = '') {
@@ -43,6 +46,7 @@ $failed = $false
 Write-Host 'DIAGNOSTICO DA API MOBILE EM PRODUCAO'
 Write-Host ('Servidor: {0}' -f $BaseUrl)
 if ($ExpectedVersion) { Write-Host ('Versao local esperada: {0}' -f $ExpectedVersion) }
+if ($ExpectedBuild -gt 0) { Write-Host ('Build local esperado: {0}' -f $ExpectedBuild) }
 Write-Host ''
 
 try {
@@ -120,8 +124,11 @@ try {
     $manifestBuild = [string]$manifest.versionCode
     if ($manifestVersion) {
         Write-Status 'INFO' ("Canal Android ativo: versao {0}; build {1}." -f $manifestVersion, $manifestBuild)
-        if ($ExpectedVersion -and $manifestVersion -ne $ExpectedVersion) {
-            Write-Status 'AVISO' ("O canal Android ainda anuncia {0}; backend/projeto esperado {1}." -f $manifestVersion, $ExpectedVersion)
+        $versionMismatch = $ExpectedVersion -and $manifestVersion -ne $ExpectedVersion
+        $buildMismatch = $ExpectedBuild -gt 0 -and [int]$manifest.version_code -ne $ExpectedBuild
+        if ($versionMismatch -or $buildMismatch) {
+            $expectedLabel = if ($ExpectedBuild -gt 0) { ('{0} ({1})' -f $ExpectedVersion, $ExpectedBuild) } else { $ExpectedVersion }
+            Write-Status 'AVISO' ("O canal Android ainda anuncia {0} ({1}); projeto esperado {2}." -f $manifestVersion, $manifestBuild, $expectedLabel)
         }
     }
     else {

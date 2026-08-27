@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.34</h1>
+  <h1>PRUMO v2.7.35</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, relacionamento, financeiro, benefícios, mensagens automáticas, assinaturas e aplicativo Android em um único sistema.</p>
@@ -36,17 +36,15 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.34
+## Destaques da 2.7.35
 
-- linguagem do sistema revisada para reduzir nomes técnicos nas áreas usadas por clientes, equipes e administração PRUMO;
-- **CRM** e **Automações** voltam a ser os nomes visíveis desses dois módulos;
-- **Recorrência** passa a aparecer como **Benefícios e fidelidade** e o financeiro da plataforma como **Financeiro de assinaturas**;
-- configuração do Mercado Pago usa nomes de negócio, como **Chave de acesso**, **Chave de confirmação**, **Endereço de confirmação automática** e **Processar cobranças agora**;
-- áreas de segurança e operação passam a usar **Histórico**, **Conferência**, **Acompanhamento** e **Situação geral** em vez de termos de infraestrutura;
-- Central Windows recebe nomes mais simples para aplicativo, assinaturas, cópias de segurança, projeto e conferência geral;
-- mensagens do aplicativo deixam de expor termos como manifesto, build e Web/API ao usuário final;
-- documentação foi reorganizada com nomes diretos, como **COMO_FUNCIONA**, **PUBLICACAO**, **ROTINAS**, **SOLUCAO_DE_PROBLEMAS** e **APLICATIVO_ANDROID**;
-- nomes internos necessários para banco, rotas, integrações e compatibilidade permanecem inalterados;
+- publicação Android só é considerada concluída quando o canal público confirma exatamente a mesma **versão, build e SHA-256** do pacote recém-enviado;
+- `latest.json` é consultado sem cache e com novas tentativas curtas para absorver atraso da hospedagem;
+- pacote antigo em `dist/mobile` é bloqueado antes de `hostinger-publish`/`hostinger-activate`, evitando reativar uma versão anterior por engano;
+- o canal de atualização reforça cabeçalhos sem cache para APK/JSON;
+- diagnóstico do Mobile compara também o build durante a publicação;
+- verificação manual no aplicativo exibe somente **Versão instalada** e **Versão disponível**, sem nomes técnicos;
+- permanece a detecção resiliente do Android SDK, o hardening comercial, CRM/Automações e a linguagem simplificada da base anterior;
 - nenhuma migration e nenhuma dependência nova.
 
 ## Visão geral
@@ -362,9 +360,9 @@ Guia operacional: [`docs/ROTINAS.md`](docs/ROTINAS.md#conexão-whatsapp).
 ## Aplicativo Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.34`
-- release: `2.7.34`
-- versionCode/buildNumber: `27034`
+- versão do aplicativo: `2.7.35`
+- release: `2.7.35`
+- versionCode/buildNumber: `27035`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

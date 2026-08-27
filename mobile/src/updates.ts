@@ -63,7 +63,7 @@ async function runCheck({interactive=false}:UpdateCheckOptions={}):Promise<void>
     }
 
     if(interactive){
-      Alert.alert('PRUMO atualizado',`Você já está na versão mais recente disponível.\n\nInstalada: ${installedVersion()} (${installed})\nCanal: ${release.version} (${available})`);
+      Alert.alert('PRUMO atualizado',`Você já está na versão mais recente disponível.\n\nVersão instalada: ${installedVersion()}\nVersão disponível: ${release.version}`);
     }
   }catch(error){
     if(interactive){
