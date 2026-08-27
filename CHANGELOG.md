@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.7.34 — localização resiliente do Android SDK
+
+- Corrige falha do `mobile publish` que podia informar Android SDK ausente mesmo após builds anteriores bem-sucedidos.
+- O gerador passa a consultar `ANDROID_HOME`/`ANDROID_SDK_ROOT` da sessão, do usuário e do Windows, além do caminho padrão do Android Studio.
+- Reaproveita o último SDK aprovado pelo PRUMO em `%USERPROFILE%\.prumo\android\android-sdk.path`.
+- Recupera `sdk.dir` dos `local.properties` existentes e o caminho do SDK a partir do `adb.exe` disponível no PATH.
+- Procura caminhos comuns em discos fixos sem varredura recursiva pesada.
+- A detecção não exige mais `platform-tools` para reconhecer a raiz do SDK; Platform 36, Build-Tools 36.0.0 e NDK 27.1 continuam validados separadamente antes do Gradle.
+- Mensagem de erro passa a listar caminhos efetivamente verificados e orientar a correção.
+- PWA sincronizado em `v2734`; Android/iOS build `27034`.
+- Sem migration e sem dependência nova.
+
 ## 2.7.33 — restaura CRM e Automações
 
 - **CRM** volta a ser o nome visível do módulo que havia sido renomeado para Relacionamento.

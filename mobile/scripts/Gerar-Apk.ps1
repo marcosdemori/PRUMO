@@ -25,6 +25,7 @@ $shortBuildStateDir = Join-Path $env:USERPROFILE '.prumo\android'
 $shortBuildDriveMarker = Join-Path $shortBuildStateDir 'build-drive.txt' # legado SUBST
 $shortBuildJunctionMarker = Join-Path $shortBuildStateDir 'build-junction.txt' # legado junction
 $shortBuildSchemaMarker = Join-Path $shortBuildStateDir 'build-path-schema.txt' # legado junction
+$androidSdkPathMarker = Join-Path $shortBuildStateDir 'android-sdk.path'
 $script:androidBuildMobileRoot = $mobileRoot
 $script:androidBuildDir = $androidDir
 $script:physicalBuildBase = ''
@@ -876,17 +877,111 @@ function Initialize-PrumoGradleHome {
     $env:GRADLE_USER_HOME = $gradleUserHome
 }
 
-function Resolve-AndroidSdk {
-    $candidates = @()
-    if ($env:ANDROID_HOME) { $candidates += $env:ANDROID_HOME }
-    if ($env:ANDROID_SDK_ROOT) { $candidates += $env:ANDROID_SDK_ROOT }
-    if ($env:LOCALAPPDATA) { $candidates += (Join-Path $env:LOCALAPPDATA 'Android\Sdk') }
-    foreach ($candidate in ($candidates | Select-Object -Unique)) {
-        if ((Test-Path -LiteralPath $candidate) -and (Test-Path -LiteralPath (Join-Path $candidate 'platform-tools'))) {
-            return (Resolve-Path -LiteralPath $candidate).Path
+function Convert-AndroidSdkLocalPropertyValue {
+    param([string]$Value)
+    if ([string]::IsNullOrWhiteSpace($Value)) { return '' }
+    $normalized = $Value.Trim().Trim('"').Trim("'")
+    $normalized = $normalized.Replace('\:', ':').Replace('\\', '\')
+    return [Environment]::ExpandEnvironmentVariables($normalized)
+}
+
+function Get-AndroidSdkFromLocalProperties {
+    param([string]$FilePath)
+    if ([string]::IsNullOrWhiteSpace($FilePath) -or -not (Test-Path -LiteralPath $FilePath -PathType Leaf)) { return '' }
+    foreach ($line in @(Get-Content -LiteralPath $FilePath -ErrorAction SilentlyContinue)) {
+        if ($line -match '^\s*sdk\.dir\s*=\s*(.+?)\s*$') {
+            return (Convert-AndroidSdkLocalPropertyValue $Matches[1])
         }
     }
-    throw 'Android SDK nao encontrado. Instale o Android Studio ou configure ANDROID_HOME.'
+    return ''
+}
+
+function Test-AndroidSdkRoot {
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path -LiteralPath $Path -PathType Container)) { return $false }
+    foreach ($marker in @('platforms','build-tools','platform-tools','cmdline-tools','ndk')) {
+        if (Test-Path -LiteralPath (Join-Path $Path $marker) -PathType Container) { return $true }
+    }
+    return $false
+}
+
+function Resolve-AndroidSdk {
+    $candidates = @()
+    $candidates += [pscustomobject]@{ Path = $env:ANDROID_HOME; Source = 'ANDROID_HOME da sessao' }
+    $candidates += [pscustomobject]@{ Path = $env:ANDROID_SDK_ROOT; Source = 'ANDROID_SDK_ROOT da sessao' }
+    $candidates += [pscustomobject]@{ Path = [Environment]::GetEnvironmentVariable('ANDROID_HOME', 'User'); Source = 'ANDROID_HOME do usuario' }
+    $candidates += [pscustomobject]@{ Path = [Environment]::GetEnvironmentVariable('ANDROID_SDK_ROOT', 'User'); Source = 'ANDROID_SDK_ROOT do usuario' }
+    $candidates += [pscustomobject]@{ Path = [Environment]::GetEnvironmentVariable('ANDROID_HOME', 'Machine'); Source = 'ANDROID_HOME do Windows' }
+    $candidates += [pscustomobject]@{ Path = [Environment]::GetEnvironmentVariable('ANDROID_SDK_ROOT', 'Machine'); Source = 'ANDROID_SDK_ROOT do Windows' }
+
+    if (Test-Path -LiteralPath $androidSdkPathMarker -PathType Leaf) {
+        $candidates += [pscustomobject]@{ Path = (Get-Content -LiteralPath $androidSdkPathMarker -Raw -ErrorAction SilentlyContinue).Trim(); Source = 'ultimo SDK aprovado pelo PRUMO' }
+    }
+
+    foreach ($propertiesFile in @(
+        (Join-Path $sourceMobileRoot 'android\local.properties'),
+        (Join-Path $script:androidBuildDir 'local.properties')
+    )) {
+        $fromProperties = Get-AndroidSdkFromLocalProperties $propertiesFile
+        if ($fromProperties) {
+            $candidates += [pscustomobject]@{ Path = $fromProperties; Source = ('local.properties em {0}' -f $propertiesFile) }
+        }
+    }
+
+    $adbCommand = Get-Command 'adb.exe' -ErrorAction SilentlyContinue
+    if ($adbCommand -and $adbCommand.Source) {
+        $platformTools = Split-Path -Parent $adbCommand.Source
+        $candidates += [pscustomobject]@{ Path = (Split-Path -Parent $platformTools); Source = 'adb encontrado no PATH' }
+    }
+
+    if ($env:LOCALAPPDATA) {
+        $candidates += [pscustomobject]@{ Path = (Join-Path $env:LOCALAPPDATA 'Android\Sdk'); Source = 'pasta padrao do Android Studio' }
+    }
+    if ($env:USERPROFILE) {
+        $candidates += [pscustomobject]@{ Path = (Join-Path $env:USERPROFILE 'AppData\Local\Android\Sdk'); Source = 'perfil do Windows' }
+        $candidates += [pscustomobject]@{ Path = (Join-Path $env:USERPROFILE 'Android\Sdk'); Source = 'Android\Sdk no perfil do Windows' }
+    }
+
+    try {
+        foreach ($drive in @([System.IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq [System.IO.DriveType]::Fixed -and $_.IsReady })) {
+            foreach ($relative in @(
+                'Android\Sdk',
+                'AndroidSDK',
+                'Sdk',
+                'DadosDesenvolvimento\Android\Sdk',
+                'DadosDesenvolvimento\Sdk',
+                'Desenvolvimento\Android\Sdk',
+                'MobileApp\Android\Sdk'
+            )) {
+                $candidates += [pscustomobject]@{ Path = (Join-Path $drive.RootDirectory.FullName $relative); Source = ('caminho comum em {0}' -f $drive.Name) }
+            }
+        }
+    } catch {
+        Write-Host ('[INFO] Nao foi possivel enumerar todos os discos para procurar o Android SDK: {0}' -f $_.Exception.Message) -ForegroundColor DarkGray
+    }
+
+    $seen = @{}
+    $checked = New-Object System.Collections.Generic.List[string]
+    foreach ($entry in $candidates) {
+        $candidate = [string]$entry.Path
+        if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
+        $candidate = [Environment]::ExpandEnvironmentVariables($candidate.Trim().Trim('"'))
+        $key = $candidate.TrimEnd('\').ToLowerInvariant()
+        if ($seen.ContainsKey($key)) { continue }
+        $seen[$key] = $true
+        $checked.Add($candidate)
+
+        if (Test-AndroidSdkRoot $candidate) {
+            $resolved = (Resolve-Path -LiteralPath $candidate).Path
+            New-Item -ItemType Directory -Force -Path $shortBuildStateDir | Out-Null
+            Set-Content -LiteralPath $androidSdkPathMarker -Value ($resolved + "`r`n") -Encoding ASCII
+            Write-Host ('[OK] Android SDK localizado: {0} ({1})' -f $resolved, $entry.Source) -ForegroundColor Green
+            return $resolved
+        }
+    }
+
+    $summary = if ($checked.Count -gt 0) { ($checked | Select-Object -First 12) -join '; ' } else { 'nenhum caminho candidato disponivel' }
+    throw ("Android SDK nao localizado. Caminhos verificados: {0}. Abra Android Studio > SDK Manager uma vez ou informe ANDROID_HOME; o PRUMO lembrara automaticamente o caminho aprovado nas proximas publicacoes." -f $summary)
 }
 
 function Write-AndroidLocalProperties {

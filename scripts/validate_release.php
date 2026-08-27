@@ -77,16 +77,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.33', 'VERSION canônico em 2.7.33');
+$assert($canonicalVersion === '2.7.34', 'VERSION canônico em 2.7.34');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27033, 'Android versionCode 27033');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27033', 'iOS buildNumber 27033');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2733') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2733'), 'assets PWA sincronizados com build 27033');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27034, 'Android versionCode 27034');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27034', 'iOS buildNumber 27034');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2734') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2734'), 'assets PWA sincronizados com build 27034');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -180,7 +180,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.33', 'versão Mobile 2.7.33');
+$assert(($expo['expo']['version'] ?? null) === '2.7.34', 'versão Mobile 2.7.34');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -191,11 +191,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.33','VERSION em 2.7.33'],
-    ['public/service-worker.js','prumo-shell-v2733','cache PWA v2.7.33'],
-    ['public/service-worker.js','/css/prumo.css?v=2733','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2733','cache PWA pré-carrega JS da release atual'],
-    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27033`','documentação Android versionCode 27033'],
+    ['VERSION','2.7.34','VERSION em 2.7.34'],
+    ['public/service-worker.js','prumo-shell-v2734','cache PWA v2.7.34'],
+    ['public/service-worker.js','/css/prumo.css?v=2734','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2734','cache PWA pré-carrega JS da release atual'],
+    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27034`','documentação Android versionCode 27034'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -233,6 +233,10 @@ foreach (['/health/ready','/api/v1/mobile/status','/api/v1/mobile/auth/register'
 $assert(str_contains($productionDiag,'latest.json') && str_contains($productionDiag,'Canal Android ativo'), 'diagnóstico de produção informa manifesto Android ativo');
 $mobileGenerator=$read('mobile/scripts/Gerar-Apk.ps1');
 foreach (['npm ci','package-lock-only','Get-DependencyFingerprint','typecheck','Resolve-JavaHome','Resolve-AndroidSdk','assembleDebug','assembleRelease','Read-SigningEnv','prepare_mobile_distribution.mjs','publish-mobile-hostinger.ps1','Start-Transcript','SHA256SUMS-DEBUG.txt','SHA256SUMS-RELEASE.txt'] as $needle) $assert(str_contains($mobileGenerator,$needle),'gerador Mobile cobre '.$needle);
+$assert(str_contains($mobileGenerator,'android-sdk.path') && str_contains($mobileGenerator,'Get-AndroidSdkFromLocalProperties'), 'gerador Mobile memoriza SDK aprovado e recupera sdk.dir existente');
+$assert(str_contains($mobileGenerator,"GetEnvironmentVariable('ANDROID_HOME', 'User')") && str_contains($mobileGenerator,"GetEnvironmentVariable('ANDROID_HOME', 'Machine')"), 'gerador Mobile consulta variaveis persistentes mesmo sem reiniciar a janela');
+$assert(str_contains($mobileGenerator,"Get-Command 'adb.exe'") && str_contains($mobileGenerator,'DriveInfo]::GetDrives'), 'gerador Mobile possui descobertas rapidas alternativas do Android SDK');
+$assert(str_contains($mobileGenerator,"@('platforms','build-tools','platform-tools','cmdline-tools','ndk')"), 'raiz do Android SDK nao depende exclusivamente de platform-tools');
 $assert(str_contains($read('scripts/prepare_android_local_build.mjs'), "MaxMetaspaceSize=1024m"), 'Gradle reserva Metaspace suficiente para preservar o daemon');
 $assert(str_contains($mobileGenerator,'Assert-MobileRuntimeDependencies') && str_contains($mobileGenerator,"'expo-application'"), 'gerador Mobile valida expo-application antes do Gradle');
 $assert(str_contains($mobileGenerator, '$env:NODE_ENV = \'production\''), 'build release define NODE_ENV=production antes do Expo/Metro');
@@ -556,8 +560,8 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.33'],['CHANGELOG.md','## 2.7.33'],['docs/README.md','Guias do PRUMO'],
-    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.33'],
+    ['README.md','PRUMO v2.7.34'],['CHANGELOG.md','## 2.7.34'],['docs/README.md','Guias do PRUMO'],
+    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.34'],
     ['docs/CENTRAL_WINDOWS.md','PRUMO.bat'],['docs/ROTINAS.md','prumo:backup --keep=14'],
     ['docs/PUBLICACAO.md','SESSION_ENCRYPT=true'],['docs/PUBLICACAO.md','prumo:production-check --strict'],
     ['docs/PUBLICACAO.md','/health/ready'],['docs/PUBLICACAO.md','schedule:run'],['docs/PUBLICACAO.md','deploy-production.sh'],['docs/ROTINAS.md','X-Request-ID'],

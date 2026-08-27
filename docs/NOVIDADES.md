@@ -1,4 +1,14 @@
-# PRUMO 2.7.33
+# PRUMO 2.7.34
+
+## Correção de localização do Android SDK
+
+- a Central reaproveita o último Android SDK aprovado pelo PRUMO;
+- consulta variáveis da sessão, do usuário e do Windows, mesmo quando a janela atual ainda não recebeu a alteração;
+- recupera `sdk.dir` de `local.properties` do projeto Android já gerado;
+- localiza o SDK a partir de `adb.exe` quando ele está no PATH;
+- verifica o caminho padrão do Android Studio e caminhos comuns em outros discos sem varredura recursiva pesada;
+- o SDK deixa de ser rejeitado apenas porque `platform-tools` não está presente; os componentes realmente necessários ao build continuam validados individualmente;
+- quando um caminho funciona, ele é salvo em `%USERPROFILE%\.prumo\android\android-sdk.path` para as próximas publicações.
 
 ## Linguagem mais simples
 
@@ -15,7 +25,7 @@ Esta revisão reduz nomes técnicos nas telas, mensagens, menus da Central Windo
 - Nenhuma migration e nenhuma dependência nova.
 
 ## Proteções para comercialização
-A 2.7.33 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
+A 2.7.34 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
 
 ## Inicialização do build Mobile otimizada
 
@@ -197,7 +207,7 @@ A 2.7.33 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2733`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2734`.
 
 ## Administração e experiência Mobile
 
@@ -209,10 +219,10 @@ A 2.7.33 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 
 ## Identificação
 
-- versão do aplicativo: `2.7.33`;
-- Android `versionCode`: `27033`;
-- iOS `buildNumber`: `27033`;
-- cache PWA: `prumo-shell-v2733`;
+- versão do aplicativo: `2.7.34`;
+- Android `versionCode`: `27034`;
+- iOS `buildNumber`: `27034`;
+- cache PWA: `prumo-shell-v2734`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 
