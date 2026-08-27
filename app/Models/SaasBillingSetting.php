@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class SaasBillingSetting extends Model
 {
+    protected $hidden = ['mercadopago_access_token', 'mercadopago_webhook_secret'];
+
     protected $fillable = [
         'mercadopago_enabled', 'recurring_enabled', 'mercadopago_access_token',
         'mercadopago_webhook_secret', 'webhook_tolerance_seconds', 'invoice_lead_days',

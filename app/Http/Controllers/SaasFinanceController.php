@@ -56,6 +56,7 @@ class SaasFinanceController extends Controller
     public function updateSettings(Request $request, SaasBillingSettingsService $settings, PlatformAuditService $audit): RedirectResponse
     {
         $data = $request->validate([
+            'current_password' => ['required','current_password'],
             'mercadopago_enabled' => ['nullable','boolean'],
             'recurring_enabled' => ['nullable','boolean'],
             'mercadopago_access_token' => ['nullable','string','max:1000'],
@@ -89,7 +90,7 @@ class SaasFinanceController extends Controller
             'webhook_secret_source_after' => $after['webhook_secret_source'],
         ]);
 
-        return back()->with('success','Configuração do Financeiro SaaS atualizada. Os segredos informados foram armazenados de forma criptografada.');
+        return back()->with('success','Configuração das assinaturas atualizada. As chaves informadas foram armazenadas com proteção.');
     }
 
     public function testMercadoPago(Request $request, MercadoPagoPaymentGateway $gateway, SaasBillingSettingsService $settings, PlatformAuditService $audit): RedirectResponse
@@ -122,7 +123,7 @@ class SaasFinanceController extends Controller
             $result = $monitor->run();
             $audit->log($request,'saas.monitor.executed',null,null,null,['result'=>$result]);
             return back()->with('success',sprintf(
-                'Monitor SaaS concluído: %d fatura(s) criada(s), %d vencida(s), %d suspensa(s) e %d alerta(s).',
+                'Processamento concluído: %d fatura(s) criada(s), %d vencida(s), %d suspensa(s) e %d aviso(s).',
                 $result['invoices_created'] ?? 0,
                 $result['past_due'] ?? 0,
                 $result['suspended'] ?? 0,
@@ -131,7 +132,7 @@ class SaasFinanceController extends Controller
         } catch (Throwable $e) {
             report($e);
             $audit->log($request,'saas.monitor.executed',null,null,null,['result'=>'error']);
-            return back()->withErrors(['monitor'=>'O monitor SaaS falhou: '.$e->getMessage()]);
+            return back()->withErrors(['monitor'=>'O processamento das cobranças falhou: '.$e->getMessage()]);
         }
     }
 }

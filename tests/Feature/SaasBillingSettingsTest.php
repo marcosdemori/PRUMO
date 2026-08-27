@@ -21,6 +21,7 @@ class SaasBillingSettingsTest extends TestCase
         $platform = User::where('email','plataforma@prumo.local')->firstOrFail();
 
         $this->actingAs($platform)->put(route('platform.finance.settings.update'), [
+            'current_password' => 'Prumo@123',
             'mercadopago_enabled' => 1,
             'recurring_enabled' => 1,
             'mercadopago_access_token' => 'APP_USR_secret_token_123456',
@@ -45,6 +46,23 @@ class SaasBillingSettingsTest extends TestCase
             ->assertSee('Integração de cobrança')
             ->assertSee('Painel PRUMO')
             ->assertDontSee('APP_USR_secret_token_123456');
+    }
+
+    public function test_platform_billing_settings_require_current_password(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $platform = User::where('email','plataforma@prumo.local')->firstOrFail();
+
+        $this->actingAs($platform)->put(route('platform.finance.settings.update'), [
+            'current_password' => 'senha-incorreta',
+            'mercadopago_enabled' => 1,
+            'recurring_enabled' => 1,
+            'webhook_tolerance_seconds' => 300,
+            'invoice_lead_days' => 7,
+            'grace_days' => 10,
+        ])->assertSessionHasErrors('current_password');
+
+        $this->assertDatabaseCount('saas_billing_settings', 0);
     }
 
     public function test_database_settings_override_env_and_can_fallback_to_env_again(): void

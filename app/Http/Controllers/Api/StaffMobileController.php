@@ -21,6 +21,7 @@ use App\Services\BusinessInsightService;
 use App\Services\MobileGoogleCodeService;
 use App\Services\MobilePushService;
 use App\Services\SaasService;
+use App\Services\SecurityAuditService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -32,17 +33,22 @@ use Illuminate\Validation\ValidationException;
 
 class StaffMobileController extends Controller
 {
-    public function login(Request $request, SaasService $saas): JsonResponse
+    public function login(Request $request, SaasService $saas, SecurityAuditService $audit): JsonResponse
     {
         $data=$request->validate(['email'=>['required','email'],'password'=>['required','string'],'device_name'=>['nullable','string','max:100']]);
         $user=User::with(['company.subscription.plan','company.profile','branch','professional'])->whereRaw('LOWER(email) = ?',[mb_strtolower(trim($data['email']))])->first();
-        if (! $user || ! $user->active || ! $user->company?->active || ! Hash::check($data['password'],$user->password)) return response()->json(['message'=>'E-mail ou senha inválidos.'],422);
+        if (! $user || ! $user->active || ! $user->company?->active || ! Hash::check($data['password'],$user->password)) {
+            $audit->security($request, 'mobile_staff_login_failed', $user, mb_strtolower(trim($data['email'])));
+            return response()->json(['message'=>'E-mail ou senha inválidos.'],422);
+        }
         if (! in_array($user->role,['owner','admin','reception','barber'],true)) return response()->json(['message'=>'Este perfil não possui acesso ao aplicativo operacional.'],403);
         if ($user->role==='barber' && ! $user->professional?->active) return response()->json(['message'=>'Vincule este usuário a um profissional ativo antes de acessar o aplicativo.'],403);
         $access=$saas->accessState($user->company);
         if (! ($access['allowed']??false)) return response()->json(['message'=>$access['message']??'O acesso desta barbearia está temporariamente indisponível.','code'=>'subscription_blocked'],403);
 
-        return response()->json($this->sessionPayload($user, $this->issueToken($user, $data['device_name']??'mobile', $request->ip())));
+        $payload = $this->sessionPayload($user, $this->issueToken($user, $data['device_name']??'mobile', $request->ip()));
+        $audit->security($request, 'mobile_staff_login_success', $user);
+        return response()->json($payload);
     }
 
     public function googleExchange(Request $request, MobileGoogleCodeService $codes, SaasService $saas): JsonResponse
@@ -78,7 +84,7 @@ class StaffMobileController extends Controller
     private function issueToken(User $user, string $deviceName, ?string $ip): array
     {
         $plain=Str::random(80);
-        $token=$user->appTokens()->create(['name'=>mb_substr($deviceName,0,100),'token_hash'=>hash('sha256',$plain),'last_used_at'=>now(),'expires_at'=>now()->addDays((int)config('prumo.mobile_token_days',90))]);
+        $token=$user->appTokens()->create(['name'=>mb_substr($deviceName,0,100),'token_hash'=>hash('sha256',$plain),'last_used_at'=>now(),'expires_at'=>now()->addDays((int)config('prumo.mobile_token_days',30))]);
         $user->forceFill(['last_login_at'=>now(),'last_login_ip'=>$ip])->save();
         $staleIds=$user->appTokens()->whereKeyNot($token->id)->orderByDesc('last_used_at')->skip(4)->take(100)->pluck('id');
         if ($staleIds->isNotEmpty()) UserAppToken::whereIn('id',$staleIds)->delete();

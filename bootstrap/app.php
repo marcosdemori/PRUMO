@@ -14,6 +14,7 @@ use App\Http\Middleware\AuditTenantMutation;
 use App\Http\Middleware\AuthenticateClientApp;
 use App\Http\Middleware\AuthenticateStaffApp;
 use App\Http\Middleware\RequestContext;
+use App\Http\Middleware\EnsureTrustedHost;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
         $middleware->validateCsrfTokens(except: ['webhooks/mercadopago']);
+        $middleware->append(EnsureTrustedHost::class);
         $middleware->append(RequestContext::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->alias([

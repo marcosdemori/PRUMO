@@ -2,7 +2,7 @@
 @section('title', 'Agenda | PRUMO')
 @section('page-title', 'Agenda')
 @section('top-actions')
-@prumoPermission('appointments.manage')<a class="btn ghost" href="{{ route('booking.show', ['company' => auth()->user()->company?->slug ?? 'barbearia-modelo']) }}" target="_blank">Agendamento público ↗</a>@endprumoPermission
+@prumoPermission('appointments.manage')<a class="btn ghost" href="{{ route('booking.show', ['company' => auth()->user()->company?->slug ?? 'barbearia-modelo']) }}" target="_blank" rel="noopener">Agendamento público ↗</a>@endprumoPermission
 @endsection
 @section('content')
 <div class="agenda-toolbar">

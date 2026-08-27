@@ -7,6 +7,7 @@ use App\Models\CompanyPaymentSetting;
 use App\Models\User;
 use App\Models\Professional;
 use App\Services\SaasService;
+use App\Services\SessionSecurityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,16 +63,21 @@ class SettingsController extends Controller
         return back()->with('success','Acesso criado.');
     }
 
-    public function toggleUser(Request $request, User $user, SaasService $saas): RedirectResponse
+    public function toggleUser(Request $request, User $user, SaasService $saas, SessionSecurityService $sessions): RedirectResponse
     {
         $current = Auth::user(); $this->authorizeManager($current);
         abort_unless($user->company_id===$current->company_id,404);
         if ($user->id===$current->id) throw ValidationException::withMessages(['user'=>'Você não pode desativar seu próprio acesso.']);
         if ($user->role==='owner' && $current->role!=='owner') abort(403);
         $data = $request->validate(['active'=>['required','boolean']]); $activate=(bool)$data['active'];
-        DB::transaction(function () use ($activate,$user,$saas,$current) {
+        if (! $activate && $user->role==='owner') {
+            $otherActiveOwners = User::where('company_id',$current->company_id)->where('role','owner')->where('active',true)->whereKeyNot($user->id)->count();
+            if ($otherActiveOwners === 0) throw ValidationException::withMessages(['user'=>'Mantenha pelo menos um proprietário ativo na empresa.']);
+        }
+        DB::transaction(function () use ($activate,$user,$saas,$current,$sessions) {
             if ($activate && ! $user->active) $saas->assertCanCreateUser($current->company_id);
             $user->update(['active'=>$activate]);
+            if (! $activate) $sessions->revokeUser($user);
         });
         return back()->with('success',$activate?'Acesso reativado.':'Acesso desativado.');
     }
@@ -80,6 +86,7 @@ class SettingsController extends Controller
     {
         $current = Auth::user(); $this->authorizeManager($current);
         $data = $request->validate([
+            'current_password' => ['required','current_password'],
             'mercadopago_pix_enabled' => ['nullable','boolean'],
             'mercadopago_access_token' => ['nullable','string','max:5000'],
         ]);

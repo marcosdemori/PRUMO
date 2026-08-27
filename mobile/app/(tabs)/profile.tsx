@@ -113,7 +113,7 @@ export default function Profile(){
     <SuccessText message={success}/>
     <Button title="Salvar perfil" onPress={save} loading={loading}/>
     <Button title="Verificar atualização" kind="ghost" onPress={verifyUpdate} loading={checkingUpdate}/>
-    <Muted>Versão instalada: {installedApp.version} ({installedApp.build||'build desconhecido'})</Muted>
+    <Muted>Versão instalada: {installedApp.version} (código {installedApp.build||'indisponível'})</Muted>
     <Button title="Sair do aplicativo" kind="ghost" onPress={logout}/>
   </ScrollView></Screen>;
 }

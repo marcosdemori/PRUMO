@@ -1,4 +1,9 @@
-# PRUMO 2.7.30
+# PRUMO 2.7.31
+
+
+## Hardening comercial de segurança
+
+A 2.7.31 fecha uma rodada voltada a venda/produção: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
 
 ## Inicialização do build Mobile otimizada
 
@@ -180,7 +185,7 @@
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2730`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2731`.
 
 ## Administração e experiência Mobile
 
@@ -192,10 +197,10 @@
 
 ## Identificação
 
-- versão do aplicativo: `2.7.30`;
-- Android `versionCode`: `27030`;
-- iOS `buildNumber`: `27030`;
-- cache PWA: `prumo-shell-v2730`;
+- versão do aplicativo: `2.7.31`;
+- Android `versionCode`: `27031`;
+- iOS `buildNumber`: `27031`;
+- cache PWA: `prumo-shell-v2731`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

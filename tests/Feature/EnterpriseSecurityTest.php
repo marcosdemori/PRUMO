@@ -6,9 +6,11 @@ use App\Models\CompanySubscription;
 use App\Models\SaasCheckout;
 use App\Models\SaasPlan;
 use App\Models\User;
+use App\Notifications\ResetPasswordNotification;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class EnterpriseSecurityTest extends TestCase
@@ -141,6 +143,20 @@ class EnterpriseSecurityTest extends TestCase
         $this->assertSame($targetPlan->id, $subscription->fresh()->saas_plan_id);
         $this->assertSame('active', $subscription->fresh()->status);
         $this->assertNotNull($subscription->fresh()->current_period_end);
+    }
+
+    public function test_password_reset_request_is_generic_and_sends_portuguese_notification_for_existing_user(): void
+    {
+        Notification::fake();
+        $this->seed(DemoSeeder::class);
+        $user = User::where('email', 'admin@prumo.local')->firstOrFail();
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertSessionHas('status', 'Se este e-mail estiver cadastrado, enviaremos um link para criar uma nova senha.');
+        Notification::assertSentTo($user, ResetPasswordNotification::class);
+
+        $this->post(route('password.email'), ['email' => 'nao-existe@example.test'])
+            ->assertSessionHas('status', 'Se este e-mail estiver cadastrado, enviaremos um link para criar uma nova senha.');
     }
 
 }

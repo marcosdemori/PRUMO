@@ -104,8 +104,11 @@ class PublicBookingController extends Controller
     private function findOrCreateClient(Company $company, array $data, bool $marketingOptIn, ?int $preferredClientId = null): Client
     {
         $client = null;
+        $verifiedIdentity = false;
+
         if ($preferredClientId) {
             $client = Client::where('company_id', $company->id)->whereKey($preferredClientId)->first();
+            $verifiedIdentity = (bool) $client;
         }
 
         if (! $client) {
@@ -115,14 +118,23 @@ class PublicBookingController extends Controller
             );
         }
 
-        $updates = ['active' => true];
-        if ($client->name !== $data['name']) $updates['name'] = $data['name'];
-        if ($client->phone !== $data['phone']) $updates['phone'] = $data['phone'];
-        if (($data['email'] ?? null) && $client->email !== $data['email']) $updates['email'] = $data['email'];
-        if ($marketingOptIn && ! $client->marketing_opt_in) {
-            $updates['marketing_opt_in'] = true; $updates['marketing_opt_in_at'] = now(); $updates['marketing_opt_out_at'] = null;
+        // Um formulário público não comprova a identidade de quem digitou um telefone já
+        // cadastrado. Evita que terceiros sobrescrevam nome/e-mail/consentimento de um
+        // cliente existente apenas conhecendo o número. A atualização de PII é permitida
+        // para cadastro novo ou identidade previamente validada pelo fluxo Google.
+        if ($client->wasRecentlyCreated || $verifiedIdentity) {
+            $updates = ['active' => true];
+            if ($client->name !== $data['name']) $updates['name'] = $data['name'];
+            if ($client->phone !== $data['phone']) $updates['phone'] = $data['phone'];
+            if (($data['email'] ?? null) && $client->email !== $data['email']) $updates['email'] = $data['email'];
+            if ($marketingOptIn && ! $client->marketing_opt_in) {
+                $updates['marketing_opt_in'] = true;
+                $updates['marketing_opt_in_at'] = now();
+                $updates['marketing_opt_out_at'] = null;
+            }
+            if ($client->wasRecentlyCreated || count($updates) > 1) $client->update($updates);
         }
-        if ($client->wasRecentlyCreated || count($updates) > 1) $client->update($updates);
+
         return $client->fresh();
     }
 }

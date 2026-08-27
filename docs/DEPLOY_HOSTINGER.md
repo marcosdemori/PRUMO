@@ -21,12 +21,47 @@ Pontos importantes:
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://noprumo.megaonline.app.br
+# APP_URL já é aceito como host canônico; informe extras somente se realmente necessários.
+PRUMO_TRUSTED_HOSTS=
+PRUMO_CORS_ALLOWED_ORIGINS=https://noprumo.megaonline.app.br
+SESSION_DRIVER=database
 SESSION_SECURE_COOKIE=true
 SESSION_ENCRYPT=true
 QUEUE_CONNECTION=database
+LOG_LEVEL=warning
+MOBILE_TOKEN_DAYS=30
+
+# Recuperação de senha e confirmações exigem transporte real em produção.
+MAIL_MAILER=smtp
+MAIL_HOST=SEU_SMTP
+MAIL_PORT=587
+MAIL_USERNAME=SEU_USUARIO
+MAIL_PASSWORD=SUA_SENHA
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=no-reply@megaonline.app.br
 ```
 
 Preencha também as credenciais reais do banco e, se usar Google OAuth, as variáveis descritas em `docs/GOOGLE_LOGIN.md`.
+
+## Baseline de segurança para produção
+
+A 2.7.31 trata `APP_URL` como host canônico e rejeita `Host`/`X-Forwarded-Host` fora da allowlist. Não use `*` em `PRUMO_CORS_ALLOWED_ORIGINS`. Se precisar de um domínio adicional legítimo, inclua-o explicitamente; aplicativos Android/iOS nativos não dependem de CORS.
+
+Use `SESSION_DRIVER=database` (ou Redis, quando disponível) para permitir revogação imediata de sessões após desativação de usuário/empresa ou troca de senha. `SESSION_ENCRYPT=true` e `SESSION_SECURE_COOKIE=true` são obrigatórios no gate de produção.
+
+A recuperação de senha Web usa o broker do Laravel e exige SMTP real. O `prumo:production-check --strict` reprova produção com `MAIL_MAILER=log`/`array`, sessão não revogável, CORS wildcard, host local ou token Mobile acima de 90 dias. O padrão desta release para novos tokens Mobile é 30 dias.
+
+A retenção é automática pelo scheduler. Ajustes opcionais:
+
+```env
+PRUMO_SECURITY_EVENT_RETENTION_DAYS=180
+PRUMO_TENANT_AUDIT_RETENTION_DAYS=365
+PRUMO_PLATFORM_AUDIT_RETENTION_DAYS=730
+PRUMO_WEBHOOK_RETENTION_DAYS=90
+```
+
+Nunca coloque chaves Mercado Pago, Google, SMTP ou tokens de integração em arquivos versionados, logs ou tickets.
+A interface também exige a senha atual antes de alterar credenciais Mercado Pago do SaaS ou da barbearia.
 
 ## Publicação / atualização
 

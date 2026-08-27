@@ -1,6 +1,6 @@
 # Operação e manutenção
 
-## Build Mobile 2.7.30 — caminho crítico rápido
+## Build Mobile 2.7.31 — caminho crítico rápido
 
 O `mobile publish` evita operações recursivas sem limite logo após validar Node/npm. A quota de `MobileApp\PRUMO` continua em 8 GB, mas a medição profunda tem orçamento de 3 segundos e resultado reaproveitado por 24 horas. A Central também consulta espaço livre do drive, reutiliza por 24 horas a validação `npm ls` quando o fingerprint não mudou e usa Robocopy `/MT:8`. Mensagens `[FAST]` aparecem antes dessas etapas para que a janela nunca pareça congelada.
 
@@ -136,3 +136,16 @@ Toda requisição Web/API recebe um `X-Request-ID`. Se o cliente já enviar um i
 Requisições acima de `PRUMO_SLOW_REQUEST_MS` (padrão: `1200`) geram aviso no log com duração, rota, empresa e usuário quando disponíveis. Ajuste o limite no `.env` conforme a capacidade do servidor, sem criar um segundo logger ou arquivo paralelo.
 
 O `PRUMO.bat diagnostico` reaproveita o diagnóstico existente e agora inclui prontidão Laravel, versão/API de produção e situação do `latest.json` Android. No servidor, `php artisan prumo:production-check` também valida diretórios graváveis e, em MariaDB/MySQL, confirma InnoDB nas tabelas críticas da agenda.
+
+
+## Segurança operacional 2.7.31
+
+- `php artisan prumo:security-prune` executa a retenção manualmente; o scheduler roda a mesma rotina diariamente às 03:20.
+- desativar usuário/empresa ou redefinir senha revoga tokens e sessões persistidas pelo `SessionSecurityService`; em produção use `SESSION_DRIVER=database` ou `redis`.
+- `GET /health/ready` não revela o inventário de componentes em produção; diagnóstico detalhado permanece nos comandos autenticados/SSH.
+- códigos de 6 dígitos usam hash lento e no máximo cinco tentativas; reenvios possuem cooldown.
+- agendamento público por telefone não autoriza alteração de nome/e-mail/consentimento de cadastro existente; somente identidade validada pode atualizar esses dados.
+- recuperação de senha devolve resposta genérica para conta inexistente e também quando o SMTP estiver temporariamente indisponível; o erro técnico vai para o log com `X-Request-ID`.
+- integrações HTTP configuráveis são HTTPS-only, não seguem redirects e bloqueiam destinos privados/reservados.
+- o host aceito é derivado de `APP_URL`; `PRUMO_TRUSTED_HOSTS` serve apenas para aliases adicionais intencionais.
+- origens browser para `/api/*` são controladas por `PRUMO_CORS_ALLOWED_ORIGINS`; não configure wildcard em produção.

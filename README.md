@@ -1,10 +1,10 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.30</h1>
+  <h1>PRUMO v2.7.32</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
-  <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, recorrência, automações, SaaS e Android em uma única plataforma.</p>
+  <p>Gestão completa para barbearias: agenda, atendimento, clientes, relacionamento, financeiro, benefícios, mensagens automáticas, assinaturas e aplicativo Android em um único sistema.</p>
 
   <p>
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=flat-square&logo=php&logoColor=white">
@@ -21,35 +21,37 @@
 
 - [Visão geral](#visão-geral)
 - [Principais recursos](#principais-recursos)
-- [Arquitetura](#arquitetura)
-- [Tecnologias utilizadas](#tecnologias-utilizadas)
-- [Estrutura do projeto](#estrutura-do-projeto)
+- [Como funciona](#como-funciona)
+- [Base do sistema](#base-do-sistema)
+- [Organização dos arquivos](#organização-dos-arquivos)
 - [Requisitos](#requisitos)
 - [Início rápido no Windows](#início-rápido-no-windows)
 - [Central Windows](#central-windows)
 - [Banco de dados](#banco-de-dados)
-- [Google OAuth](#google-oauth)
-- [Web e PWA](#web-e-pwa)
-- [Mobile e Android](#mobile-e-android)
+- [Acesso com Google](#acesso-com-google)
+- [Sistema Web](#sistema-web)
+- [Aplicativo Android](#aplicativo-android)
 - [Produção](#produção)
-- [Qualidade e homologação](#qualidade-e-homologação)
+- [Conferência antes de liberar](#conferência-antes-de-liberar)
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.30
+## Destaques da 2.7.32
 
-- `mobile publish` não fica mais preso em uma varredura recursiva silenciosa do workspace logo após validar Node/npm;
-- a quota de 8 GB continua ativa, mas a medição profunda possui limite de 3 segundos e reaproveitamento por 24 horas;
-- espaço livre do drive é conferido rapidamente em toda execução e o workspace é recriado com segurança quando faltar espaço operacional;
-- validação completa por `npm ls` é reaproveitada por 24 horas quando o fingerprint das dependências continua igual;
-- mudanças reais de dependências continuam obrigando `npm ci` e validação completa;
-- Robocopy usa `/MT:8` na sincronização para `MobileApp\PRUMO`;
-- mensagens `[FAST]` indicam imediatamente o que a Central está fazendo nos pontos potencialmente demorados;
+- linguagem do sistema revisada para reduzir nomes técnicos nas áreas usadas por clientes, equipes e administração PRUMO;
+- **CRM** passa a aparecer como **Relacionamento** e **Automações** como **Mensagens automáticas**;
+- **Recorrência** passa a aparecer como **Benefícios e fidelidade** e o financeiro da plataforma como **Financeiro de assinaturas**;
+- configuração do Mercado Pago usa nomes de negócio, como **Chave de acesso**, **Chave de confirmação**, **Endereço de confirmação automática** e **Processar cobranças agora**;
+- áreas de segurança e operação passam a usar **Histórico**, **Conferência**, **Acompanhamento** e **Situação geral** em vez de termos de infraestrutura;
+- Central Windows recebe nomes mais simples para aplicativo, assinaturas, cópias de segurança, projeto e conferência geral;
+- mensagens do aplicativo deixam de expor termos como manifesto, build e Web/API ao usuário final;
+- documentação foi reorganizada com nomes diretos, como **COMO_FUNCIONA**, **PUBLICACAO**, **ROTINAS**, **SOLUCAO_DE_PROBLEMAS** e **APLICATIVO_ANDROID**;
+- nomes internos necessários para banco, rotas, integrações e compatibilidade permanecem inalterados;
 - nenhuma migration e nenhuma dependência nova.
 
 ## Visão geral
 
-O **PRUMO** é uma plataforma multiempresa desenvolvida especificamente para a operação de barbearias. A mesma base atende a gestão do estabelecimento, o trabalho diário da equipe, o relacionamento com clientes e a administração SaaS da plataforma.
+O **PRUMO** é uma plataforma multiempresa desenvolvida especificamente para a operação de barbearias. A mesma base atende a gestão do estabelecimento, o trabalho diário da equipe, o relacionamento com clientes e a administração das assinaturas da plataforma.
 
 A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de negócio no Laravel e o MariaDB como fonte central dos dados.
 
@@ -75,7 +77,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - preferências de corte, barba, produtos e observações;
 - fotos privadas de referência;
 - gasto médio, frequência e retorno previsto;
-- CRM de recuperação, aniversários e clientes fiéis;
+- relacionamento para recuperação, aniversários e clientes fiéis;
 - lista de espera;
 - lembretes e confirmações de agendamento;
 - mensagens de relacionamento com consentimento.
@@ -90,7 +92,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - fluxo financeiro e relatórios mensais;
 - cópia de segurança privada do banco com SHA-256.
 
-### Recorrência
+### Benefícios e fidelidade
 
 - pacotes de serviços;
 - clube/assinaturas;
@@ -99,7 +101,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - indicações;
 - aplicação transacional dos benefícios na comanda.
 
-### SaaS e administração
+### Assinaturas e administração
 
 - múltiplas barbearias isoladas por empresa;
 - planos Starter, Profissional e Rede;
@@ -109,7 +111,7 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
 - auditoria da plataforma;
 - suspensão sem exclusão dos dados.
 
-## Arquitetura
+## Como funciona
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
@@ -131,9 +133,9 @@ A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de n
               └───────────────────────────┘
 ```
 
-A arquitetura e as responsabilidades de cada camada estão detalhadas em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+A arquitetura e as responsabilidades de cada camada estão detalhadas em [`docs/COMO_FUNCIONA.md`](docs/COMO_FUNCIONA.md).
 
-## Tecnologias utilizadas
+## Base do sistema
 
 ### Backend e aplicação Web
 
@@ -182,7 +184,7 @@ A arquitetura e as responsabilidades de cada camada estão detalhadas em [`docs/
 | **Cron / Laravel Scheduler** | automações e rotinas periódicas |
 | **Hostinger / Apache** | cenário de deploy Web documentado |
 
-## Estrutura do projeto
+## Organização dos arquivos
 
 ```text
 PRUMO/
@@ -242,7 +244,7 @@ O login Google usa OAuth 2.0/OpenID Connect diretamente e **não exige Laravel S
 
 O banco local utiliza o usuário dedicado **`prumo_app`**. O `root` do MariaDB é utilizado apenas no bootstrap administrativo quando necessário e não fica configurado como usuário da aplicação.
 
-Consulte [`docs/WINDOWS.md`](docs/WINDOWS.md) para o fluxo completo.
+Consulte [`docs/CENTRAL_WINDOWS.md`](docs/CENTRAL_WINDOWS.md) para o fluxo completo.
 
 ## Central Windows
 
@@ -312,7 +314,7 @@ php artisan view:cache
 
 Em ambiente local, prefira o `PRUMO.bat`, que também executa o preflight Laravel/PDO antes de iniciar a Web.
 
-## Google OAuth
+## Acesso com Google
 
 O PRUMO suporta **Entrar com Google** e cadastro de uma nova barbearia a partir da conta Google.
 
@@ -340,15 +342,15 @@ https://noprumo.megaonline.app.br/agendar/google/callback
 https://noprumo.megaonline.app.br/mobile/google/callback
 ```
 
-Configuração completa: [`docs/GOOGLE_LOGIN.md`](docs/GOOGLE_LOGIN.md).
+Configuração completa: [`docs/ACESSO_GOOGLE.md`](docs/ACESSO_GOOGLE.md).
 
 ## Conexão WhatsApp
 
 O PRUMO mantém uma fila única de automações e permite escolher por empresa entre envio manual, webhook padrão, API HTTP configurável e API oficial. A integração não depende de fornecedor: URL, autenticação, instância, rotas e nomes dos campos são configurados em **Automação**. Tokens são criptografados e destinos de rede privados são bloqueados.
 
-Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
+Guia operacional: [`docs/ROTINAS.md`](docs/ROTINAS.md#conexão-whatsapp).
 
-## Web e PWA
+## Sistema Web
 
 - interface responsiva para desktop, tablet e celular;
 - PWA instalável;
@@ -357,12 +359,12 @@ Guia operacional: [`docs/OPERATIONS.md`](docs/OPERATIONS.md#conexão-whatsapp).
 - navegação mobile com Início, Agenda, Comandas, Clientes e Mais;
 - páginas de erro próprias do PRUMO.
 
-## Mobile e Android
+## Aplicativo Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.30`
-- release: `2.7.30`
-- versionCode/buildNumber: `27030`
+- versão do aplicativo: `2.7.32`
+- release: `2.7.32`
+- versionCode/buildNumber: `27032`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.
@@ -371,7 +373,7 @@ A Hostinger também ganhou fluxo assistido de configurar → testar → publicar
 
 A release atual entrega um único aplicativo com entrada por perfil. Clientes acessam cadastro, agendamento, repetição rápida, histórico, benefícios e perfil; profissionais acessam resumo do dia, agenda operacional, ações de atendimento e comissão. No primeiro `mobile publish`, a própria Central resolve a assinatura: reutiliza uma chave anterior/EAS ou cria automaticamente a primeira chave oficial. Antes da liberação aos usuários, aplique as migrations e valide os dois perfis em aparelho físico.
 
-Guia: [`docs/mobile/ANDROID.md`](docs/mobile/ANDROID.md).
+Guia: [`docs/APLICATIVO_ANDROID.md`](docs/APLICATIVO_ANDROID.md).
 
 ## Produção
 
@@ -397,9 +399,9 @@ Cron obrigatório para scheduler e automações:
 * * * * * php /CAMINHO/PRUMO/artisan schedule:run >/dev/null 2>&1
 ```
 
-Guia completo: [`docs/DEPLOY_HOSTINGER.md`](docs/DEPLOY_HOSTINGER.md).
+Guia completo: [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md).
 
-## Qualidade e homologação
+## Conferência antes de liberar
 
 Validações principais:
 
@@ -432,14 +434,14 @@ A documentação permanente está centralizada em [`docs/README.md`](docs/README
 
 | Guia | Conteúdo |
 |---|---|
-| [`docs/WINDOWS.md`](docs/WINDOWS.md) | instalação, atualização e Central Windows |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | arquitetura e organização técnica |
-| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | operação, manutenção, backup e automações |
-| [`docs/DEPLOY_HOSTINGER.md`](docs/DEPLOY_HOSTINGER.md) | publicação Web em produção |
-| [`docs/GOOGLE_LOGIN.md`](docs/GOOGLE_LOGIN.md) | configuração do OAuth Google |
-| [`docs/mobile/ANDROID.md`](docs/mobile/ANDROID.md) | preparação e build Android |
-| [`docs/TROUBLESHOOTING_MARIADB_WINDOWS.md`](docs/TROUBLESHOOTING_MARIADB_WINDOWS.md) | diagnóstico MariaDB/PDO no Windows |
-| [`docs/release/HOMOLOGACAO_COMERCIAL.md`](docs/release/HOMOLOGACAO_COMERCIAL.md) | checklist de release comercial |
+| [`docs/CENTRAL_WINDOWS.md`](docs/CENTRAL_WINDOWS.md) | instalação, atualização e Central Windows |
+| [`docs/COMO_FUNCIONA.md`](docs/COMO_FUNCIONA.md) | arquitetura e organização técnica |
+| [`docs/ROTINAS.md`](docs/ROTINAS.md) | operação, manutenção, backup e automações |
+| [`docs/PUBLICACAO.md`](docs/PUBLICACAO.md) | publicação Web em produção |
+| [`docs/ACESSO_GOOGLE.md`](docs/ACESSO_GOOGLE.md) | configuração do OAuth Google |
+| [`docs/APLICATIVO_ANDROID.md`](docs/APLICATIVO_ANDROID.md) | preparação e build Android |
+| [`docs/SOLUCAO_DE_PROBLEMAS.md`](docs/SOLUCAO_DE_PROBLEMAS.md) | diagnóstico MariaDB/PDO no Windows |
+| [`docs/CONFERENCIA.md`](docs/CONFERENCIA.md) | checklist de release comercial |
 | [`CHANGELOG.md`](CHANGELOG.md) | histórico de versões |
 
 ---

@@ -39,8 +39,8 @@ class MercadoPagoPaymentGateway implements PaymentGateway
         return [
             'id' => (string) ($body['id'] ?? ''),
             'status' => 'pending',
-            'url' => $body['init_point'] ?? null,
-            'sandbox_url' => $body['sandbox_init_point'] ?? null,
+            'url' => $this->trustedCheckoutUrl($body['init_point'] ?? null),
+            'sandbox_url' => $this->trustedCheckoutUrl($body['sandbox_init_point'] ?? null),
             'raw' => $body,
         ];
     }
@@ -66,7 +66,7 @@ class MercadoPagoPaymentGateway implements PaymentGateway
         return [
             'id' => (string) ($body['id'] ?? ''),
             'status' => (string) ($body['status'] ?? 'pending'),
-            'url' => $body['init_point'] ?? null,
+            'url' => $this->trustedCheckoutUrl($body['init_point'] ?? null),
             'next_payment_date' => $body['next_payment_date'] ?? null,
             'raw' => $body,
         ];
@@ -143,8 +143,21 @@ class MercadoPagoPaymentGateway implements PaymentGateway
     private function client()
     {
         $token = $this->settings->accessToken();
-        if ($token === '') throw new RuntimeException('Chave de acesso do Mercado Pago SaaS não configurada.');
+        if ($token === '') throw new RuntimeException('Chave de acesso do Mercado Pago das assinaturas não configurada.');
         return Http::acceptJson()->asJson()->withToken($token)->timeout(20)->retry(2, 300, throw: false);
+    }
+
+    private function trustedCheckoutUrl(mixed $value): ?string
+    {
+        $url = trim((string) $value);
+        if ($url === '') return null;
+        $parts = parse_url($url);
+        $scheme = mb_strtolower((string) ($parts['scheme'] ?? ''));
+        $host = mb_strtolower((string) ($parts['host'] ?? ''));
+        if ($scheme !== 'https' || $host === '') return null;
+        $trusted = $host === 'mercadopago.com' || $host === 'mercadopago.com.br'
+            || str_ends_with($host, '.mercadopago.com') || str_ends_with($host, '.mercadopago.com.br');
+        return $trusted ? $url : null;
     }
 
     private function successful($response, string $message): array

@@ -14,6 +14,7 @@ use RuntimeException;
 
 class ClientAppAuthService
 {
+    public function __construct(private readonly OneTimeCodeService $codes) {}
     /**
      * Encontra ou cria a conta do cliente (para a barbearia informada) a
      * partir de um perfil Google já validado. Usado pelo app Mobile e pelo
@@ -82,10 +83,14 @@ class ClientAppAuthService
 
     public function sendVerification(ClientAppAccount $account): void
     {
+        $existing = ClientAppVerification::where('client_app_account_id',$account->id)->first();
+        if ($existing && $existing->updated_at && $existing->updated_at->gt(now()->subSeconds(60))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['code'=>'Aguarde 60 segundos antes de solicitar outro código.']);
+        }
         $code = (string) random_int(100000, 999999);
         ClientAppVerification::updateOrCreate(
             ['client_app_account_id'=>$account->id],
-            ['code_hash'=>hash('sha256', $code),'attempts'=>0,'expires_at'=>now()->addMinutes(15)]
+            ['code_hash'=>$this->codes->hash($code),'attempts'=>0,'expires_at'=>now()->addMinutes(15)]
         );
         Mail::raw("Seu código de confirmação do PRUMO é {$code}. Ele expira em 15 minutos.", function ($message) use ($account) {
             $message->to($account->email)->subject('Confirme seu acesso ao PRUMO');
@@ -99,7 +104,7 @@ class ClientAppAuthService
             'name'=>mb_substr($deviceName ?: 'mobile', 0, 100),
             'token_hash'=>hash('sha256', $plain),
             'last_used_at'=>now(),
-            'expires_at'=>now()->addDays((int) config('prumo.mobile_token_days', 90)),
+            'expires_at'=>now()->addDays((int) config('prumo.mobile_token_days', 30)),
         ]);
         $account->forceFill(['last_login_at'=>now(),'last_login_ip'=>$ip])->save();
         $staleIds=$account->tokens()->whereKeyNot($token->id)->orderByDesc('last_used_at')->skip(4)->take(100)->pluck('id');

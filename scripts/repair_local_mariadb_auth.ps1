@@ -224,7 +224,7 @@ $defaultAdminUser = if ($configuredUser -and $configuredUser -ne 'prumo_app') { 
 $client = Find-MariaDbClient
 if (-not $client) {
     Write-Host '[ERRO] Cliente MariaDB (mariadb.exe/mysql.exe) nao encontrado.' -ForegroundColor Red
-    Write-Host '[INFO] Instale/adicione o cliente MariaDB ao PATH ou consulte docs\TROUBLESHOOTING_MARIADB_WINDOWS.md.'
+    Write-Host '[INFO] Instale/adicione o cliente MariaDB ao PATH ou consulte docs\SOLUCAO_DE_PROBLEMAS.md.'
     exit 2
 }
 
@@ -353,7 +353,7 @@ try {
     }
 
     Write-Host '[ERRO] Nao foi possivel autenticar uma conta administrativa apos 3 tentativas.' -ForegroundColor Red
-    Write-Host '[INFO] Consulte docs\TROUBLESHOOTING_MARIADB_WINDOWS.md. O root nao foi alterado.'
+    Write-Host '[INFO] Consulte docs\SOLUCAO_DE_PROBLEMAS.md. O root nao foi alterado.'
     exit 3
 }
 finally {

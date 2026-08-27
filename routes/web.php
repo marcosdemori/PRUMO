@@ -26,6 +26,7 @@ use App\Http\Controllers\SaasFinanceController;
 use App\Http\Controllers\SaasPortalController;
 use App\Http\Controllers\SaasSupportController;
 use App\Http\Controllers\PrivacyController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfessionalController;
 use App\Http\Controllers\PublicAppointmentActionController;
@@ -56,6 +57,10 @@ Route::match(['get', 'post'], '/agendamento/{appointment}/cancelar', [PublicAppo
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::get('/esqueci-senha', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/esqueci-senha', [PasswordResetController::class, 'sendLink'])->middleware('throttle:password-reset')->name('password.email');
+    Route::get('/redefinir-senha/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/redefinir-senha', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset')->name('password.update');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
     Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->middleware('throttle:20,1')->name('google.redirect');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');

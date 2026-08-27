@@ -30,6 +30,13 @@ class AppServiceProvider extends ServiceProvider
             $email=Str::lower(trim((string)$request->input('email')));
             return [Limit::perMinute(6)->by($email.'|'.$request->ip()),Limit::perMinute(30)->by('mobile-ip|'.$request->ip())];
         });
+        RateLimiter::for('password-reset', function (Request $request) {
+            $email = Str::lower(trim((string) $request->input('email')));
+            return [
+                Limit::perMinute(3)->by('password|'.$email.'|'.$request->ip()),
+                Limit::perMinute(10)->by('password-ip|'.$request->ip()),
+            ];
+        });
         Blade::if('prumoPermission', fn (string $permission): bool => app(PermissionService::class)->allows(auth()->user(), $permission));
     }
 }

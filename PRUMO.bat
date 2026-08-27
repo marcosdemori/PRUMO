@@ -113,14 +113,14 @@ exit /b 0
 :MENU_MAIN
 call :HEADER
 echo [1] Ambiente local e Web
-echo [2] Banco e automacoes
-echo [3] Qualidade e homologacao
-echo [4] Mobile e Android
-echo [5] Producao e SaaS
-echo [6] Backup e restauracao
-echo [7] Google e integracoes
-echo [8] Git e atalhos
-echo [9] Diagnostico geral
+echo [2] Banco e rotinas automaticas
+echo [3] Conferencias e testes
+echo [4] Aplicativo Android
+echo [5] Producao e assinaturas
+echo [6] Copias de seguranca
+echo [7] Google e conexoes
+echo [8] Projeto e atalhos
+echo [9] Conferencia geral
 echo [0] Sair
 echo.
 set "OPTION="
@@ -141,12 +141,12 @@ goto :MENU_MAIN
 call :HEADER
 echo AMBIENTE LOCAL E WEB
 echo.
-echo [1] SUBIR TUDO - Web + Queue + Scheduler + Mobile
+echo [1] INICIAR TUDO
 echo [2] Iniciar somente Web
 echo [3] Preparar ambiente Web
 echo [4] Preparar / atualizar Web + banco
 echo [5] Parar processos locais do PRUMO
-echo [6] Limpar caches Laravel
+echo [6] Limpar arquivos temporarios
 echo [7] Abrir PRUMO local
 echo [0] Voltar
 echo.
@@ -164,13 +164,13 @@ goto :MENU_LOCAL
 
 :MENU_DATABASE
 call :HEADER
-echo BANCO E AUTOMACOES
+echo BANCO E ROTINAS AUTOMATICAS
 echo.
-echo [1] Preparar / atualizar banco e migrations
-echo [2] Validar conexao Laravel/PDO
-echo [3] Reparar autenticacao MariaDB local
-echo [4] Status das migrations
-echo [5] Executar automacoes agora
+echo [1] Preparar / atualizar banco
+echo [2] Validar conexao do sistema
+echo [3] Reparar acesso ao banco local
+echo [4] Ver atualizacoes do banco
+echo [5] Executar rotinas automaticas agora
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -185,13 +185,13 @@ goto :MENU_DATABASE
 
 :MENU_QUALITY
 call :HEADER
-echo QUALIDADE E HOMOLOGACAO
+echo CONFERENCIAS E TESTES
 echo.
-echo [1] Quality estrutural
-echo [2] Testes Laravel
-echo [3] Compilar / validar views Blade
-echo [4] Homologacao de producao
-echo [5] Homologacao comercial completa
+echo [1] Conferir estrutura do sistema
+echo [2] Executar testes do sistema
+echo [3] Conferir telas do sistema
+echo [4] Conferir ambiente de producao
+echo [5] Conferencia completa antes de liberar
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -206,20 +206,20 @@ goto :MENU_QUALITY
 
 :MENU_MOBILE
 call :HEADER
-echo MOBILE E ANDROID
+echo APLICATIVO ANDROID
 echo.
 echo ROTINA PRINCIPAL
-echo [1] Verificar ambiente Mobile e Android
-echo [2] Iniciar Expo local
-echo [3] APK debug local - recomendado para teste
-echo [4] Gerar Android e abrir Android Studio
-echo [5] GERAR APK OFICIAL + PUBLICAR NA HOSTINGER - AUTOMATICO
-echo [6] Gerar APK oficial local assinado - sem publicar
-echo [7] Diagnosticar API Mobile em producao
+echo [1] Verificar ambiente do aplicativo
+echo [2] Iniciar aplicativo local
+echo [3] Gerar aplicativo de teste
+echo [4] Preparar projeto Android para desenvolvimento
+echo [5] GERAR APLICATIVO OFICIAL + PUBLICAR - AUTOMATICO
+echo [6] Gerar aplicativo oficial - sem publicar
+echo [7] Conferir servidor do aplicativo
 echo [8] Ativar atualizacao pronta na Hostinger
 echo [9] Ferramentas avancadas
 echo [10] Abrir pasta mobile\dist
-echo [11] Abrir logs do Mobile
+echo [11] Abrir registros do aplicativo
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -240,7 +240,7 @@ goto :MENU_MOBILE
 
 :MENU_MOBILE_ADVANCED
 call :HEADER
-echo MOBILE E ANDROID - FERRAMENTAS AVANCADAS
+echo APLICATIVO ANDROID - FERRAMENTAS AVANCADAS
 echo.
 echo Use estas opcoes somente para configuracao, contingencia ou manutencao.
 echo A rotina normal de release continua no menu anterior, opcao [5].
@@ -276,15 +276,15 @@ goto :MENU_MOBILE_ADVANCED
 
 :MENU_PRODUCTION
 call :HEADER
-echo PRODUCAO E SAAS
+echo PRODUCAO E ASSINATURAS
 echo.
-echo [1] Abrir administracao SaaS local
+echo [1] Abrir administracao de assinaturas local
 echo [2] Criar / atualizar admin da plataforma
 echo [3] Abrir PRUMO em producao
-echo [4] Abrir guia de deploy Hostinger
+echo [4] Abrir guia de publicacao
 echo [5] Homologacao de producao
 echo [6] Homologacao comercial completa
-echo [7] Diagnosticar Web/API em producao
+echo [7] Conferir sistema em producao
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -301,11 +301,11 @@ goto :MENU_PRODUCTION
 
 :MENU_BACKUP
 call :HEADER
-echo BACKUP E RESTAURACAO
+echo COPIAS DE SEGURANCA
 echo.
-echo [1] Criar backup privado do banco
-echo [2] Restaurar backup local
-echo [3] Abrir pasta de backups
+echo [1] Criar copia de seguranca do banco
+echo [2] Restaurar copia de seguranca
+echo [3] Abrir copias de seguranca
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -318,11 +318,11 @@ goto :MENU_BACKUP
 
 :MENU_GOOGLE
 call :HEADER
-echo GOOGLE E INTEGRACOES
+echo GOOGLE E CONEXOES
 echo.
-echo [1] Verificar configuracao Google OAuth
-echo [2] Abrir documentacao Google
-echo [3] Abrir Google Cloud Credentials
+echo [1] Verificar acesso com Google
+echo [2] Abrir guia do acesso Google
+echo [3] Abrir configuracao no Google
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -335,15 +335,15 @@ goto :MENU_GOOGLE
 
 :MENU_GIT
 call :HEADER
-echo GIT E ATALHOS
+echo PROJETO E ATALHOS
 echo.
-echo [1] Status Git
+echo [1] Ver alteracoes locais
 echo [2] Historico recente
-echo [3] Pull seguro --ff-only
+echo [3] Atualizar projeto com seguranca
 echo [4] Abrir repositorio remoto
 echo [5] Abrir pasta do projeto
 echo [6] Abrir documentacao
-echo [7] Abrir CHANGELOG
+echo [7] Abrir historico de mudancas
 echo [0] Voltar
 echo.
 set "OPTION="
@@ -366,16 +366,16 @@ echo iniciar ^| start      Subir Web + banco + Mobile
 echo atualizar ^| update  Preparar Web e aplicar migrations
 echo web                  Iniciar somente Web
 echo parar ^| stop        Encerrar processos locais
-echo quality              Executar gate estrutural
-echo homologar            Executar homologacao comercial
+echo quality              Conferir estrutura do sistema
+echo homologar            Conferir antes de liberar
 echo mobile               Abrir menu Mobile
 echo mobile check         Verificar ambiente Mobile e Android
 echo mobile start         Iniciar Expo local
-echo mobile debug         Gerar APK debug local
-echo mobile release       Gerar APK oficial local assinado
-echo mobile publish       Gerar APK oficial + publicar Hostinger
-echo mobile studio        Gerar Android e abrir Android Studio
-echo mobile eas           Gerar APK de homologacao via EAS
+echo mobile debug         Gerar aplicativo de teste
+echo mobile release       Gerar aplicativo oficial sem publicar
+echo mobile publish       Gerar aplicativo oficial + publicar
+echo mobile studio        Preparar projeto Android para desenvolvimento
+echo mobile eas           Gerar aplicativo de conferencia na nuvem
 echo mobile aab           Gerar AAB de producao via EAS
 echo mobile clean         Limpar caches e residuos do Mobile
 echo mobile signing       Configurar/recuperar assinatura Android
@@ -392,9 +392,9 @@ echo apk-release          Alias para mobile release
 echo apk-auto             Alias para mobile publish
 echo publicar-apk         Publicar pacote ja preparado
 echo ativar-apk           Ativar latest.json de pacote ja enviado
-echo api-prod             Diagnosticar Web/API Mobile em producao
+echo api-prod             Conferir servidor do aplicativo
 echo backup               Criar backup
-echo diagnostico          Diagnostico geral
+echo diagnostico          Conferencia geral
 echo git                  Abrir menu Git
 echo google               Abrir menu Google
 echo.
@@ -503,7 +503,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\repair_local_mariad
 if errorlevel 1 (
   echo.
   echo [ERRO] Nao foi possivel preparar o usuario dedicado do PRUMO.
-  echo [INFO] Consulte docs\TROUBLESHOOTING_MARIADB_WINDOWS.md.
+  echo [INFO] Consulte docs\SOLUCAO_DE_PROBLEMAS.md.
   exit /b 1
 )
 php artisan optimize:clear >nul 2>&1
@@ -513,7 +513,7 @@ if errorlevel 1 (
   echo.
   echo [ERRO] O reparo terminou, mas o PHP ainda nao consegue autenticar no MariaDB.
   echo [INFO] O servidor Web NAO sera iniciado com uma conexao invalida.
-  echo [INFO] Consulte docs\TROUBLESHOOTING_MARIADB_WINDOWS.md.
+  echo [INFO] Consulte docs\SOLUCAO_DE_PROBLEMAS.md.
   exit /b 1
 )
 echo [OK] Credencial local MariaDB validada pelo PDO.
@@ -1243,11 +1243,11 @@ start "" "%ROOT%\CHANGELOG.md"
 goto :MENU_MAIN
 
 :OPEN_HOSTINGER_DOC
-start "" "%ROOT%\docs\DEPLOY_HOSTINGER.md"
+start "" "%ROOT%\docs\PUBLICACAO.md"
 goto :MENU_MAIN
 
 :OPEN_GOOGLE_DOC
-start "" "%ROOT%\docs\GOOGLE_LOGIN.md"
+start "" "%ROOT%\docs\ACESSO_GOOGLE.md"
 goto :MENU_MAIN
 
 :OPEN_GOOGLE_CLOUD
@@ -1415,10 +1415,10 @@ if exist "vendor\autoload.php" (
     php artisan prumo:production-check
     if errorlevel 1 echo [AVISO] O ambiente Laravel possui pendencias criticas.
   ) else (
-    echo [INFO] Diagnostico Laravel dispensado sem .env.
+    echo [INFO] Conferencia do sistema dispensada: configuracao local ausente.
   )
 ) else (
-  echo [INFO] Diagnostico Laravel dispensado sem vendor.
+  echo [INFO] Conferencia do sistema dispensada: dependencias do servidor ausentes.
 )
 echo.
 echo [RELEASE]
@@ -1432,7 +1432,7 @@ if not errorlevel 1 (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\scripts\check_production_mobile.ps1" -BaseUrl "%MOBILE_PROD_URL%" -ExpectedVersion "%APP_VERSION%"
   if errorlevel 1 echo [AVISO] Producao ainda nao esta totalmente alinhada com esta base.
 ) else (
-  echo [INFO] Diagnostico remoto dispensado sem PowerShell.
+  echo [INFO] Conferencia remota dispensada sem PowerShell.
 )
 pause
 goto :MENU_MAIN

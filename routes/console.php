@@ -9,6 +9,7 @@ use App\Services\MessageDeliveryService;
 use App\Services\MobilePushService;
 use App\Services\ProductionReadinessService;
 use App\Services\SaasMonitorService;
+use App\Services\SecurityRetentionService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schedule;
@@ -128,3 +129,13 @@ Schedule::command('prumo:automations')->everyFiveMinutes()->withoutOverlapping(1
 Artisan::command('prumo:mobile-reminders', function (MobilePushService $push) { $this->info('Lembretes enviados: '.$push->sendAppointmentReminders()); })->purpose('Envia lembretes do aplicativo');
 Schedule::command('prumo:mobile-reminders')->everyTenMinutes()->withoutOverlapping(10);
 Schedule::command('prumo:saas-monitor')->dailyAt('07:00')->withoutOverlapping(30);
+
+
+Artisan::command('prumo:security-prune', function (SecurityRetentionService $retention) {
+    $result = $retention->prune();
+    $this->info('Retenção de segurança concluída: '.collect($result)->sum().' registro(s) removido(s).');
+    foreach ($result as $table=>$count) $this->line(' - '.$table.': '.$count);
+    return 0;
+})->purpose('Remove tokens expirados e logs de segurança além da retenção configurada');
+
+Schedule::command('prumo:security-prune')->dailyAt('03:20')->withoutOverlapping(30);

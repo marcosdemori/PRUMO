@@ -12,8 +12,9 @@
 <form class="stack-form payment-settings-form" method="post" action="{{ route('settings.payments.update') }}">@csrf @method('PUT')
 <label class="check"><input type="checkbox" name="mercadopago_pix_enabled" value="1" @checked($paymentSetting?->mercadopago_pix_enabled)><span>Ativar cobrança PIX pelo Mercado Pago</span></label>
 <label>Chave de acesso da barbearia<input type="password" name="mercadopago_access_token" autocomplete="new-password" placeholder="{{ $paymentSetting && $paymentSetting->mercadopago_access_token ? 'Chave já configurada · deixe em branco para manter' : 'APP_USR-...' }}"></label>
-<small class="muted">A credencial é criptografada no banco e nunca é enviada ao navegador novamente. Esta integração é separada da cobrança da assinatura do PRUMO.</small>
+<small class="muted">A chave é protegida pelo PRUMO e não volta a ser exibida depois de salva. Esta configuração é separada da cobrança da assinatura do PRUMO.</small>
+<label>Confirme sua senha<input type="password" name="current_password" required autocomplete="current-password" placeholder="Sua senha atual"></label>
 <button class="btn ghost">Salvar pagamentos</button>
 </form></section>
-<section class="panel mt-panel"><div class="panel-head"><div><p class="eyebrow">PRODUÇÃO</p><h2>Segurança e privacidade</h2></div></div><div class="quick-links"><a class="btn ghost" href="{{ route('security.index') }}">Abrir auditoria de segurança</a><a class="btn ghost" href="{{ route('privacy.index') }}">Abrir privacidade / LGPD</a></div><p class="muted mt-12">Perfis têm permissões por módulo. Vincule o acesso Barbeiro ao profissional correspondente para limitar a agenda exibida no aplicativo.</p></section>
+<section class="panel mt-panel"><div class="panel-head"><div><p class="eyebrow">PRODUÇÃO</p><h2>Segurança e privacidade</h2></div></div><div class="quick-links"><a class="btn ghost" href="{{ route('security.index') }}">Abrir histórico de segurança</a><a class="btn ghost" href="{{ route('privacy.index') }}">Abrir privacidade / LGPD</a></div><p class="muted mt-12">Perfis têm permissões por módulo. Vincule o acesso Barbeiro ao profissional correspondente para limitar a agenda exibida no aplicativo.</p></section>
 @endsection

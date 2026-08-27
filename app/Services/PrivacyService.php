@@ -42,6 +42,9 @@ class PrivacyService
         }
         $photos = $client->photos()->get(['disk','path']);
         $request = DB::transaction(function () use ($client,$user,$reason) {
+            // Remove também a identidade Mobile/Google e seus tokens/dispositivos.
+            // Manter essa conta após anonimizar o cliente preservaria PII e acesso ativo.
+            $client->appAccount?->delete();
             $client->photos()->delete();
             $client->crmNotes()->delete();
             $client->contactLogs()->delete();

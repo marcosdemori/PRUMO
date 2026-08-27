@@ -1,35 +1,25 @@
-# Documentação do PRUMO
+# Guias do PRUMO
 
-Este diretório contém apenas documentação canônica e atual. O histórico de mudanças por versão fica exclusivamente no [`CHANGELOG.md`](../CHANGELOG.md), evitando manter dezenas de arquivos `UPDATE_v*.md` redundantes.
+Aqui ficam somente os guias atuais do projeto. O histórico de mudanças permanece no [`CHANGELOG.md`](../CHANGELOG.md), evitando arquivos repetidos por versão.
 
-## Desenvolvimento
+## Instalação e uso
 
-- [`WINDOWS.md`](WINDOWS.md) — instalação, atualização e uso da Central Windows.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — visão técnica, módulos e responsabilidades.
+- [`CENTRAL_WINDOWS.md`](CENTRAL_WINDOWS.md) — instalação, atualização e uso da Central Windows.
+- [`COMO_FUNCIONA.md`](COMO_FUNCIONA.md) — visão geral de como as partes do PRUMO trabalham juntas.
+- [`ROTINAS.md`](ROTINAS.md) — rotinas de manutenção, cópia de segurança e tarefas automáticas.
+- [`PUBLICACAO.md`](PUBLICACAO.md) — publicação e atualização do PRUMO na hospedagem.
+- [`SOLUCAO_DE_PROBLEMAS.md`](SOLUCAO_DE_PROBLEMAS.md) — solução dos problemas mais comuns no Windows e no banco de dados.
 
-## Operação
+## Acessos e aplicativo
 
-- [`OPERATIONS.md`](OPERATIONS.md) — filas, scheduler, backup, restore, health e manutenção.
-- [`DEPLOY_HOSTINGER.md`](DEPLOY_HOSTINGER.md) — publicação e atualização em hospedagem PHP/MariaDB.
-- [`TROUBLESHOOTING_MARIADB_WINDOWS.md`](TROUBLESHOOTING_MARIADB_WINDOWS.md) — autenticação e diagnóstico MariaDB local.
+- [`ACESSO_GOOGLE.md`](ACESSO_GOOGLE.md) — configuração do acesso com Google.
+- [`APLICATIVO_ANDROID.md`](APLICATIVO_ANDROID.md) — preparação e publicação do aplicativo Android.
 
-## Integrações
+## Produto
 
-- [`GOOGLE_LOGIN.md`](GOOGLE_LOGIN.md) — login/cadastro via Google OAuth.
+- [`IDENTIDADE.md`](IDENTIDADE.md) — identidade visual PRUMO.
+- [`EVOLUCAO.md`](EVOLUCAO.md) — melhorias entregues e próximos passos.
+- [`NOVIDADES.md`](NOVIDADES.md) — resumo da versão atual.
+- [`CONFERENCIA.md`](CONFERENCIA.md) — conferência antes de liberar uma versão para clientes.
 
-## Mobile
-
-- [`mobile/ANDROID.md`](mobile/ANDROID.md) — app nativo, Expo/EAS, Android, APK/AAB e API.
-
-## Produto e release
-
-- [`brand/IDENTIDADE.md`](brand/IDENTIDADE.md) — identidade visual PRUMO.
-- [`product/ROADMAP.md`](product/ROADMAP.md) — escopo entregue, pendências e prioridades do produto.
-- [`release/RELEASE_NOTES.md`](release/RELEASE_NOTES.md) — estado da versão candidata atual.
-- [`release/HOMOLOGACAO_COMERCIAL.md`](release/HOMOLOGACAO_COMERCIAL.md) — checklist de release comercial.
-
-Relatórios pontuais de auditoria não são mantidos como arquivos separados. O resultado consolidado entra no roadmap, nas notas da versão atual e no changelog.
-
-## Banco
-
-As migrations em `database/migrations/` são a fonte de verdade do schema. `database/schema/prumo.sql` é apenas um snapshot de referência da estrutura atual e não substitui `php artisan migrate`.
+Relatórios pontuais de revisão não são mantidos como arquivos separados. O resultado consolidado entra na evolução do produto, nas novidades da versão e no histórico de mudanças.

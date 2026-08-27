@@ -90,6 +90,45 @@ class AgendaTest extends TestCase
         ]);
     }
 
+    public function test_anonymous_public_booking_does_not_overwrite_existing_client_identity(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::where('slug', 'barbearia-modelo')->firstOrFail();
+        $professional = Professional::where('company_id', $company->id)->where('name', 'Carlos')->firstOrFail();
+        $service = Service::where('company_id', $company->id)->where('name', 'Corte')->firstOrFail();
+        $client = \App\Models\Client::where('company_id', $company->id)->firstOrFail();
+        $client->update([
+            'phone' => '(28) 99999-8888',
+            'name' => 'Cliente Protegido',
+            'email' => 'protegido@example.test',
+            'marketing_opt_in' => false,
+            'marketing_opt_in_at' => null,
+        ]);
+        $start = app(AvailabilityService::class)->slots($professional, $service, Carbon::parse('next monday')->startOfDay())->first();
+        $this->assertNotNull($start);
+
+        $this->post(route('booking.store', ['company' => $company->slug]), [
+            'name' => 'Pessoa Tentando Sobrescrever',
+            'phone' => $client->phone,
+            'email' => 'attacker@example.test',
+            'professional_id' => $professional->id,
+            'service_id' => $service->id,
+            'scheduled_at' => $start->format('Y-m-d H:i:s'),
+            'marketing_opt_in' => '1',
+        ])->assertRedirect(route('booking.show', ['company' => $company->slug]));
+
+        $client->refresh();
+        $this->assertSame('Cliente Protegido', $client->name);
+        $this->assertSame('protegido@example.test', $client->email);
+        $this->assertFalse((bool) $client->marketing_opt_in);
+        $this->assertDatabaseHas('appointments', [
+            'company_id' => $company->id,
+            'client_id' => $client->id,
+            'professional_id' => $professional->id,
+            'service_id' => $service->id,
+        ]);
+    }
+
     public function test_google_booking_keeps_linked_client_when_phone_is_completed(): void
     {
         $this->seed(DemoSeeder::class);

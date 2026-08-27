@@ -21,7 +21,7 @@ class SaasBillingSettingsService
     public function editable(): SaasBillingSetting
     {
         if (! Schema::hasTable('saas_billing_settings')) {
-            throw new \RuntimeException('A migration das configurações de cobrança SaaS ainda não foi aplicada.');
+            throw new \RuntimeException('A atualização necessária para configurar as cobranças ainda não foi aplicada no servidor.');
         }
         $setting = SaasBillingSetting::query()->find(1);
         if ($setting) return $setting;
@@ -94,10 +94,10 @@ class SaasBillingSettingsService
             'mercadopago_enabled' => $this->mercadoPagoEnabled(),
             'recurring_enabled' => $this->recurringEnabled(),
             'access_token_configured' => $this->credentialsConfigured(),
-            'access_token_source' => $dbToken !== '' ? 'Painel PRUMO' : (trim((string) config('services.mercadopago.access_token', '')) !== '' ? '.env' : 'Não configurado'),
+            'access_token_source' => $dbToken !== '' ? 'Painel PRUMO' : (trim((string) config('services.mercadopago.access_token', '')) !== '' ? 'Configuração do servidor' : 'Não configurado'),
             'access_token_hint' => $this->maskSecret($this->accessToken()),
             'webhook_secret_configured' => $this->webhookConfigured(),
-            'webhook_secret_source' => $dbSecret !== '' ? 'Painel PRUMO' : (trim((string) config('services.mercadopago.webhook_secret', '')) !== '' ? '.env' : 'Não configurado'),
+            'webhook_secret_source' => $dbSecret !== '' ? 'Painel PRUMO' : (trim((string) config('services.mercadopago.webhook_secret', '')) !== '' ? 'Configuração do servidor' : 'Não configurado'),
             'webhook_tolerance_seconds' => $this->webhookToleranceSeconds(),
             'invoice_lead_days' => $this->invoiceLeadDays(),
             'grace_days' => $this->graceDays(),

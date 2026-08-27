@@ -51,7 +51,7 @@ class MessageDeliveryService
             $json = $response->json();
             if (! $response->successful()) throw new \RuntimeException('HTTP '.$response->status().' na conexão WhatsApp.');
             if (is_array($json) && (($json['success'] ?? true) === false || ! empty($json['error']))) {
-                throw new \RuntimeException((string) data_get($json, 'error.message', $json['message'] ?? 'A API recusou o envio.'));
+                throw new \RuntimeException((string) data_get($json, 'error.message', $json['message'] ?? 'O provedor recusou o envio.'));
             }
             $message->update(['status' => 'sent', 'sent_at' => now(), 'provider_response' => mb_substr($response->body(), 0, 4000)]);
             $this->logContact($message);
@@ -65,7 +65,7 @@ class MessageDeliveryService
     public function testConnection(AutomationSetting $settings): array
     {
         if (! $settings->webhook_url || ! $this->isSafeHttpsUrl($settings->webhook_url)) {
-            throw ValidationException::withMessages(['webhook_url' => 'Informe uma URL HTTPS pública e válida.']);
+            throw ValidationException::withMessages(['webhook_url' => 'Informe um endereço HTTPS público e válido.']);
         }
 
         if (($settings->connector_type ?: 'standard_webhook') === 'standard_webhook') {
@@ -73,7 +73,7 @@ class MessageDeliveryService
         }
 
         $request = $settings->connector_type === 'official_api'
-            ? Http::acceptJson()->asJson()->withToken((string) $settings->webhook_token)->timeout(10)
+            ? Http::acceptJson()->asJson()->withoutRedirecting()->withToken((string) $settings->webhook_token)->timeout(10)
             : $this->authenticatedRequest($settings)->timeout(10);
         if ($settings->connector_type === 'official_api') {
             if (! $settings->official_phone_number_id) throw ValidationException::withMessages(['official_phone_number_id' => 'Informe o identificador do número.']);
@@ -83,7 +83,7 @@ class MessageDeliveryService
             $url = $this->endpoint($settings->webhook_url, $settings->api_status_path);
         }
 
-        if (! $this->isSafeHttpsUrl($url)) throw ValidationException::withMessages(['webhook_url' => 'A rota de teste não é permitida.']);
+        if (! $this->isSafeHttpsUrl($url)) throw ValidationException::withMessages(['webhook_url' => 'O endereço de teste não é permitido.']);
         $query = $settings->api_instance_id ? [($settings->api_instance_field ?: 'instance') => $settings->api_instance_id] : [];
         $response = $request->get($url, $query);
         if (! $response->successful()) throw ValidationException::withMessages(['connection' => 'A conexão respondeu HTTP '.$response->status().'.']);
@@ -92,7 +92,7 @@ class MessageDeliveryService
 
     private function sendStandardWebhook(AutomationSetting $settings, MessageOutbox $message)
     {
-        $request = Http::acceptJson()->asJson()->timeout(12)->retry(2, 250)->withHeaders(['X-Prumo-Event' => 'message.created']);
+        $request = Http::acceptJson()->asJson()->withoutRedirecting()->timeout(12)->retry(2, 250)->withHeaders(['X-Prumo-Event' => 'message.created']);
         if ($settings->webhook_token) $request = $request->withToken($settings->webhook_token);
         return $request
             ->post($settings->webhook_url, [
@@ -132,12 +132,12 @@ class MessageDeliveryService
         } else {
             $payload += ['type' => 'text', 'text' => ['preview_url' => false, 'body' => $message->message]];
         }
-        return Http::acceptJson()->asJson()->timeout(12)->retry(2, 250)->withToken((string) $settings->webhook_token)->post($url, $payload);
+        return Http::acceptJson()->asJson()->withoutRedirecting()->timeout(12)->retry(2, 250)->withToken((string) $settings->webhook_token)->post($url, $payload);
     }
 
     private function authenticatedRequest(AutomationSetting $settings)
     {
-        $request = Http::acceptJson()->asJson()->timeout(12)->retry(2, 250);
+        $request = Http::acceptJson()->asJson()->withoutRedirecting()->timeout(12)->retry(2, 250);
         if (! $settings->webhook_token || $settings->api_auth_type === 'none') return $request;
         if ($settings->api_auth_type === 'header') return $request->withHeaders([$settings->api_auth_header ?: 'X-API-Key' => $settings->webhook_token]);
         return $request->withToken($settings->webhook_token);
@@ -152,10 +152,22 @@ class MessageDeliveryService
     {
         $parts = parse_url($url);
         if (($parts['scheme'] ?? '') !== 'https' || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) return false;
-        $host = strtolower($parts['host']);
-        if ($host === 'localhost' || str_ends_with($host, '.local')) return false;
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
-        foreach ($ips as $ip) {
+        if (isset($parts['port']) && ((int)$parts['port'] < 1 || (int)$parts['port'] > 65535)) return false;
+        $host = strtolower(trim((string)$parts['host'], '[]'));
+        if ($host === 'localhost' || str_ends_with($host, '.localhost') || str_ends_with($host, '.local') || str_ends_with($host, '.internal') || str_ends_with($host, '.home.arpa')) return false;
+
+        $ips = [];
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $ips[] = $host;
+        } else {
+            foreach ((gethostbynamel($host) ?: []) as $ip) $ips[] = $ip;
+            if (function_exists('dns_get_record')) {
+                foreach ((dns_get_record($host, DNS_AAAA) ?: []) as $record) {
+                    if (! empty($record['ipv6'])) $ips[] = $record['ipv6'];
+                }
+            }
+        }
+        foreach (array_unique($ips) as $ip) {
             if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
         }
         return true;

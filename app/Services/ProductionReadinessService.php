@@ -27,8 +27,14 @@ class ProductionReadinessService
         $add('app_key', filled(config('app.key')), 'APP_KEY configurada.');
         $add('debug', ! $production || config('app.debug') === false, $production ? 'APP_DEBUG precisa estar false em produção.' : 'APP_DEBUG permitido fora de produção.');
         $add('https', ! $production || str_starts_with((string)config('app.url'),'https://'), 'APP_URL deve usar HTTPS em produção.');
+        $appHost = mb_strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $add('trusted_host', ! $production || ($appHost !== '' && ! in_array($appHost,['localhost','127.0.0.1','::1'],true)), 'APP_URL define o host canônico usado para bloquear Host Header poisoning.');
+        $corsOrigins = array_values(array_filter((array) config('cors.allowed_origins', [])));
+        $add('cors', ! $production || ($corsOrigins !== [] && ! in_array('*',$corsOrigins,true)), 'CORS de produção deve listar origens explícitas, sem wildcard.');
         $add('session_secure', ! $production || config('session.secure') === true, 'Cookie de sessão seguro em produção.');
         $add('session_encrypt', ! $production || config('session.encrypt') === true, 'Sessão criptografada em produção.');
+        $sessionDriver = (string) config('session.driver');
+        $add('session_revocable', ! $production || in_array($sessionDriver,['database','redis'],true), 'Sessões de produção devem usar database/redis para permitir revogação centralizada.');
         $add('queue', ! $production || config('queue.default') !== 'sync', 'Fila não deve usar sync em produção.');
         $add('log_level', ! $production || in_array(strtolower((string)config('logging.channels.single.level','debug')),['warning','error','critical','alert','emergency'],true), 'LOG_LEVEL de produção deve ser warning ou superior.', false);
         $add('proc_open', true, function_exists('proc_open') ? 'proc_open disponível para comandos auxiliares.' : 'proc_open está desativado pelo provedor; o PRUMO segue em modo compatível e alguns comandos auxiliares do framework podem ficar indisponíveis.', false);
@@ -100,7 +106,13 @@ class ProductionReadinessService
                 : 'Webhook Mercado Pago não é obrigatório enquanto não houver cobrança online nem recorrências ativas.',
             $gatewayRequired
         );
-        $add('mail_config', !empty(config('mail.default')), 'Configuração de e-mail disponível.', false);
+        $mailer = strtolower((string) config('mail.default'));
+        $fromAddress = (string) config('mail.from.address');
+        $mailReady = ! $production || (! in_array($mailer,['','log','array'],true) && filter_var($fromAddress,FILTER_VALIDATE_EMAIL));
+        $add('mail_config', $mailReady, $production ? 'E-mail transacional real configurado para confirmação e recuperação de acesso.' : 'Configuração de e-mail disponível.', $production);
+        $tokenDays = (int) config('prumo.mobile_token_days',30);
+        $add('mobile_token_lifetime', $tokenDays >= 1 && $tokenDays <= 90, 'Sessões Mobile expiram em até 90 dias.');
+        $add('security_retention', (int)config('prumo.security_event_retention_days',180) >= 30 && (int)config('prumo.webhook_retention_days',90) >= 30, 'Retenção automática de logs de segurança e webhooks configurada.', false);
         $add('saas_tables', Schema::hasTable('saas_notifications') || Schema::hasTable('saas_plans'), 'Estruturas SaaS disponíveis.', false);
 
         $latest = $this->backups->latest();

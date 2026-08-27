@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title','Recorrência | PRUMO')
-@section('page-title','Recorrência')
+@section('title','Benefícios e fidelidade | PRUMO')
+@section('page-title','Benefícios e fidelidade')
 @section('content')
 @php $methods=['pix'=>'PIX','cash'=>'Dinheiro','debit_card'=>'Débito','credit_card'=>'Crédito','bank_transfer'=>'Transferência','other'=>'Outro']; @endphp
 <div class="stats-grid">
-    <article class="stat-card"><span>Receita recorrente no mês</span><strong>R$ {{ number_format((float)$sales,2,',','.') }}</strong><small>pacotes e clube vendidos</small></article>
+    <article class="stat-card"><span>Receita com benefícios no mês</span><strong>R$ {{ number_format((float)$sales,2,',','.') }}</strong><small>pacotes e clube vendidos</small></article>
     <article class="stat-card"><span>Pacotes ativos</span><strong>{{ $activePackageCount }}</strong><small>benefícios em aberto</small></article>
     <article class="stat-card"><span>Clubes ativos</span><strong>{{ $activeMembershipCount }}</strong><small>ciclos vigentes</small></article>
     <article class="stat-card"><span>Pontos em circulação</span><strong>{{ number_format((int)$loyaltyPoints,0,',','.') }}</strong><small>saldo dos clientes</small></article>
@@ -22,7 +22,7 @@
 <strong>Ativar clube</strong><label>Cliente<select name="client_id" required><option value="">Selecione</option>@foreach($clients as $client)<option value="{{ $client->id }}">{{ $client->name }}</option>@endforeach</select></label>
 <label>Plano<select name="membership_plan_id" required><option value="">Selecione</option>@foreach($plans->where('active',true) as $plan)<option value="{{ $plan->id }}">{{ $plan->name }} · R$ {{ number_format((float)$plan->price,2,',','.') }}</option>@endforeach</select></label>
 <label>Pagamento<select name="payment_method">@foreach($methods as $key=>$label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label><button class="btn primary">Ativar clube</button></form>
-</div><small class="muted-note">Venda em dinheiro exige caixa aberto. PIX/cartões/transferência ficam registrados na receita recorrente sem alterar o saldo físico.</small>
+</div><small class="muted-note">Venda em dinheiro exige caixa aberto. PIX/cartões/transferência ficam registrados na receita de benefícios sem alterar o saldo físico.</small>
 </section>
 
 <section class="panel">
@@ -43,7 +43,7 @@
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">CUPOM</p><h2>Novo cupom</h2></div></div><form class="stack-form" method="post" action="{{ route('recurrence.coupons.store') }}">@csrf<div class="form-row"><label>Código<input name="code" maxlength="40" required placeholder="VOLTE10"></label><label>Nome<input name="name" maxlength="120" required></label></div><div class="form-row"><label>Tipo<select name="discount_type"><option value="percentage">Percentual</option><option value="fixed">Valor fixo</option></select></label><label>Valor<input type="number" name="discount_value" min="0.01" step="0.01" required></label></div><div class="form-row"><label>Pedido mínimo<input type="number" name="minimum_order_value" min="0" step="0.01" value="0" required></label><label>Desconto máximo<input type="number" name="maximum_discount" min="0.01" step="0.01"></label></div><div class="form-row"><label>Início<input type="datetime-local" name="starts_at"></label><label>Fim<input type="datetime-local" name="ends_at"></label></div><div class="form-row"><label>Limite total<input type="number" name="max_redemptions" min="1"></label><label>Por cliente<input type="number" name="max_per_client" min="1" value="1" required></label></div><button class="btn primary">Criar cupom</button></form></section>
 </div>
 
-<section class="panel"><div class="panel-head"><div><p class="eyebrow">ATIVOS</p><h2>Clientes recorrentes</h2></div></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Benefício</th><th>Tipo</th><th>Validade / ciclo</th><th>Situação</th></tr></thead><tbody>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">ATIVOS</p><h2>Clientes com benefícios ativos</h2></div></div><div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Benefício</th><th>Tipo</th><th>Validade / ciclo</th><th>Situação</th></tr></thead><tbody>
 @foreach($activePackages as $cp)<tr><td><a class="table-link" href="{{ route('clients.show',$cp->client_id) }}">{{ $cp->client->name }}</a></td><td>{{ $cp->package->name }}</td><td>Pacote</td><td>{{ $cp->expires_at?->format('d/m/Y') ?? 'Sem vencimento' }}</td><td><span class="badge">Ativo</span></td></tr>@endforeach
 @foreach($activeMemberships as $cm)<tr><td><a class="table-link" href="{{ route('clients.show',$cm->client_id) }}">{{ $cm->client->name }}</a></td><td>{{ $cm->plan->name }}</td><td>Clube</td><td>{{ $cm->current_period_start->format('d/m') }} → {{ $cm->current_period_end->format('d/m/Y') }}</td><td><span class="badge">Ativo</span></td></tr>@endforeach
 @if($activePackages->isEmpty() && $activeMemberships->isEmpty())<tr><td colspan="5"><div class="empty">Nenhum benefício ativo.</div></td></tr>@endif

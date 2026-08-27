@@ -12,18 +12,18 @@
 <main class="error-card database-error-card">
     <div class="error-brand"><span class="brand-mark"><i></i></span><strong>PRUMO</strong></div>
     <span class="error-code">BANCO LOCAL</span>
-    <h1>O MariaDB ainda não está pronto para o PRUMO</h1>
-    <p>O PHP não conseguiu autenticar com a credencial configurada no ambiente local. O servidor foi protegido para não continuar operando com uma conexão inválida.</p>
+    <h1>O banco de dados ainda não está pronto para o PRUMO</h1>
+    <p>O PRUMO não conseguiu acessar o banco de dados local com segurança. O sistema interrompeu a inicialização para evitar funcionamento incorreto.</p>
     <div class="database-error-steps">
         <strong>Para corrigir:</strong>
         <ol>
             <li>Feche as janelas antigas do PRUMO, se houver.</li>
             <li>Execute <code>PRUMO.bat</code>.</li>
             <li>Use <strong>[2] Preparar / atualizar banco</strong> ou <strong>[9] SUBIR TUDO</strong>.</li>
-            <li>Quando solicitado, informe uma conta administrativa do MariaDB; o PRUMO criará o usuário dedicado <code>prumo_app</code>.</li>
+            <li>Quando solicitado, informe a senha administrativa do banco; o PRUMO fará a configuração necessária automaticamente.</li>
         </ol>
     </div>
-    <p class="muted">A senha administrativa não é gravada no .env. Depois do reparo, somente a credencial dedicada do PRUMO permanece configurada.</p>
+    <p class="muted">A senha administrativa não é armazenada pelo PRUMO. Depois do reparo, o sistema utiliza apenas seu acesso próprio e protegido.</p>
 </main>
 </body>
 </html>

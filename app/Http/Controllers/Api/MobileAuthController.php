@@ -11,6 +11,8 @@ use App\Models\Company;
 use App\Services\ClientAppAuthService;
 use App\Services\MobileGoogleCodeService;
 use App\Services\SaasService;
+use App\Services\OneTimeCodeService;
+use App\Services\SecurityAuditService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +26,7 @@ class MobileAuthController extends Controller
         $data = $request->validate([
             'company_slug'=>['required','string','max:160'], 'name'=>['required','string','max:120'],
             'phone'=>['required','string','max:30'], 'email'=>['required','email','max:190'],
-            'password'=>['required',Password::min(10)->mixedCase()->numbers(),'max:100'],
+            'password'=>['required',Password::min(12)->mixedCase()->numbers()->symbols(),'max:100'],
             'terms'=>['accepted'],
         ]);
         $email = mb_strtolower(trim($data['email']));
@@ -53,7 +55,7 @@ class MobileAuthController extends Controller
         return response()->json(['message'=>'Enviamos um código de confirmação para seu e-mail.','verification_required'=>true], 201);
     }
 
-    public function verify(Request $request, ClientAppAuthService $auth, SaasService $saas): JsonResponse
+    public function verify(Request $request, ClientAppAuthService $auth, SaasService $saas, OneTimeCodeService $codes): JsonResponse
     {
         $data = $request->validate(['company_slug'=>['required','string'],'email'=>['required','email'],'code'=>['required','digits:6'],'device_name'=>['nullable','string','max:100']]);
         $account = ClientAppAccount::with(['company.subscription.plan','client'])->whereHas('company',fn($q)=>$q->where('slug',trim($data['company_slug']))->where('active',true))
@@ -63,7 +65,7 @@ class MobileAuthController extends Controller
         if (! ($access['allowed']??false)) return response()->json(['message'=>$access['message']??'O acesso desta barbearia está temporariamente indisponível.','code'=>'subscription_blocked'],403);
         $verification = ClientAppVerification::where('client_app_account_id',$account->id)->first();
         if (! $verification || $verification->expires_at->isPast() || $verification->attempts >= 5) return response()->json(['message'=>'Código expirado. Solicite um novo.'], 422);
-        if (! hash_equals($verification->code_hash, hash('sha256',(string)$data['code']))) {
+        if (! $codes->verify((string)$data['code'], (string)$verification->code_hash)) {
             $verification->increment('attempts');
             return response()->json(['message'=>'Código inválido.'], 422);
         }
@@ -80,15 +82,20 @@ class MobileAuthController extends Controller
         return response()->json(['message'=>'Novo código enviado.']);
     }
 
-    public function login(Request $request, ClientAppAuthService $auth, SaasService $saas): JsonResponse
+    public function login(Request $request, ClientAppAuthService $auth, SaasService $saas, SecurityAuditService $audit): JsonResponse
     {
         $data=$request->validate(['company_slug'=>['required','string'],'email'=>['required','email'],'password'=>['required','string'],'device_name'=>['nullable','string','max:100']]);
         $account=ClientAppAccount::with(['company.subscription.plan','client'])->whereHas('company',fn($q)=>$q->where('slug',trim($data['company_slug']))->where('active',true))->where('email',mb_strtolower(trim($data['email'])))->first();
-        if (! $account || ! $account->active || ! $account->client?->active || ! Hash::check($data['password'],$account->password)) return response()->json(['message'=>'E-mail ou senha inválidos.'],422);
+        if (! $account || ! $account->active || ! $account->client?->active || ! Hash::check($data['password'],$account->password)) {
+            $audit->security($request, 'mobile_client_login_failed', null, mb_strtolower(trim($data['email'])), ['company_slug'=>trim($data['company_slug'])]);
+            return response()->json(['message'=>'E-mail ou senha inválidos.'],422);
+        }
         if (! $account->email_verified_at) return response()->json(['message'=>'Confirme seu e-mail para entrar.','verification_required'=>true],403);
         $access=$saas->accessState($account->company);
         if (! ($access['allowed']??false)) return response()->json(['message'=>$access['message']??'O acesso desta barbearia está temporariamente indisponível.','code'=>'subscription_blocked'],403);
-        return response()->json($this->sessionPayload($account,$auth->issueToken($account,$data['device_name']??'mobile',$request->ip())));
+        $payload = $this->sessionPayload($account,$auth->issueToken($account,$data['device_name']??'mobile',$request->ip()));
+        $audit->security($request, 'mobile_client_login_success', null, $account->email, ['company_id'=>$account->company_id,'client_id'=>$account->client_id]);
+        return response()->json($payload);
     }
 
     public function googleExchange(Request $request, MobileGoogleCodeService $codes, ClientAppAuthService $auth, SaasService $saas): JsonResponse

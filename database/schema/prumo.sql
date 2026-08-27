@@ -1,4 +1,4 @@
--- PRUMO 2.7.27 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
+-- PRUMO 2.7.32 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
 -- Preferencialmente aplique as migrations com: php artisan migrate --force
 SET NAMES utf8mb4;
 SET time_zone = '-03:00';
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS mobile_access_codes (
   subject_type VARCHAR(30) NOT NULL,
   subject_id BIGINT UNSIGNED NOT NULL,
   purpose VARCHAR(30) NOT NULL,
-  code_hash CHAR(64) NOT NULL,
+  code_hash VARCHAR(191) NOT NULL,
   attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
   expires_at TIMESTAMP NOT NULL,
   created_at TIMESTAMP NULL,
@@ -881,7 +881,7 @@ CREATE TABLE IF NOT EXISTS saas_plan_change_requests (
   CONSTRAINT saas_plan_change_requests_reviewed_by_platform_admin_id_foreign FOREIGN KEY (reviewed_by_platform_admin_id) REFERENCES platform_admins(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- v2.7.30 - configuração global do Financeiro SaaS (snapshot de referência; migrations são a fonte de verdade)
+-- v2.7.29 - configuração global do Financeiro SaaS (snapshot de referência; migrations são a fonte de verdade)
 CREATE TABLE IF NOT EXISTS saas_billing_settings (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   mercadopago_enabled TINYINT(1) NULL,
@@ -901,3 +901,8 @@ CREATE TABLE IF NOT EXISTS saas_billing_settings (
   updated_at TIMESTAMP NULL,
   PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- v2.7.32 - hardening comercial de segurança
+-- OTPs de baixa entropia passam a usar hash lento; code_hash ampliado para VARCHAR(191).
+-- Demais alterações desta release são de aplicação/configuração; migrations são a fonte de verdade.

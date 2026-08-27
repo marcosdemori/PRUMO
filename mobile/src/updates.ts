@@ -42,15 +42,15 @@ async function runCheck({interactive=false}:UpdateCheckOptions={}):Promise<void>
       signal:controller.signal,
       headers:{Accept:'application/json','Cache-Control':'no-cache, no-store',Pragma:'no-cache'},
     });
-    if(!response.ok)throw new Error(`Canal de atualização respondeu HTTP ${response.status}.`);
+    if(!response.ok)throw new Error(`Não foi possível consultar as atualizações (erro ${response.status}).`);
 
     const payload=await response.json() as unknown;
-    if(!validRelease(payload))throw new Error('O canal de atualização retornou um manifesto inválido.');
+    if(!validRelease(payload))throw new Error('O canal de atualização retornou dados inválidos.');
 
     const release=payload;
     const installed=installedBuildCode();
     const available=Number(release.version_code);
-    if(installed<1)throw new Error('Não foi possível identificar o build instalado do PRUMO.');
+    if(installed<1)throw new Error('Não foi possível identificar a versão interna instalada do PRUMO.');
 
     if(available>installed){
       if(available===lastPromptedCode&&!interactive)return;

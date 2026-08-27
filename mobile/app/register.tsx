@@ -26,7 +26,7 @@ export default function Register(){
       <Field label="Nome" value={form.name} onChangeText={v=>set('name',v)}/>
       <Field label="WhatsApp" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" maxLength={19} placeholder="(00) 00000-0000" value={form.phone} onChangeText={v=>set('phone',formatBrazilianPhone(v))}/>
       <Field label="E-mail" autoCapitalize="none" keyboardType="email-address" value={form.email} onChangeText={v=>set('email',v)}/>
-      <Field label="Senha" secureTextEntry value={form.password} onChangeText={v=>set('password',v)} placeholder="10+ caracteres, maiúscula e número"/>
+      <Field label="Senha" secureTextEntry value={form.password} onChangeText={v=>set('password',v)} placeholder="12+ caracteres, maiúscula, número e símbolo"/>
       <View style={styles.terms}><Switch value={terms} onValueChange={setTerms} trackColor={{true:colors.green}}/><Text style={styles.termsText}>Aceito os termos de uso e o tratamento dos dados necessários para agendamentos.</Text></View>
       <ErrorText message={error}/><Button title="Criar minha conta" onPress={submit} loading={loading} disabled={!terms}/>
       <Button title="Já tenho conta" kind="ghost" onPress={()=>router.push({pathname:'/login',params:{mode:'client',company:company.slug,company_name:company.name,company_city:company.city,company_state:company.state}})}/>

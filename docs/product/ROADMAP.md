@@ -1,6 +1,6 @@
 # Roadmap do PRUMO
 
-Estado funcional revisado na versão `2.7.30`. Este documento registra somente lacunas reais; o histórico concluído fica no [`CHANGELOG.md`](../../CHANGELOG.md).
+Estado funcional revisado na versão `2.7.31`. Este documento registra somente lacunas reais; o histórico concluído fica no [`CHANGELOG.md`](../../CHANGELOG.md).
 
 ## Entregue
 
@@ -15,6 +15,7 @@ Estado funcional revisado na versão `2.7.30`. Este documento registra somente l
 - atendimento conversacional WhatsApp reaproveitando disponibilidade, agenda e fila existentes;
 - PIX Mercado Pago por barbearia com confirmação server-side e fechamento pela mesma comanda.
 - cobrança SaaS recorrente com faturas, tolerância e suspensão, além de configuração/diagnóstico do Mercado Pago pela própria tela Financeiro SaaS.
+- hardening comercial 2.7.31: isolamento multiempresa central, recuperação de senha Web, revogação de sessão, OTP lento, proteção Host/CORS/CSP/SSRF e retenção de segurança.
 
 ## Entregas concluídas nesta etapa
 

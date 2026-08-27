@@ -13,6 +13,7 @@ use App\Models\SaasPlanChangeRequest;
 use App\Models\User;
 use App\Services\PlatformAuditService;
 use App\Services\SaasBillingService;
+use App\Services\SessionSecurityService;
 use App\Services\SaasService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -99,7 +100,7 @@ class PlatformController extends Controller
         $plan = SaasPlan::findOrFail($data['saas_plan_id']);
         if ($data['start_as']==='trial' && (int)$plan->trial_days < 1) return back()->withErrors(['start_as'=>'Esse plano não possui período de avaliação.'])->withInput();
         $slug = $data['slug'] ?: Str::slug($data['name']);
-        if ($slug === '') return back()->withErrors(['slug'=>'Informe um nome que gere um endereço válido ou preencha o slug manualmente.'])->withInput();
+        if ($slug === '') return back()->withErrors(['slug'=>'Informe um nome que gere um endereço válido ou preencha o código de identificação manualmente.'])->withInput();
         if (Company::where('slug',$slug)->exists()) return back()->withErrors(['slug'=>'Esse endereço já está em uso.'])->withInput();
 
         $company = DB::transaction(function () use ($data,$plan,$slug) {
@@ -170,10 +171,11 @@ class PlatformController extends Controller
         return back()->with('success','Assinatura atualizada.');
     }
 
-    public function toggleCompany(Request $request, Company $company, PlatformAuditService $audit): RedirectResponse
+    public function toggleCompany(Request $request, Company $company, PlatformAuditService $audit, SessionSecurityService $sessions): RedirectResponse
     {
         $data = $request->validate(['active'=>['required','boolean']]);
         $company->update(['active'=>(bool)$data['active']]);
+        if (! $company->active) $sessions->revokeCompany($company);
         $audit->log($request,$company->active ? 'company.activated' : 'company.deactivated',$company->id,Company::class,$company->id);
         return back()->with('success',$company->active ? 'Empresa reativada.' : 'Empresa desativada.');
     }
@@ -183,7 +185,7 @@ class PlatformController extends Controller
         $data = $this->planData($request);
         $plan = SaasPlan::create($data);
         $audit->log($request,'plan.created',null,SaasPlan::class,$plan->id,$plan->only(['name','slug','monthly_price']));
-        return back()->with('success','Plano SaaS criado.');
+        return back()->with('success','Plano de assinatura criado.');
     }
 
     public function updatePlan(Request $request, SaasPlan $plan, PlatformAuditService $audit): RedirectResponse

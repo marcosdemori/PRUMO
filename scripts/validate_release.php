@@ -15,36 +15,36 @@ $contains = function (string $path, string $needle, string $label) use ($assert,
 
 $required = [
     'PRUMO.bat','VERSION','README.md','CHANGELOG.md','composer.json','.env.example','.gitignore',
-    'config/prumo.php','config/permissions.php','bootstrap/app.php','routes/web.php','routes/api.php','routes/console.php',
+    'config/prumo.php','config/permissions.php','config/cors.php','bootstrap/app.php','routes/web.php','routes/api.php','routes/console.php',
     'lang/pt_BR/validation.php','lang/pt_BR/auth.php','lang/pt_BR/passwords.php','lang/pt_BR/pagination.php','lang/pt_BR.json','app/Support/UiLabel.php',
     'public/css/prumo.css','public/js/prumo.js','public/manifest.webmanifest','public/service-worker.js',
-    'mobile/package.json','mobile/package-lock.json','mobile/app.json','mobile/app.config.js','mobile/eas.json','mobile/.easignore','mobile/tsconfig.json','mobile/.env.example','mobile/README.md','mobile/scripts/Gerar-Apk.ps1','docs/mobile/ANDROID.md',
+    'mobile/package.json','mobile/package-lock.json','mobile/app.json','mobile/app.config.js','mobile/eas.json','mobile/.easignore','mobile/tsconfig.json','mobile/.env.example','mobile/README.md','mobile/scripts/Gerar-Apk.ps1','docs/APLICATIVO_ANDROID.md',
     'mobile/assets/icon-source.png','mobile/assets/logo.png','mobile/assets/adaptive-icon.png','mobile/assets/notification-icon.png','mobile/assets/splash.png',
     'mobile/app/_layout.tsx','mobile/app/companies.tsx','mobile/app/barbearia/[slug].tsx','mobile/app/login.tsx','mobile/app/register.tsx','mobile/app/verify.tsx','mobile/app/password.tsx','mobile/app/(tabs)/index.tsx','mobile/app/(tabs)/schedule.tsx','mobile/app/(tabs)/appointments.tsx','mobile/app/(tabs)/benefits.tsx','mobile/app/(tabs)/profile.tsx',
     'mobile/app/(staff)/_layout.tsx','mobile/app/(staff)/index.tsx','mobile/app/(staff)/agenda.tsx','mobile/app/(staff)/service.tsx','mobile/app/(staff)/commissions.tsx','mobile/app/(staff)/account.tsx','mobile/src/api.ts','mobile/src/auth.tsx','mobile/src/catalog.ts','mobile/src/companies.ts','mobile/src/date.ts','mobile/src/labels.ts','mobile/src/notifications.ts','mobile/src/updates.ts','mobile/src/google-auth.ts',
-    'docs/README.md','docs/WINDOWS.md','docs/ARCHITECTURE.md','docs/OPERATIONS.md','docs/DEPLOY_HOSTINGER.md','docs/GOOGLE_LOGIN.md','docs/TROUBLESHOOTING_MARIADB_WINDOWS.md','docs/mobile/ANDROID.md','docs/brand/IDENTIDADE.md','docs/brand/PRUMO_identidade_visual.png','docs/product/ROADMAP.md','docs/release/RELEASE_NOTES.md','docs/release/HOMOLOGACAO_COMERCIAL.md','database/schema/prumo.sql',
+    'docs/README.md','docs/CENTRAL_WINDOWS.md','docs/COMO_FUNCIONA.md','docs/ROTINAS.md','docs/PUBLICACAO.md','docs/ACESSO_GOOGLE.md','docs/SOLUCAO_DE_PROBLEMAS.md','docs/APLICATIVO_ANDROID.md','docs/IDENTIDADE.md','docs/PRUMO_identidade_visual.png','docs/EVOLUCAO.md','docs/NOVIDADES.md','docs/CONFERENCIA.md','database/schema/prumo.sql',
     'scripts/validate_release.php','scripts/create_local_database.php','scripts/check_database_connection.php','scripts/check_production_mobile.ps1','scripts/repair_local_mariadb_auth.ps1','scripts/stop_local_processes.ps1','scripts/prepare_mobile_distribution.mjs','scripts/prepare_android_local_build.mjs','scripts/publish-mobile-hostinger.ps1',
     'app/Services/AutomationService.php','app/Services/AvailabilityService.php','app/Services/BackupService.php','app/Services/CashRegisterService.php','app/Services/ClientInsightService.php',
     'app/Services/FinanceService.php','app/Services/HealthService.php','app/Services/MessageDeliveryService.php','app/Services/OrderService.php','app/Services/SaasBillingService.php','app/Services/SaasBillingSettingsService.php',
     'app/Services/PermissionService.php','app/Services/PlatformAuditService.php','app/Services/PrivacyService.php','app/Services/ProductionReadinessService.php',
-    'app/Services/RecurrenceService.php','app/Services/SaasService.php','app/Services/SecurityAuditService.php','app/Support/SaasPlanCatalog.php','app/Services/OnboardingService.php','app/Services/CommercialReadinessService.php','app/Services/GoogleOAuthService.php','app/Services/MobileGoogleCodeService.php',
+    'app/Services/RecurrenceService.php','app/Services/SaasService.php','app/Services/SecurityAuditService.php','app/Services/OneTimeCodeService.php','app/Services/SessionSecurityService.php','app/Services/SecurityRetentionService.php','app/Support/SaasPlanCatalog.php','app/Services/OnboardingService.php','app/Services/CommercialReadinessService.php','app/Services/GoogleOAuthService.php','app/Services/MobileGoogleCodeService.php',
     'app/Http/Middleware/AuditTenantMutation.php','app/Http/Middleware/EnsurePermission.php','app/Http/Middleware/EnsurePlatformAdmin.php',
-    'app/Http/Middleware/EnsureTenantAccess.php','app/Http/Middleware/SecurityHeaders.php','app/Http/Middleware/AuthenticateClientApp.php',
+    'app/Http/Middleware/EnsureTenantAccess.php','app/Http/Middleware/EnsureTrustedHost.php','app/Http/Middleware/SecurityHeaders.php','app/Http/Middleware/AuthenticateClientApp.php',
     'app/Http/Middleware/AuthenticateStaffApp.php','app/Http/Controllers/Api/StaffMobileController.php','app/Http/Controllers/Api/MobileAccessController.php','app/Models/UserAppToken.php','app/Models/MobileAccessCode.php','app/Models/MobileDevice.php','app/Services/MobilePushService.php','database/migrations/2026_08_22_000002_create_user_app_tokens_table.php','database/migrations/2026_08_22_010000_create_mobile_access_support_tables.php',
     'app/Http/Controllers/Api/MobileAuthController.php','app/Http/Controllers/Api/MobileCatalogController.php','app/Http/Controllers/Api/MobileAppointmentController.php','app/Http/Controllers/Api/MobileProfileController.php','app/Services/ClientAppAuthService.php',
     'app/Models/ClientAppAccount.php','app/Models/ClientAppToken.php','app/Models/ClientAppVerification.php','database/migrations/2026_08_22_000001_create_client_mobile_auth_tables.php','database/migrations/2026_08_22_030000_add_google_auth_to_client_app_accounts.php','database/migrations/2026_08_22_040000_harden_google_mobile_auth.php',
-    'app/Http/Controllers/AuthController.php','app/Http/Controllers/GoogleAuthController.php','app/Http/Controllers/BookingGoogleAuthController.php','app/Http/Controllers/MobileGoogleAuthController.php','app/Http/Controllers/HealthController.php','app/Http/Controllers/PrivacyController.php',
+    'app/Http/Controllers/AuthController.php','app/Http/Controllers/PasswordResetController.php','app/Http/Controllers/GoogleAuthController.php','app/Http/Controllers/BookingGoogleAuthController.php','app/Http/Controllers/MobileGoogleAuthController.php','app/Http/Controllers/HealthController.php','app/Http/Controllers/PrivacyController.php',
     'app/Http/Controllers/SecurityController.php','app/Http/Controllers/PlatformController.php','app/Http/Controllers/SaasFinanceController.php','app/Http/Controllers/SettingsController.php','app/Http/Controllers/LandingController.php','app/Http/Controllers/OnboardingController.php',
     'app/Http/Controllers/ClientController.php','app/Http/Controllers/AppointmentController.php','app/Http/Controllers/OrderController.php','app/Http/Controllers/DashboardController.php',
-    'app/Models/TenantAuditLog.php','app/Models/SecurityEvent.php','app/Models/DataPrivacyRequest.php','app/Models/User.php','app/Models/CompanyProfile.php','app/Models/CompanySubscription.php','app/Models/SaasBillingSetting.php',
-    'resources/views/auth/google-register.blade.php','resources/views/partials/service-worker.blade.php','resources/views/privacy/index.blade.php','resources/views/security/index.blade.php','resources/views/errors/database.blade.php','resources/views/layouts/app.blade.php','resources/views/landing/index.blade.php','resources/views/onboarding/index.blade.php','resources/views/components/icon.blade.php',
+    'app/Notifications/ResetPasswordNotification.php','app/Models/TenantAuditLog.php','app/Models/SecurityEvent.php','app/Models/DataPrivacyRequest.php','app/Models/User.php','app/Models/CompanyProfile.php','app/Models/CompanySubscription.php','app/Models/SaasBillingSetting.php',
+    'resources/views/auth/google-register.blade.php','resources/views/auth/forgot-password.blade.php','resources/views/auth/reset-password.blade.php','resources/views/partials/service-worker.blade.php','resources/views/privacy/index.blade.php','resources/views/security/index.blade.php','resources/views/errors/database.blade.php','resources/views/layouts/app.blade.php','resources/views/landing/index.blade.php','resources/views/onboarding/index.blade.php','resources/views/components/icon.blade.php',
     'resources/views/clients/show.blade.php','resources/views/appointments/index.blade.php','resources/views/settings/index.blade.php',
     'tests/Feature/GoogleAuthenticationTest.php','tests/Feature/MobileGoogleAuthenticationTest.php','tests/Feature/GoogleOAuthDependencyTest.php','tests/Feature/MobileNavigationTest.php','tests/Feature/AutomationMigrationRecoveryTest.php','tests/Feature/ViewContractsTest.php','tests/Feature/WindowsCentralTest.php','tests/Feature/LocalDatabaseGuardTest.php','tests/Feature/MariaDbRepairTest.php','tests/Feature/MariaDbArgumentsTest.php','tests/Feature/MariaDbAliasTest.php','tests/Feature/CommercialReleaseTest.php','tests/Feature/ProductionReadinessTest.php','tests/Feature/SaasPlatformTest.php','tests/Feature/AutomationTest.php',
     'tests/Feature/RecurrenceTest.php','tests/Feature/CrmTest.php','tests/Feature/FinanceTest.php','tests/Feature/SaasRecurringBillingTest.php','tests/Feature/SaasBillingSettingsTest.php',
     'tests/Feature/EnterpriseSecurityTest.php','tests/Feature/MobileApplicationTest.php','tests/Feature/ProfessionalMobileTest.php','tests/Feature/MobileAccessAndCheckoutTest.php','tests/Feature/MobileHardeningTest.php',
     'tests/Feature/BusinessIntelligenceAndReviewTest.php','tests/Feature/ConversationalBookingTest.php',
     'app/Services/AppointmentBookingService.php','app/Services/BusinessInsightService.php','app/Services/WhatsAppConversationService.php','app/Http/Controllers/AutomationInboundController.php','app/Models/AppointmentReview.php','app/Models/WhatsAppConversation.php',
-    'database/migrations/2026_08_22_050000_create_appointment_reviews.php','database/migrations/2026_08_22_060000_add_conversational_booking.php','database/migrations/2026_08_22_070000_create_merchant_payment_tables.php','database/migrations/2026_08_23_000028_extend_saas_billing_cycle.php','database/migrations/2026_08_23_000029_sync_saas_plan_catalog.php','database/migrations/2026_08_24_000030_create_saas_billing_settings.php',
+    'database/migrations/2026_08_22_050000_create_appointment_reviews.php','database/migrations/2026_08_22_060000_add_conversational_booking.php','database/migrations/2026_08_22_070000_create_merchant_payment_tables.php','database/migrations/2026_08_25_000031_harden_one_time_codes.php','database/migrations/2026_08_23_000028_extend_saas_billing_cycle.php','database/migrations/2026_08_23_000029_sync_saas_plan_catalog.php','database/migrations/2026_08_24_000030_create_saas_billing_settings.php',
     'app/Services/MerchantPixService.php','app/Models/CompanyPaymentSetting.php','app/Models/MerchantPaymentRequest.php','app/Http/Controllers/MerchantPixController.php','tests/Feature/MerchantPixTest.php',
 ];
 $coreMigrations=['create_prumo_core_tables','create_schedule_booking_tables','create_service_order_tables','create_finance_cash_tables','create_client_crm_tables','create_recurrence_loyalty_tables','create_automation_tables','create_saas_platform_tables','create_production_readiness_tables','create_commercial_release_tables','add_google_auth_to_users'];
@@ -77,16 +77,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.30', 'VERSION canônico em 2.7.30');
+$assert($canonicalVersion === '2.7.32', 'VERSION canônico em 2.7.32');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27030, 'Android versionCode 27030');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27030', 'iOS buildNumber 27030');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2730') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2730'), 'assets PWA sincronizados com build 27030');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27032, 'Android versionCode 27032');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27032', 'iOS buildNumber 27032');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2732') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2732'), 'assets PWA sincronizados com build 27032');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -180,7 +180,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.30', 'versão Mobile 2.7.30');
+$assert(($expo['expo']['version'] ?? null) === '2.7.32', 'versão Mobile 2.7.32');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -191,11 +191,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.30','VERSION em 2.7.30'],
-    ['public/service-worker.js','prumo-shell-v2730','cache PWA v2.7.30'],
-    ['public/service-worker.js','/css/prumo.css?v=2730','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2730','cache PWA pré-carrega JS da release atual'],
-    ['docs/mobile/ANDROID.md','versionCode/buildNumber: `27030`','documentação Android versionCode 27030'],
+    ['VERSION','2.7.32','VERSION em 2.7.32'],
+    ['public/service-worker.js','prumo-shell-v2732','cache PWA v2.7.32'],
+    ['public/service-worker.js','/css/prumo.css?v=2732','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2732','cache PWA pré-carrega JS da release atual'],
+    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27032`','documentação Android versionCode 27032'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -204,7 +204,7 @@ foreach ([
 ] as [$p,$n,$l]) $contains($p,$n,$l);
 
 $bat=$read('PRUMO.bat');
-foreach (['PRUMO - CENTRAL WINDOWS','Ambiente local e Web','Banco e automacoes','Qualidade e homologacao','Mobile e Android','Producao e SaaS','Backup e restauracao','Google e integracoes','Git e atalhos','Diagnostico geral','SUBIR TUDO','prumo:commercial-check --strict','prumo:production-check --strict','prumo:backup --keep=14','prumo:restore-backup'] as $needle) {
+foreach (['PRUMO - CENTRAL WINDOWS','Ambiente local e Web','Banco e rotinas automaticas','Conferencias e testes','Aplicativo Android','Producao e assinaturas','Copias de seguranca','Google e conexoes','Projeto e atalhos','Conferencia geral','INICIAR TUDO','prumo:commercial-check --strict','prumo:production-check --strict','prumo:backup --keep=14','prumo:restore-backup'] as $needle) {
     $assert(str_contains($bat,$needle),'PRUMO.bat contém '.$needle);
 }
 $assert(str_contains($bat,'if exist "%ROOT%\VERSION"'),'PRUMO.bat lê VERSION canônico');
@@ -217,13 +217,13 @@ $assert(str_contains($bat,':PUBLISH_HOSTINGER_CORE'),'PRUMO.bat possui publicado
 $assert(str_contains($bat,'scripts\publish-mobile-hostinger.ps1'),'PRUMO.bat delega publicação Hostinger ao PowerShell dedicado');
 $assert(! str_contains($bat,'publish_mobile_hostinger.mjs'),'PRUMO.bat não mantém publicador Hostinger Node duplicado');
 $assert(str_contains($bat,'Publicar pacote pronto na Hostinger'),'PRUMO.bat permite republicar sem preparar outro APK');
-$assert(str_contains($bat,'GERAR APK OFICIAL + PUBLICAR NA HOSTINGER - AUTOMATICO'),'PRUMO.bat oferece build e publicação oficial em uma etapa');
+$assert(str_contains($bat,'GERAR APLICATIVO OFICIAL + PUBLICAR - AUTOMATICO'),'PRUMO.bat oferece build e publicação oficial em uma etapa');
 $assert(str_contains($bat,':MOBILE_SIGNING_CONFIGURE') && str_contains($bat,':MOBILE_SIGNING_TEST') && str_contains($bat,':MOBILE_SIGNING_GENERATE'),'PRUMO.bat oferece gestão de assinatura Android');
 $assert(str_contains($bat,':MENU_MOBILE_ADVANCED') && str_contains($bat,'ROTINA PRINCIPAL'),'PRUMO.bat separa rotina Mobile de ferramentas avançadas');
 $assert(str_contains($bat,'Validar assinatura Android ^(abre assistente se ainda nao existir^)'),'menu explica validacao de assinatura sem falso erro');
 $assert(str_contains($bat,'scripts\configure-android-signing.ps1'),'PRUMO.bat delega assinatura Android a script único');
 foreach (['Configurar canal Hostinger - FTP/FTPS/SFTP','Testar conexao Hostinger','Listar arquivos publicados na Hostinger','Ativar atualizacao pronta na Hostinger'] as $needle) $assert(str_contains($bat,$needle),'PRUMO.bat oferece operação Hostinger: '.$needle);
-$assert(str_contains($bat,'Diagnosticar API Mobile em producao'),'PRUMO.bat expõe diagnóstico remoto da API Mobile');
+$assert(str_contains($bat,'Conferir servidor do aplicativo'),'PRUMO.bat expõe diagnóstico remoto da API Mobile');
 $assert(str_contains($bat,'check_production_mobile.ps1'),'PRUMO.bat reutiliza script dedicado de diagnóstico de produção');
 $assert(str_contains($bat,'scripts\deploy-production.sh') && str_contains($bat,'[LARAVEL]') && str_contains($bat,'[PRODUCAO]'), 'diagnóstico geral integra deploy protegido, prontidão Laravel e produção');
 $deployScript=$read('scripts/deploy-production.sh');
@@ -318,7 +318,7 @@ $assert(str_contains($read('routes/web.php'),"name('orders.pix.create')"),'rota 
 $assert(str_contains($read('routes/web.php'),"name('orders.pix.confirm')"),'rota de confirmação PIX registrada');
 
 $automationView=$read('resources/views/automation/index.blade.php');
-foreach (['API HTTP configurável','API oficial','Testar conexão salva','official_templates'] as $needle) {
+foreach (['Integração personalizada','WhatsApp oficial','Testar envio','official_templates'] as $needle) {
     $assert(str_contains($automationView,$needle),'painel WhatsApp inclui '.$needle);
 }
 $assert(str_contains($bat,'CLEAN_OBSOLETE_LAUNCHERS_SILENT'),'PRUMO.bat remove launchers antigos conhecidos');
@@ -370,11 +370,11 @@ foreach (['prumo_app','mysql_native_password','auth_gssapi_client.dll','RandomNu
 $assert(! str_contains($repair, '--password='), 'senha administrativa não é passada em argumento de processo');
 $assert(! str_contains($repair, 'DB_ADMIN_PASSWORD'), 'senha administrativa não é persistida em variável de configuração');
 $assert(! str_contains($repair, '??'), 'script PowerShell sem operador exclusivo do PowerShell 7');
-$assert(str_contains($read('docs/TROUBLESHOOTING_MARIADB_WINDOWS.md'),'auth_gssapi_client'),'troubleshooting documenta GSSAPI');
+$assert(str_contains($read('docs/SOLUCAO_DE_PROBLEMAS.md'),'auth_gssapi_client'),'troubleshooting documenta GSSAPI');
 
 $localEnv=$read('.env.example');
 $assert(str_contains($localEnv, "DB_URL=\n"), '.env local declara DB_URL vazio');
-$deployHostinger=$read('docs/DEPLOY_HOSTINGER.md');
+$deployHostinger=$read('docs/PUBLICACAO.md');
 foreach (['APP_ENV=production','APP_DEBUG=false','APP_URL=https://noprumo.megaonline.app.br','SESSION_SECURE_COOKIE=true','SESSION_ENCRYPT=true','QUEUE_CONNECTION=database'] as $line) {
     $assert(str_contains($deployHostinger,$line),'deploy Hostinger documenta '.$line);
 }
@@ -460,9 +460,59 @@ $assert(str_contains($healthController,'503'),'health retorna 503 quando não pr
 $assert(str_contains($healthController,'no-store'),'health não fica em cache');
 
 $ready=$read('app/Services/ProductionReadinessService.php');
-foreach (['APP_KEY','APP_DEBUG','HTTPS','Sessão criptografada','queue.default','migrations','PlatformAdmin','admin@prumo.local','plataforma@prumo.local','hash_equals','hash_file','scheduler.json','critical_failed'] as $needle) {
+foreach (['APP_KEY','APP_DEBUG','HTTPS','Sessão criptografada','session_revocable','trusted_host','cors','mail_config','queue.default','migrations','PlatformAdmin','admin@prumo.local','plataforma@prumo.local','hash_equals','hash_file','scheduler.json','critical_failed'] as $needle) {
     $assert(str_contains($ready,$needle),'production-check cobre '.$needle);
 }
+
+// Hardening comercial de segurança.
+$tenantAccess=$read('app/Http/Middleware/EnsureTenantAccess.php');
+foreach (['route()?->parameters()','instanceof Model',"getAttribute('company_id')",'404'] as $needle) $assert(str_contains($tenantAccess,$needle),'isolamento multiempresa central cobre '.$needle);
+$trustedHost=$read('app/Http/Middleware/EnsureTrustedHost.php');
+foreach (['getHost()','config(\'app.url\')','PRUMO_TRUSTED_HOSTS','Host inválido'] as $needle) {
+    $probe = $needle === 'PRUMO_TRUSTED_HOSTS' ? $read('.env.example') : $trustedHost;
+    $assert(str_contains($probe,$needle),'proteção de host canônico cobre '.$needle);
+}
+$securityHeaders=$read('app/Http/Middleware/SecurityHeaders.php');
+foreach (['Content-Security-Policy',"default-src 'self'","object-src 'none'","frame-ancestors 'self'",'Strict-Transport-Security'] as $needle) $assert(str_contains($securityHeaders,$needle),'headers de segurança incluem '.$needle);
+$cors=$read('config/cors.php');
+$assert(str_contains($cors,'PRUMO_CORS_ALLOWED_ORIGINS') && ! str_contains($cors,"'allowed_origins' => ['*']"),'CORS usa allowlist configurável sem wildcard fixo');
+$otp=$read('app/Services/OneTimeCodeService.php');
+foreach (['Hash::make','Hash::check',"strlen(\$storedHash) === 64", "hash('sha256', \$code)"] as $needle) $assert(str_contains($otp,$needle),'OTP seguro cobre '.$needle);
+$otpMigration=$read('database/migrations/2026_08_25_000031_harden_one_time_codes.php');
+$assert(substr_count($otpMigration,"string('code_hash', 191)") === 2,'migration 031 amplia hashes OTP sem exceder índice utf8mb4 legado');
+$sessionSecurity=$read('app/Services/SessionSecurityService.php');
+foreach (['appTokens()->delete()','remember_token',"DB::table('sessions')",'ClientAppAccount'] as $needle) $assert(str_contains($sessionSecurity,$needle),'revogação central de sessão cobre '.$needle);
+$privacy=$read('app/Services/PrivacyService.php');
+$assert(str_contains($privacy,'appAccount?->delete()'),'anonimização LGPD remove conta e tokens Mobile vinculados');
+$passwordReset=$read('app/Http/Controllers/PasswordResetController.php');
+foreach (['Password::sendResetLink','PasswordRule::min(12)','Se este e-mail estiver cadastrado','revokeUser','catch (Throwable','report($e)'] as $needle) $assert(str_contains($passwordReset,$needle),'recuperação Web segura cobre '.$needle);
+$passwordNotification=$read('app/Notifications/ResetPasswordNotification.php');
+foreach (['Redefinição de senha — PRUMO','Este link expira em','password.reset'] as $needle) $assert(str_contains($passwordNotification,$needle),'notificação de recuperação pt-BR cobre '.$needle);
+foreach (['password.request','password.email','password.reset','password.update'] as $route) $assert(str_contains($routes,"name('{$route}')"),'rota de recuperação Web registrada: '.$route);
+$delivery=$read('app/Services/MessageDeliveryService.php');
+$assert(substr_count($delivery,'withoutRedirecting()') >= 4,'webhooks configuráveis não seguem redirecionamentos externos');
+foreach (['.localhost','.internal','FILTER_FLAG_NO_PRIV_RANGE','DNS_AAAA'] as $needle) $assert(str_contains($delivery,$needle),'proteção SSRF cobre '.$needle);
+$healthController=$read('app/Http/Controllers/HealthController.php');
+$assert(str_contains($healthController,"environment('production')") && str_contains($healthController,"'checked_at'"),'health público de produção reduz detalhes internos');
+$webhookController=$read('app/Http/Controllers/MercadoPagoWebhookController.php');
+$assert(str_contains($webhookController,'auditPayload(') && ! str_contains($webhookController,"'payload' => \$request->all()"),'webhook Mercado Pago persiste apenas payload mínimo de auditoria');
+$saasFinanceControllerSecurity=$read('app/Http/Controllers/SaasFinanceController.php');
+$settingsControllerSecurity=$read('app/Http/Controllers/SettingsController.php');
+$assert(str_contains($saasFinanceControllerSecurity, "'current_password' => ['required','current_password']"),'credenciais financeiras SaaS exigem reautenticação');
+$assert(str_contains($settingsControllerSecurity, "'current_password' => ['required','current_password']"),'credenciais PIX da barbearia exigem reautenticação');
+$saasSettingModel=$read('app/Models/SaasBillingSetting.php');
+$assert(str_contains($saasSettingModel,"protected \$hidden = ['mercadopago_access_token', 'mercadopago_webhook_secret']"),'segredos SaaS não são serializados pelo model');
+$gateway=$read('app/Services/MercadoPagoPaymentGateway.php');
+foreach (['trustedCheckoutUrl','mercadopago.com.br','mercadopago.com'] as $needle) $assert(str_contains($gateway,$needle),'redirect Mercado Pago validado por '.$needle);
+$retention=$read('app/Services/SecurityRetentionService.php');
+foreach (['SecurityEvent','TenantAuditLog','PlatformAuditLog','SaasPaymentWebhook','ClientAppVerification'] as $needle) $assert(str_contains($retention,$needle),'retenção automática cobre '.$needle);
+$console=$read('routes/console.php');
+$assert(str_contains($console,'prumo:security-prune') && str_contains($console,"dailyAt('03:20')"),'limpeza de segurança agenda retenção diária');
+$mobileRegister=$read('app/Http/Controllers/Api/MobileAuthController.php');
+$mobileAccess=$read('app/Http/Controllers/Api/MobileAccessController.php');
+$assert(str_contains($mobileRegister,'Password::min(12)->mixedCase()->numbers()->symbols()'),'cadastro Mobile exige senha comercial forte');
+$assert(substr_count($mobileAccess,'Password::min(12)->mixedCase()->numbers()->symbols()') >= 2,'recuperação Mobile exige senha comercial forte');
+$assert(substr_count($mobileAccess,'catch (Throwable') >= 2 && str_contains($mobileAccess,'report($e)'),'recuperação Mobile mantém resposta genérica mesmo se o provedor de e-mail falhar');
 
 $migration8=$read('database/migrations/2026_08_19_000008_create_automation_tables.php');
 $assert(str_contains($migration8, "'conversation'"), 'migration inicial da automação aceita conversation');
@@ -506,18 +556,23 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.30'],['CHANGELOG.md','## 2.7.30'],['docs/README.md','documentação canônica'],
-    ['docs/product/ROADMAP.md','Ações externas antes da publicação'],['docs/release/RELEASE_NOTES.md','2.7.30'],
-    ['docs/WINDOWS.md','PRUMO.bat'],['docs/OPERATIONS.md','prumo:backup --keep=14'],
-    ['docs/DEPLOY_HOSTINGER.md','SESSION_ENCRYPT=true'],['docs/DEPLOY_HOSTINGER.md','prumo:production-check --strict'],
-    ['docs/DEPLOY_HOSTINGER.md','/health/ready'],['docs/DEPLOY_HOSTINGER.md','schedule:run'],['docs/DEPLOY_HOSTINGER.md','deploy-production.sh'],['docs/OPERATIONS.md','X-Request-ID'],
+    ['README.md','PRUMO v2.7.32'],['CHANGELOG.md','## 2.7.32'],['docs/README.md','Guias do PRUMO'],
+    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.32'],
+    ['docs/CENTRAL_WINDOWS.md','PRUMO.bat'],['docs/ROTINAS.md','prumo:backup --keep=14'],
+    ['docs/PUBLICACAO.md','SESSION_ENCRYPT=true'],['docs/PUBLICACAO.md','prumo:production-check --strict'],
+    ['docs/PUBLICACAO.md','/health/ready'],['docs/PUBLICACAO.md','schedule:run'],['docs/PUBLICACAO.md','deploy-production.sh'],['docs/ROTINAS.md','X-Request-ID'],
 ] as [$p,$n]) $assert(str_contains($read($p),$n),$p.' documenta '.$n);
 
 $test=$read('tests/Feature/ProductionReadinessTest.php');
 foreach (['reception','barber','finance.index','settings.index','anonymize','SecurityEvent','health.ready'] as $needle) $assert(str_contains($test,$needle),'teste v0.9 cobre '.$needle);
+foreach (['test_tenant_cannot_open_model_from_another_company','test_one_time_codes_use_slow_hash','test_session_security_revokes_app_token','test_privacy_anonymization_removes_mobile_account','test_security_retention_prunes','test_payment_credentials_require_current_password','test_untrusted_host_is_rejected'] as $needle) $assert(str_contains($test,$needle),'regressão de hardening comercial cobre '.$needle);
 foreach (['request_context_returns_and_reuses_request_id','validation_json_includes_request_id_for_support'] as $needle) $assert(str_contains($test,$needle),'regressão de observabilidade cobre '.$needle);
+$enterpriseTest=$read('tests/Feature/EnterpriseSecurityTest.php');
+$assert(str_contains($enterpriseTest,'test_password_reset_request_is_generic_and_sends_portuguese_notification'),'recuperação Web possui teste contra enumeração e notificação');
+$publicBooking=$read('app/Http/Controllers/PublicBookingController.php');
+$assert(str_contains($publicBooking,'$verifiedIdentity') && str_contains($publicBooking,'Um formulário público não comprova a identidade'),'agendamento público não sobrescreve PII de cliente existente sem identidade verificada');
 $agendaTest=$read('tests/Feature/AgendaTest.php');
-foreach (['test_public_booking_rejects_time_outside_the_schedule_grid','test_schedule_block_cannot_overlap_an_active_appointment'] as $needle) $assert(str_contains($agendaTest,$needle),'regressão de concorrência da agenda cobre '.$needle);
+foreach (['test_public_booking_rejects_time_outside_the_schedule_grid','test_schedule_block_cannot_overlap_an_active_appointment','test_anonymous_public_booking_does_not_overwrite_existing_client_identity'] as $needle) $assert(str_contains($agendaTest,$needle),'regressão de segurança/concorrência da agenda cobre '.$needle);
 
 $saasBilling=$read('app/Services/SaasBillingService.php');
 foreach (['startRecurringSubscription','pendingRecurringCheckout','processSubscriptionUpdate','processAuthorizedPayment','createInvoiceCheckout','cancelRecurringSubscription','runCycle'] as $needle) $assert(str_contains($saasBilling,$needle),'cobrança SaaS centralizada cobre '.$needle);
@@ -548,11 +603,11 @@ foreach (['saas_billing_settings','last_connection_test_at','last_monitor_run_at
 $saasFinanceController=$read('app/Http/Controllers/SaasFinanceController.php');
 foreach (['updateSettings','testMercadoPago','runMonitor','recentFailures','webhookUrl'] as $needle) $assert(str_contains($saasFinanceController,$needle),'Financeiro SaaS operacional cobre '.$needle);
 $saasFinanceView=$read('resources/views/platform/saas-finance.blade.php');
-foreach (['Integração de cobrança','Ciclo de cobrança','Saúde da cobrança SaaS','Testar Mercado Pago','Executar monitor agora','Gerenciar planos'] as $needle) $assert(str_contains($saasFinanceView,$needle),'tela Financeiro SaaS contém '.$needle);
+foreach (['Integração de cobrança','Ciclo de cobrança','Situação da cobrança','Testar Mercado Pago','Processar cobranças agora','Gerenciar planos'] as $needle) $assert(str_contains($saasFinanceView,$needle),'tela Financeiro SaaS contém '.$needle);
 foreach (['finance.settings.update','finance.mercadopago.test','finance.monitor.run'] as $route) $assert(str_contains($routes,"name('{$route}')"),'rota operacional SaaS registrada: '.$route);
 $assert(str_contains($read('resources/views/platform/index.blade.php'),'id="planos-saas"'),'edição de planos permanece centralizada em Empresas e planos');
 $settingsTest=$read('tests/Feature/SaasBillingSettingsTest.php');
-foreach (['plaintext_secrets','override_env','validate_mercado_pago_connection'] as $needle) $assert(str_contains($settingsTest,$needle),'regressão de configuração SaaS cobre '.$needle);
+foreach (['plaintext_secrets','require_current_password','override_env','validate_mercado_pago_connection'] as $needle) $assert(str_contains($settingsTest,$needle),'regressão de configuração SaaS cobre '.$needle);
 
 
 $migration11=$read('database/migrations/2026_08_19_000011_create_commercial_release_tables.php');
@@ -565,8 +620,19 @@ $commercial=$read('app/Services/CommercialReadinessService.php');
 foreach (['ProductionReadinessService','public_plans','onboarding','critical_failed'] as $needle) $assert(str_contains($commercial,$needle),'gate comercial cobre '.$needle);
 $onboarding=$read('app/Services/OnboardingService.php');
 foreach (['Perfil público','Profissional','Serviço','Horários','Agendamento online'] as $needle) $assert(str_contains($onboarding,$needle),'onboarding cobre '.$needle);
+$friendlyApp=$read('resources/views/layouts/app.blade.php');
+foreach (['Relacionamento','Mensagens automáticas','Benefícios e fidelidade'] as $needle) $assert(str_contains($friendlyApp,$needle),'menu principal usa linguagem de negócio: '.$needle);
+foreach (['>CRM<','>Automação<','>Recorrência<'] as $needle) $assert(! str_contains($friendlyApp,$needle),'menu principal não expõe nome técnico '.$needle);
+$friendlyPlatform=$read('resources/views/layouts/platform.blade.php');
+foreach (['Administração PRUMO','Financeiro de assinaturas','Acompanhamento'] as $needle) $assert(str_contains($friendlyPlatform,$needle),'administração usa linguagem de negócio: '.$needle);
+$assert(! str_contains($friendlyPlatform,'Financeiro SaaS'),'administração não expõe Financeiro SaaS');
+$friendlyBilling=$read('resources/views/platform/saas-finance.blade.php');
+foreach (['Chave de acesso','Chave de confirmação','Endereço de confirmação automática','Situação da cobrança','Processar cobranças agora'] as $needle) $assert(str_contains($friendlyBilling,$needle),'financeiro de assinaturas usa nome amigável: '.$needle);
+foreach (['Access Token','Webhook Secret','Saúde da cobrança SaaS','Executar monitor agora'] as $needle) $assert(! str_contains($friendlyBilling,$needle),'financeiro de assinaturas não expõe termo técnico '.$needle);
+$assert(! str_contains($read('resources/views/landing/index.blade.php'),'CRM') && ! str_contains($read('resources/views/landing/index.blade.php'),'ERP complicado'),'landing não expõe siglas técnicas de operação');
+foreach (['docs/ARCHITECTURE.md','docs/DEPLOY_HOSTINGER.md','docs/GOOGLE_LOGIN.md','docs/OPERATIONS.md','docs/TROUBLESHOOTING_MARIADB_WINDOWS.md','docs/HOMOLOGACAO.md'] as $oldDoc) $assert(! is_file($root.'/'.$oldDoc),'documentação remove nome técnico antigo '.basename($oldDoc));
 $landing=$read('resources/views/landing/index.blade.php');
-foreach (['Sua barbearia sob controle.','Conhecer planos','Agenda inteligente','Caixa e financeiro','CRM que usa o histórico'] as $needle) $assert(str_contains($landing,$needle),'landing comercial contém '.$needle);
+foreach (['Sua barbearia sob controle.','Conhecer planos','Agenda inteligente','Caixa e financeiro','Relacionamento que usa o histórico'] as $needle) $assert(str_contains($landing,$needle),'landing comercial contém '.$needle);
 foreach (['403.blade.php','404.blade.php','419.blade.php','429.blade.php','500.blade.php','database.blade.php'] as $errorView) $assert(is_file($root.'/resources/views/errors/'.$errorView),'página de erro comercial '.$errorView);
 
 // Regressões fundamentais das fases anteriores continuam presentes.
@@ -756,7 +822,7 @@ $schemaFiles=glob($root.'/database/schema/*.sql') ?: [];
 $schemaNames=array_map('basename',$schemaFiles); sort($schemaNames);
 $assert($schemaNames === ['prumo.sql'], 'apenas snapshot canônico database/schema/prumo.sql');
 $docsIndex=$read('docs/README.md');
-foreach (['WINDOWS.md','ARCHITECTURE.md','OPERATIONS.md','DEPLOY_HOSTINGER.md','GOOGLE_LOGIN.md','mobile/ANDROID.md'] as $doc) $assert(str_contains($docsIndex,$doc),'índice docs referencia '.$doc);
+foreach (['CENTRAL_WINDOWS.md','COMO_FUNCIONA.md','ROTINAS.md','PUBLICACAO.md','ACESSO_GOOGLE.md','APLICATIVO_ANDROID.md'] as $doc) $assert(str_contains($docsIndex,$doc),'índice docs referencia '.$doc);
 
 if ($errors) {
     fwrite(STDERR, "\nFalharam ".count($errors)." de {$checks} verificações.\n");

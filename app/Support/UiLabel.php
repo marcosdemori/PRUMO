@@ -53,15 +53,15 @@ final class UiLabel
     private const HEALTH_CHECK = [
         'database' => 'Banco de dados',
         'storage' => 'Armazenamento de arquivos',
-        'bootstrap_cache' => 'Cache de inicialização do Laravel',
-        'storage_framework' => 'Diretórios internos do framework',
-        'storage_logs' => 'Diretório de logs',
-        'storage_private' => 'Armazenamento privado',
+        'bootstrap_cache' => 'Arquivos temporários de inicialização',
+        'storage_framework' => 'Pastas internas de funcionamento',
+        'storage_logs' => 'Histórico do sistema',
+        'storage_private' => 'Arquivos protegidos',
         'cache' => 'Memória temporária',
-        'queue_configured' => 'Fila de processamento configurada',
+        'queue_configured' => 'Processamento em segundo plano configurado',
         'mail_configured' => 'Envio de e-mails configurado',
-        'backup_service' => 'Serviço de cópia de segurança disponível',
-        'audit_service' => 'Serviço de auditoria disponível',
+        'backup_service' => 'Cópia de segurança disponível',
+        'audit_service' => 'Histórico de alterações disponível',
     ];
 
 
@@ -72,9 +72,9 @@ final class UiLabel
         'subscription.updated' => 'Assinatura atualizada',
         'plan.created' => 'Plano criado',
         'plan.updated' => 'Plano atualizado',
-        'saas.billing_settings.updated' => 'Configuração financeira SaaS atualizada',
+        'saas.billing_settings.updated' => 'Configuração das assinaturas atualizada',
         'saas.mercadopago.connection_tested' => 'Conexão Mercado Pago testada',
-        'saas.monitor.executed' => 'Monitor SaaS executado',
+        'saas.monitor.executed' => 'Processamento das assinaturas executado',
     ];
 
     public static function status(?string $value): string { return self::map($value, self::STATUS, 'Situação não reconhecida'); }

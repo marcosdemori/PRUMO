@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.7.32 — linguagem simples e nomes de negócio
+
+- Revisados menus, títulos, campos, mensagens e textos de ajuda para remover nomes técnicos da experiência de clientes, equipes e administração PRUMO.
+- **CRM** passa a ser apresentado como **Relacionamento**; **Automações** como **Mensagens automáticas**; **Recorrência** como **Benefícios e fidelidade**; e **Financeiro SaaS** como **Financeiro de assinaturas**.
+- Configuração de cobrança deixa de expor termos como Access Token, webhook, monitor e `.env` ao usuário; a interface passa a usar Chave de acesso, Chave de confirmação, Endereço de confirmação automática e Processar cobranças agora.
+- Segurança e acompanhamento passam a usar Histórico, Conferência, Acompanhamento e Situação geral em linguagem de negócio.
+- Landing page, ficha de cliente e privacidade deixam de exibir siglas como CRM, ERP e PII em textos voltados ao usuário.
+- Central Windows recebe nomes mais claros para aplicativo, assinaturas, cópias de segurança, projeto e conferência geral, mantendo comandos internos compatíveis.
+- Documentação é achatada e renomeada com títulos diretos: COMO_FUNCIONA, PUBLICACAO, ROTINAS, ACESSO_GOOGLE, APLICATIVO_ANDROID, SOLUCAO_DE_PROBLEMAS, EVOLUCAO, NOVIDADES, CONFERENCIA e IDENTIDADE.
+- Classes, rotas, tabelas, chaves, enums, variáveis de ambiente e protocolos internos não foram renomeados para preservar compatibilidade.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2732`; Android/iOS build `27032`.
+
+## 2.7.31 — hardening comercial de segurança e isolamento multiempresa
+
+- `EnsureTenantAccess` passa a validar centralmente qualquer model com `company_id` resolvido pelo route model binding, bloqueando IDOR entre empresas com HTTP 404.
+- Adicionado fluxo Web completo de recuperação de senha com resposta genérica contra enumeração, rate limit, link com expiração, e-mail em português e política de senha de 12+ caracteres com maiúscula, minúscula, número e símbolo.
+- Senhas novas e redefinidas do Mobile passam a seguir a mesma política forte; senhas existentes continuam válidas para login.
+- Códigos OTP de 6 dígitos deixam de usar SHA-256 rápido e passam a usar o hash lento do Laravel; `OneTimeCodeService` mantém leitura de hashes legados durante a transição.
+- `SessionSecurityService` centraliza revogação de tokens Mobile, sessões Web persistidas e remember token; desativação de usuário/empresa e redefinição de senha passam a reutilizá-lo.
+- A desativação do último proprietário ativo de uma empresa é bloqueada para evitar lockout administrativo.
+- Anonimização LGPD remove a conta Mobile do cliente e, por cascata, tokens/dispositivos vinculados.
+- Adicionado allowlist de Host baseada em `APP_URL` + `PRUMO_TRUSTED_HOSTS`, protegendo links sensíveis contra Host Header poisoning.
+- CORS publicado com allowlist explícita por `PRUMO_CORS_ALLOWED_ORIGINS`; produção não aceita wildcard no gate de prontidão.
+- `SecurityHeaders` aplica CSP, HSTS, COOP, política de permissões e proteções de conteúdo/frame; páginas autenticadas seguem `no-store`.
+- Integrações HTTP configuráveis usam `withoutRedirecting()` e bloqueiam destinos localhost, redes privadas/reservadas e DNS A/AAAA privados.
+- URLs de checkout retornadas pelo Mercado Pago só são aceitas quando HTTPS e pertencem a domínios oficiais Mercado Pago.
+- Health público em produção expõe somente situação geral, versão e horário, sem inventário de componentes internos.
+- Webhook Mercado Pago deixa de persistir payload bruto e mantém somente campos mínimos de auditoria; segredos do Financeiro SaaS entram em `$hidden`.
+- Financeiro SaaS e PIX da barbearia exigem a senha atual antes de alterar credenciais financeiras, reduzindo impacto de sessão Web sequestrada.
+- Agendamento público não sobrescreve mais nome, e-mail ou consentimento de marketing de um cliente já cadastrado apenas porque alguém informou o mesmo telefone; atualização de PII existente exige identidade previamente validada pelo fluxo Google.
+- Recuperação de senha Web/Mobile mantém resposta genérica mesmo quando o provedor SMTP falha, evitando transformar indisponibilidade de e-mail em mecanismo de enumeração de contas.
+- `SecurityRetentionService` remove diariamente eventos/auditorias/webhooks antigos e tokens/códigos expirados conforme política configurável.
+- `ProductionReadinessService` reforça sessão revogável (`database`/`redis`), SMTP transacional real, host canônico, CORS explícito e validade máxima de token Mobile.
+- O padrão de novos tokens Mobile passa de 90 para 30 dias; tokens existentes mantêm sua expiração original e continuam revogáveis.
+- Nova migration `2026_08_25_000031_harden_one_time_codes.php`; nenhuma dependência nova.
+- PWA sincronizado em `v2731`; Android/iOS build `27031`.
+
 ## 2.7.30 — publish Mobile mais rápido e sem travar na quota
 
 - Corrigido o ponto em que `mobile publish` podia parecer travado logo após exibir Node.js/npm: a medição recursiva de `D:\MobileApp\PRUMO` não fica mais sem limite de tempo.

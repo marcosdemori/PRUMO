@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -22,4 +23,5 @@ class User extends Authenticatable
     public function professional(): HasOne { return $this->hasOne(Professional::class); }
     public function appTokens(): HasMany { return $this->hasMany(UserAppToken::class); }
     public function isPlatformAdmin(): bool { return (bool) ($this->platformAdmin?->active); }
+    public function sendPasswordResetNotification($token): void { $this->notify(new ResetPasswordNotification((string) $token)); }
 }

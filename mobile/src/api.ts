@@ -65,7 +65,7 @@ export async function api<T>(path:string,options:RequestInit={},token?:string|nu
     const rawMessage=typeof body?.message==='string'?body.message:'';
     const readableMessage=readableServerMessage(body);
     const missingApiRoute=response.status===404&&/route\s+api\/v1\/mobile/i.test(rawMessage);
-    if(!response.ok)throw new ApiError(missingApiRoute?'O servidor do PRUMO está desatualizado em relação a este aplicativo. Atualize a Web/API no servidor e tente novamente.':readableMessage,response.status,body.errors);
+    if(!response.ok)throw new ApiError(missingApiRoute?'O servidor do PRUMO está desatualizado em relação a este aplicativo. Atualize o sistema no servidor e tente novamente.':readableMessage,response.status,body.errors);
     return body as T;
   }catch(error){
     if(error instanceof ApiError)throw error;

@@ -27,7 +27,7 @@ class MercadoPagoWebhookController extends Controller
         $eventType = (string) $request->input('type');
         $event = SaasPaymentWebhook::firstOrCreate(
             ['gateway'=>'mercadopago','event_id'=>$eventId],
-            ['event_type'=>$eventType,'resource_id'=>$dataId,'payload'=>$request->all(),'status'=>'received']
+            ['event_type'=>$eventType,'resource_id'=>$dataId,'payload'=>$this->auditPayload($request),'status'=>'received']
         );
         if (! $event->wasRecentlyCreated && $event->status === 'processed') return response('ok', 200);
         if ($dataId === '') {
@@ -129,6 +129,20 @@ class MercadoPagoWebhookController extends Controller
             'error'=>$invoice ? null : 'Fatura recorrente local não encontrada ou divergente.',
             'processed_at'=>now(),
         ]);
+    }
+
+
+    private function auditPayload(Request $request): array
+    {
+        return array_filter([
+            'id' => $request->input('id'),
+            'type' => $request->input('type'),
+            'action' => $request->input('action'),
+            'api_version' => $request->input('api_version'),
+            'date_created' => $request->input('date_created'),
+            'live_mode' => $request->input('live_mode'),
+            'data' => ['id' => data_get($request->all(), 'data.id')],
+        ], fn ($value) => $value !== null && $value !== '');
     }
 
     private function validSignature(Request $request, string $dataId, SaasBillingSettingsService $settings): bool

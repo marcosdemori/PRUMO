@@ -3,7 +3,7 @@
 @section('page-title', 'Clientes')
 @section('top-actions')
 @prumoPermission('crm.view')
-<a href="{{ route('crm.index') }}" class="btn ghost">CRM e retornos</a>
+<a href="{{ route('crm.index') }}" class="btn ghost">Relacionamento e retornos</a>
 @endprumoPermission
 @endsection
 @section('content')

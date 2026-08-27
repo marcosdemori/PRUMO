@@ -4,7 +4,7 @@
 @section('content')
 <div class="stats-grid">
 <article class="stat-card"><span>Eventos</span><strong>{{ $metrics['total'] }}</strong><small>cobranças registradas</small></article>
-<article class="stat-card"><span>Pendentes</span><strong>{{ $metrics['pending'] }}</strong><small>eventos de cobrança</small></article>
+<article class="stat-card"><span>Pendentes</span><strong>{{ $metrics['pending'] }}</strong><small>cobranças em acompanhamento</small></article>
 <article class="stat-card"><span>Pagos</span><strong>{{ $metrics['paid'] }}</strong><small>confirmados</small></article>
 <article class="stat-card"><span>Mudanças de plano</span><strong>{{ $metrics['plan_changes'] }}</strong><small>solicitações em análise</small></article>
 </div>
@@ -18,7 +18,7 @@
 </tbody></table></div>
 </section>
 <section class="panel">
-<div class="panel-head"><div><p class="eyebrow">SAAS</p><h2>Histórico de cobrança</h2></div></div>
+<div class="panel-head"><div><p class="eyebrow">ASSINATURAS</p><h2>Histórico de cobrança</h2></div></div>
 <div class="table-wrap"><table><thead><tr><th>Empresa</th><th>Tipo</th><th>Valor</th><th>Situação</th><th>Data</th></tr></thead><tbody>
 @forelse($events as $event)
 <tr><td>{{ $event->company?->name ?? 'Sem empresa' }}</td><td>{{ \App\Support\UiLabel::type($event->type) }}</td><td>{{ $event->amount !== null ? 'R$ '.number_format((float)$event->amount,2,',','.') : '—' }}</td><td>{{ \App\Support\UiLabel::status($event->status) }}</td><td>{{ ($event->occurred_at ?? $event->created_at)?->format('d/m/Y H:i') }}</td></tr>
