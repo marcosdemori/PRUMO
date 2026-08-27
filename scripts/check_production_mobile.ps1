@@ -73,6 +73,17 @@ try {
     $status = Invoke-JsonGet "$BaseUrl/api/v1/mobile/status"
     if ($status.ok -eq $true -and $status.api -eq 'v1/mobile') {
         Write-Status 'OK' ('API Mobile publicada. Versao: {0}; revisao: {1}' -f $status.version, $status.api_revision)
+        if ([int]$status.api_revision -ge 2 -and $null -ne $status.features -and $null -ne $status.features.google_login) {
+            if ($status.features.google_login.enabled -eq $true) {
+                Write-Status 'OK' 'Acesso com Google liberado para o aplicativo.'
+            }
+            else {
+                Write-Status 'AVISO' 'Acesso com Google esta desativado ou incompleto no servidor; o aplicativo ocultara essa opcao.'
+            }
+        }
+        else {
+            Write-Status 'AVISO' 'Servidor ainda nao informa a disponibilidade do Google ao aplicativo (API Mobile anterior a revisao 2).'
+        }
     }
     else {
         Write-Status 'ERRO' 'A rota /api/v1/mobile/status respondeu com formato inesperado.'

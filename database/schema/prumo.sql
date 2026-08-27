@@ -1,4 +1,4 @@
--- PRUMO 2.7.35 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
+-- PRUMO 2.7.36 - snapshot de referencia MariaDB (migrations sao a fonte de verdade)
 -- Preferencialmente aplique as migrations com: php artisan migrate --force
 SET NAMES utf8mb4;
 SET time_zone = '-03:00';

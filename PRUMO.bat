@@ -1320,10 +1320,10 @@ goto :MENU_MAIN
 
 :GOOGLE_STATUS
 call :HEADER
-echo GOOGLE OAUTH
+echo ACESSO COM GOOGLE
 set "GOOGLE_ID_VALUE="
 set "GOOGLE_SECRET_VALUE="
-echo [OK] OAuth Google nativo do PRUMO; nenhuma dependencia Composer adicional e necessaria.
+echo [OK] Acesso Google integrado ao PRUMO; nenhuma dependencia adicional e necessaria.
 if not exist ".env" (
   echo [PENDENTE] .env local nao existe.
 ) else (
@@ -1334,8 +1334,15 @@ if not exist ".env" (
   if defined GOOGLE_SECRET_VALUE (echo [OK] GOOGLE_CLIENT_SECRET preenchido.) else (echo [PENDENTE] GOOGLE_CLIENT_SECRET vazio.)
 )
 echo.
-echo Redirect local: http://127.0.0.1:8000/auth/google/callback
-echo Redirect prod : https://noprumo.megaonline.app.br/auth/google/callback
+echo.
+echo Enderecos que devem estar autorizados no Google Cloud:
+echo   Web local     : http://127.0.0.1:8000/auth/google/callback
+echo   Web producao  : https://noprumo.megaonline.app.br/auth/google/callback
+echo   Agendamento   : https://noprumo.megaonline.app.br/agendar/google/callback
+echo   Aplicativo    : https://noprumo.megaonline.app.br/mobile/google/callback
+echo   Retorno ao app: prumo://google
+echo.
+echo [INFO] A disponibilidade real do Google no aplicativo vem de /api/v1/mobile/status.
 pause
 goto :MENU_GOOGLE
 

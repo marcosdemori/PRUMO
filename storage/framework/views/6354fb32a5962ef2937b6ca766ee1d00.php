@@ -1,8 +1,0 @@
-<?php $__env->startSection('title', 'Serviços | PRUMO'); ?>
-<?php $__env->startSection('page-title', 'Serviços'); ?>
-<?php $__env->startSection('content'); ?>
-<div class="split-layout"><section class="panel"><div class="panel-head"><div><p class="eyebrow">CATÁLOGO</p><h2><?php echo e($services->count()); ?> serviços</h2></div></div><div class="cards-list"><?php $__currentLoopData = $services; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $s): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><article class="service-card"><div><strong><?php echo e($s->name); ?></strong><small><?php echo e($s->duration_minutes); ?> minutos</small></div><strong>R$ <?php echo e(number_format((float)$s->price,2,',','.')); ?></strong></article><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?></div></section>
-<aside class="panel form-panel"><div class="panel-head"><div><p class="eyebrow">NOVO</p><h2>Serviço</h2></div></div><form class="stack-form" method="post" action="<?php echo e(route('services.store')); ?>"><?php echo csrf_field(); ?><label>Nome<input name="name" required></label><label>Duração (minutos)<input name="duration_minutes" type="number" min="5" step="5" value="30" required></label><label>Preço<input name="price" type="number" min="0" step="0.01" required></label><button class="btn primary full">Cadastrar serviço</button></form></aside></div>
-<?php $__env->stopSection(); ?>
-
-<?php echo $__env->make('layouts.app', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH D:\Projetos\01_Ativos\PRUMO\resources\views/services/index.blade.php ENDPATH**/ ?>

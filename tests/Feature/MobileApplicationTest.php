@@ -24,7 +24,7 @@ class MobileApplicationTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('version', '2.7.27')
             ->assertJsonPath('api', 'v1/mobile')
-            ->assertJsonPath('api_revision', 1);
+            ->assertJsonPath('api_revision', 2);
     }
 
     public function test_public_company_discovery_searches_name_city_and_state_without_exposing_technical_input(): void

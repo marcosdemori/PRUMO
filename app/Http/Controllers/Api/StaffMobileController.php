@@ -20,6 +20,7 @@ use App\Services\AutomationService;
 use App\Services\BusinessInsightService;
 use App\Services\MobileGoogleCodeService;
 use App\Services\MobilePushService;
+use App\Services\GoogleOAuthService;
 use App\Services\SaasService;
 use App\Services\SecurityAuditService;
 use Carbon\Carbon;
@@ -51,9 +52,9 @@ class StaffMobileController extends Controller
         return response()->json($payload);
     }
 
-    public function googleExchange(Request $request, MobileGoogleCodeService $codes, SaasService $saas): JsonResponse
+    public function googleExchange(Request $request, MobileGoogleCodeService $codes, SaasService $saas, GoogleOAuthService $google): JsonResponse
     {
-        abort_unless((bool) config('prumo.google_login_enabled', false), 404);
+        if (! $google->enabled()) return response()->json(['message'=>$google->unavailableMessage()],503);
         $data = $request->validate([
             'code'=>['required','string','min:40','max:200'],
             'device_name'=>['nullable','string','max:100'],

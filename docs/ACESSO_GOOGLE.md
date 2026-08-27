@@ -89,4 +89,8 @@ Se o botão Google não aparecer, confirme `GOOGLE_LOGIN_ENABLED=true`, Client I
 
 Se o Google mostrar `redirect_uri_mismatch`, confira os três redirects de produção acima no Google Cloud e o valor real de `APP_URL`.
 
-Use **PRUMO.bat → Google e integrações → Status Google OAuth** para revisar a configuração local.
+Use **PRUMO.bat → Google e conexões → Verificar acesso com Google** para revisar a configuração local.
+
+A partir da 2.7.36, o aplicativo consulta `/api/v1/mobile/status` antes de mostrar/tentar o Google. O servidor precisa retornar `features.google_login.enabled=true`. Se estiver `false`, confira primeiro o `.env` e limpe o cache de configuração.
+
+Se o navegador do celular abrir a página **“Página não encontrada”** ao tocar em Google, o servidor publicado está antigo ou a integração Google está desativada/incompleta. Atualize o Laravel para a mesma versão do aplicativo, execute `php artisan optimize:clear` e depois refaça a conferência. O fluxo Mobile não deve mais transformar esse caso em 404 nas versões atuais.

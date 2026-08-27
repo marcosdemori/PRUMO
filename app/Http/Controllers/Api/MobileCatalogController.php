@@ -7,19 +7,23 @@ use App\Models\Company;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Services\AvailabilityService;
+use App\Services\GoogleOAuthService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MobileCatalogController extends Controller
 {
-    public function status(): JsonResponse
+    public function status(GoogleOAuthService $google): JsonResponse
     {
         return response()->json([
             'ok'=>true,
             'version'=>config('prumo.version'),
             'api'=>'v1/mobile',
-            'api_revision'=>1,
+            'api_revision'=>2,
+            'features'=>[
+                'google_login'=>$google->publicStatus(),
+            ],
         ], 200, ['Cache-Control'=>'no-store']);
     }
 

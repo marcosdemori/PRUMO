@@ -77,16 +77,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.35', 'VERSION canônico em 2.7.35');
+$assert($canonicalVersion === '2.7.36', 'VERSION canônico em 2.7.36');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27035, 'Android versionCode 27035');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27035', 'iOS buildNumber 27035');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2735') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2735'), 'assets PWA sincronizados com build 27035');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27036, 'Android versionCode 27036');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27036', 'iOS buildNumber 27036');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2736') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2736'), 'assets PWA sincronizados com build 27036');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -180,7 +180,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.35', 'versão Mobile 2.7.35');
+$assert(($expo['expo']['version'] ?? null) === '2.7.36', 'versão Mobile 2.7.36');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -191,11 +191,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.35','VERSION em 2.7.35'],
-    ['public/service-worker.js','prumo-shell-v2735','cache PWA v2.7.35'],
-    ['public/service-worker.js','/css/prumo.css?v=2735','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2735','cache PWA pré-carrega JS da release atual'],
-    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27035`','documentação Android versionCode 27035'],
+    ['VERSION','2.7.36','VERSION em 2.7.36'],
+    ['public/service-worker.js','prumo-shell-v2736','cache PWA v2.7.36'],
+    ['public/service-worker.js','/css/prumo.css?v=2736','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2736','cache PWA pré-carrega JS da release atual'],
+    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27036`','documentação Android versionCode 27036'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -561,8 +561,8 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.35'],['CHANGELOG.md','## 2.7.35'],['docs/README.md','Guias do PRUMO'],
-    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.35'],
+    ['README.md','PRUMO v2.7.36'],['CHANGELOG.md','## 2.7.36'],['docs/README.md','Guias do PRUMO'],
+    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.36'],
     ['docs/CENTRAL_WINDOWS.md','PRUMO.bat'],['docs/ROTINAS.md','prumo:backup --keep=14'],
     ['docs/PUBLICACAO.md','SESSION_ENCRYPT=true'],['docs/PUBLICACAO.md','prumo:production-check --strict'],
     ['docs/PUBLICACAO.md','/health/ready'],['docs/PUBLICACAO.md','schedule:run'],['docs/PUBLICACAO.md','deploy-production.sh'],['docs/ROTINAS.md','X-Request-ID'],
@@ -722,7 +722,7 @@ foreach (['platform-mobile-topbar','data-mobile-menu-open','data-mobile-drawer']
 foreach (['platform-company-table','data-label="Empresa"'] as $needle) $assert(str_contains($read('resources/views/platform/index.blade.php'),$needle),'lista SaaS responsiva contém '.$needle);
 foreach (['.platform-company-table td:before','.platform-sidebar{display:none}','.platform-mobile-topbar{display:flex;'] as $needle) $assert(str_contains($mobileCss,$needle),'CSS da plataforma Mobile contém '.$needle);
 $assert(str_contains($read('mobile/src/api.ts'),'servidor do PRUMO está desatualizado'),'Mobile converte 404 de rota ausente em mensagem de atualização do backend');
-$assert(str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'),"'api_revision'=>1"),'status Mobile informa revisão da API');
+$assert(str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'),"'api_revision'=>2"),'status Mobile informa revisão da API');
 $assert(str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'),"orWhereHas('profile'"),'descoberta Mobile pesquisa cidade e UF no perfil da empresa');
 $assert(str_contains($read('mobile/app/companies.tsx'),'Encontre sua barbearia'),'Mobile cliente inicia pela descoberta de barbearias');
 $assert(str_contains($read('mobile/src/companies.ts'),'prumo.client.recent-companies'),'Mobile guarda barbearias recentes no SecureStore');
@@ -733,9 +733,12 @@ $assert(! str_contains($read('app/Services/GoogleOAuthService.php'),'54321'),'OA
 $mobileGoogleController=$read('app/Http/Controllers/MobileGoogleAuthController.php');
 $mobileGoogleCode=$read('app/Services/MobileGoogleCodeService.php');
 $mobileGoogleHook=$read('mobile/src/google-auth.ts');
-foreach (['mobileRedirectUri','google_login','backToApp','prumo://google'] as $needle) $assert(str_contains($mobileGoogleController,$needle),'OAuth Google Mobile cobre '.$needle);
+foreach (['mobileRedirectUri','backToApp','prumo://google','$google->enabled()','$google->unavailableMessage()'] as $needle) $assert(str_contains($mobileGoogleController,$needle),'OAuth Google Mobile cobre '.$needle);
 foreach (['Str::random(96)',"hash('sha256'",'lockForUpdate','delete()'] as $needle) $assert(str_contains($mobileGoogleCode,$needle),'código Google Mobile protege '.$needle);
-foreach (['openAuthSessionAsync','/mobile/google','prumo://google'] as $needle) $assert(str_contains($mobileGoogleHook,$needle),'app Mobile usa ponte Google segura: '.$needle);
+foreach (['openAuthSessionAsync','/mobile/google','prumo://google','/status','features?.google_login'] as $needle) $assert(str_contains($mobileGoogleHook,$needle),'app Mobile usa ponte Google segura: '.$needle);
+$assert(str_contains($mobileGoogleController,'$google->enabled()') && str_contains($mobileGoogleController,'$google->unavailableMessage()') && ! str_contains($mobileGoogleController,'abort_unless($this->enabled()'), 'Google Mobile não transforma configuração incompleta em página 404');
+$assert(str_contains($googleService,'public function enabled()') && str_contains($googleService,'publicStatus()') && str_contains($googleService,'configurationIssues()'), 'GoogleOAuthService centraliza disponibilidade e diagnóstico');
+$assert(str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'), "'google_login'=>") && str_contains($read('app/Http/Controllers/Api/MobileCatalogController.php'), '$google->publicStatus()'), 'status Mobile publica disponibilidade Google autoritativa');
 $assert(! str_contains($mobileGoogleHook,'GOOGLE_CLIENT_SECRET'),'APK não referencia segredo Google');
 $assert(str_contains($read('scripts/prepare_mobile_distribution.mjs'),"const filename='PRUMO.apk'"),'distribuição Android usa nome estável PRUMO.apk');
 $assert(str_contains($read('scripts/prepare_mobile_distribution.mjs'),'expectedVersion') && str_contains($read('scripts/prepare_mobile_distribution.mjs'),'artifactVersion'), 'distribuicao Android trava versao no snapshot do build');

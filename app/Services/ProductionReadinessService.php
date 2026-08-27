@@ -14,6 +14,7 @@ class ProductionReadinessService
         private readonly HealthService $health,
         private readonly BackupService $backups,
         private readonly SaasBillingSettingsService $billingSettings,
+        private readonly GoogleOAuthService $google,
     ) {}
 
     public function checks(): array
@@ -113,6 +114,17 @@ class ProductionReadinessService
         $tokenDays = (int) config('prumo.mobile_token_days',30);
         $add('mobile_token_lifetime', $tokenDays >= 1 && $tokenDays <= 90, 'Sessões Mobile expiram em até 90 dias.');
         $add('security_retention', (int)config('prumo.security_event_retention_days',180) >= 30 && (int)config('prumo.webhook_retention_days',90) >= 30, 'Retenção automática de logs de segurança e webhooks configurada.', false);
+        $googleRequested = (bool) config('prumo.google_login_enabled', false);
+        $googleReady = $this->google->enabled();
+        $googleIssues = $this->google->configurationIssues();
+        $add(
+            'google_login',
+            ! $googleRequested || $googleReady,
+            $googleReady
+                ? 'Acesso com Google configurado para Web, agendamento público e aplicativo.'
+                : ($googleRequested ? 'Acesso com Google foi ativado, mas a configuração está incompleta: '.implode(' ', $googleIssues) : 'Acesso com Google está desativado.'),
+            $googleRequested
+        );
         $add('saas_tables', Schema::hasTable('saas_notifications') || Schema::hasTable('saas_plans'), 'Estruturas SaaS disponíveis.', false);
 
         $latest = $this->backups->latest();

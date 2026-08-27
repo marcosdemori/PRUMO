@@ -11,6 +11,38 @@ class GoogleOAuthService
 {
     private const SESSION_KEY = 'google_oauth';
 
+    public function enabled(): bool
+    {
+        return (bool) config('prumo.google_login_enabled', false)
+            && filled(config('services.google.client_id'))
+            && filled(config('services.google.client_secret'));
+    }
+
+    /** @return array{enabled:bool,message:?string} */
+    public function publicStatus(): array
+    {
+        return [
+            'enabled' => $this->enabled(),
+            'message' => $this->enabled() ? null : $this->unavailableMessage(),
+        ];
+    }
+
+    public function unavailableMessage(): string
+    {
+        return 'O acesso com Google está temporariamente indisponível. Entre com e-mail e senha ou tente novamente mais tarde.';
+    }
+
+    /** @return list<string> */
+    public function configurationIssues(): array
+    {
+        $issues = [];
+        if (! (bool) config('prumo.google_login_enabled', false)) $issues[] = 'GOOGLE_LOGIN_ENABLED não está ativo.';
+        if (! filled(config('services.google.client_id'))) $issues[] = 'GOOGLE_CLIENT_ID não está configurado.';
+        if (! filled(config('services.google.client_secret'))) $issues[] = 'GOOGLE_CLIENT_SECRET não está configurado.';
+
+        return $issues;
+    }
+
     public function authorizationUrl(Request $request, ?string $redirectUri = null, array $context = []): string
     {
         $state = bin2hex(random_bytes(32));

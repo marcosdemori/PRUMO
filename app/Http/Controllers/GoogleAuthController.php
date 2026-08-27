@@ -24,14 +24,18 @@ class GoogleAuthController extends Controller
 {
     public function redirect(Request $request, GoogleOAuthService $google): RedirectResponse
     {
-        abort_unless($this->enabled(), 404);
+        if (! $google->enabled()) {
+            return redirect()->route('login')->withErrors(['email' => $google->unavailableMessage()]);
+        }
 
         return redirect()->away($google->authorizationUrl($request));
     }
 
     public function callback(Request $request, SecurityAuditService $audit, GoogleOAuthService $google): RedirectResponse
     {
-        abort_unless($this->enabled(), 404);
+        if (! $google->enabled()) {
+            return redirect()->route('login')->withErrors(['email' => $google->unavailableMessage()]);
+        }
 
         try {
             $googleUser = $google->userFromCallback($request);
@@ -194,10 +198,4 @@ class GoogleAuthController extends Controller
         return $slug;
     }
 
-    private function enabled(): bool
-    {
-        return (bool) config('prumo.google_login_enabled', false)
-            && filled(config('services.google.client_id'))
-            && filled(config('services.google.client_secret'));
-    }
 }

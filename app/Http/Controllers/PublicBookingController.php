@@ -10,6 +10,7 @@ use App\Models\WaitlistEntry;
 use App\Services\AppointmentBookingService;
 use App\Services\AutomationService;
 use App\Services\AvailabilityService;
+use App\Services\GoogleOAuthService;
 use App\Services\SaasService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -19,7 +20,7 @@ use Illuminate\View\View;
 
 class PublicBookingController extends Controller
 {
-    public function show(Request $request, Company $company, AvailabilityService $availability, AutomationService $automations, SaasService $saas): View
+    public function show(Request $request, Company $company, AvailabilityService $availability, AutomationService $automations, SaasService $saas, GoogleOAuthService $google): View
     {
         abort_unless($company->active && $saas->canAccess($company), 404);
         $profile = $company->profile;
@@ -35,8 +36,7 @@ class PublicBookingController extends Controller
         if ($selectedProfessional && $selectedService) $slots = $availability->slots($selectedProfessional, $selectedService, $date);
         $automationSettings = $automations->settings($company->id);
         $googleClient = $request->session()->get('booking_google_client_'.$company->id);
-        $googleEnabled = (bool) config('prumo.google_login_enabled', false)
-            && filled(config('services.google.client_id')) && filled(config('services.google.client_secret'));
+        $googleEnabled = $google->enabled();
 
         return view('booking.show', compact('company', 'profile', 'professionals', 'services', 'date', 'selectedProfessional', 'selectedService', 'slots', 'automationSettings', 'googleClient', 'googleEnabled'));
     }

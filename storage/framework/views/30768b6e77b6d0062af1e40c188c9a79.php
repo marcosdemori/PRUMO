@@ -1,6 +1,6 @@
-<?php $__env->startSection('title', 'Relacionamento | PRUMO'); ?>
-<?php $__env->startSection('page-title', 'Relacionamento com clientes'); ?>
-<?php $__env->startSection('top-actions'); ?><a href="<?php echo e(route('automation.index')); ?>" class="btn ghost">Mensagens automáticas</a><a href="<?php echo e(route('clients.index')); ?>" class="btn primary">Abrir clientes</a><?php $__env->stopSection(); ?>
+<?php $__env->startSection('title', 'CRM | PRUMO'); ?>
+<?php $__env->startSection('page-title', 'CRM e relacionamento'); ?>
+<?php $__env->startSection('top-actions'); ?><a href="<?php echo e(route('automation.index')); ?>" class="btn ghost">Automações</a><a href="<?php echo e(route('clients.index')); ?>" class="btn primary">Abrir clientes</a><?php $__env->stopSection(); ?>
 <?php $__env->startSection('content'); ?>
 <div class="stats-grid crm-stats">
     <article class="stat-card"><span>Clientes ativos</span><strong><?php echo e($stats['active']); ?></strong><small>base apta para relacionamento</small></article>

@@ -9,6 +9,7 @@ use App\Models\ClientAppVerification;
 use App\Models\MobileDevice;
 use App\Models\Company;
 use App\Services\ClientAppAuthService;
+use App\Services\GoogleOAuthService;
 use App\Services\MobileGoogleCodeService;
 use App\Services\SaasService;
 use App\Services\OneTimeCodeService;
@@ -98,9 +99,9 @@ class MobileAuthController extends Controller
         return response()->json($payload);
     }
 
-    public function googleExchange(Request $request, MobileGoogleCodeService $codes, ClientAppAuthService $auth, SaasService $saas): JsonResponse
+    public function googleExchange(Request $request, MobileGoogleCodeService $codes, ClientAppAuthService $auth, SaasService $saas, GoogleOAuthService $google): JsonResponse
     {
-        abort_unless((bool) config('prumo.google_login_enabled', false), 404);
+        if (! $google->enabled()) return response()->json(['message'=>$google->unavailableMessage()],503);
         $data = $request->validate([
             'code'=>['required','string','min:40','max:200'],
             'device_name'=>['nullable','string','max:100'],

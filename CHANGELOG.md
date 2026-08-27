@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.36 — acesso Google Mobile sem 404 e disponibilidade sincronizada
+
+- Corrige o caso em que o botão Google aparecia no aplicativo mesmo quando a integração estava desativada ou incompleta no servidor, levando à página 404.
+- `GoogleOAuthService` passa a ser a fonte única de disponibilidade do acesso Google para Web, agendamento público, API e aplicativo.
+- `/api/v1/mobile/status` sobe para revisão 2 e informa ao APK se o acesso Google está realmente disponível; o aplicativo só oferece a ação quando o servidor confirma.
+- Antes de abrir o navegador, o Mobile reconfirma a disponibilidade para evitar configuração alterada ou cache antigo.
+- `/mobile/google` e o retorno Mobile deixam de responder 404 por configuração incompleta e devolvem uma mensagem amigável ao aplicativo.
+- Troca do código Google pela sessão também retorna indisponibilidade explícita em vez de rota inexistente.
+- Acesso Google Web e do agendamento público reutilizam a mesma verificação central e deixam de duplicar a regra de configuração.
+- O diagnóstico de produção passa a mostrar se o Google está liberado no servidor e a Central lista os três endereços de retorno que precisam estar cadastrados no Google Cloud.
+- O gate de produção acusa configuração Google incompleta quando o recurso foi explicitamente ativado.
+- PWA sincronizado em `v2736`; Android/iOS build `27036`.
+- Sem migration e sem dependência nova.
+
 ## 2.7.35 — canal Android confirma a versão realmente publicada
 
 - Corrige o caso em que a publicação podia ser marcada como concluída mesmo quando o `latest.json` público ainda entregava uma versão antiga aos aparelhos.

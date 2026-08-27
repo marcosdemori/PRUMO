@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.35</h1>
+  <h1>PRUMO v2.7.36</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, relacionamento, financeiro, benefícios, mensagens automáticas, assinaturas e aplicativo Android em um único sistema.</p>
@@ -36,15 +36,14 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.35
+## Destaques da 2.7.36
 
-- publicação Android só é considerada concluída quando o canal público confirma exatamente a mesma **versão, build e SHA-256** do pacote recém-enviado;
-- `latest.json` é consultado sem cache e com novas tentativas curtas para absorver atraso da hospedagem;
-- pacote antigo em `dist/mobile` é bloqueado antes de `hostinger-publish`/`hostinger-activate`, evitando reativar uma versão anterior por engano;
-- o canal de atualização reforça cabeçalhos sem cache para APK/JSON;
-- diagnóstico do Mobile compara também o build durante a publicação;
-- verificação manual no aplicativo exibe somente **Versão instalada** e **Versão disponível**, sem nomes técnicos;
-- permanece a detecção resiliente do Android SDK, o hardening comercial, CRM/Automações e a linguagem simplificada da base anterior;
+- corrige o acesso com Google no aplicativo que podia abrir a página **404** quando a integração do servidor estava desativada ou incompleta;
+- o Mobile passa a consultar a disponibilidade real do Google no servidor e só oferece a ação quando a integração está pronta;
+- antes de abrir o navegador, o aplicativo reconfirma a disponibilidade para evitar configuração alterada ou servidor desatualizado;
+- Web, agendamento público, API e aplicativo reutilizam a mesma regra central de disponibilidade do Google;
+- o diagnóstico de produção passa a mostrar se o acesso Google está liberado e a Central lista os três endereços de retorno necessários;
+- permanecem a validação ponta a ponta da atualização Android, a detecção resiliente do SDK, o hardening comercial, CRM/Automações e a linguagem simplificada;
 - nenhuma migration e nenhuma dependência nova.
 
 ## Visão geral
@@ -360,9 +359,9 @@ Guia operacional: [`docs/ROTINAS.md`](docs/ROTINAS.md#conexão-whatsapp).
 ## Aplicativo Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.35`
-- release: `2.7.35`
-- versionCode/buildNumber: `27035`
+- versão do aplicativo: `2.7.36`
+- release: `2.7.36`
+- versionCode/buildNumber: `27036`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

@@ -1,6 +1,6 @@
 # Operação e manutenção
 
-## Compilação do aplicativo 2.7.35 — caminho rápido
+## Compilação do aplicativo 2.7.36 — caminho rápido
 
 O `mobile publish` evita operações recursivas sem limite logo após validar Node/npm. A quota de `MobileApp\PRUMO` continua em 8 GB, mas a medição profunda tem orçamento de 3 segundos e resultado reaproveitado por 24 horas. A Central também consulta espaço livre do drive, reutiliza por 24 horas a validação `npm ls` quando o fingerprint não mudou e usa Robocopy `/MT:8`. Mensagens `[FAST]` aparecem antes dessas etapas para que a janela nunca pareça congelada.
 
@@ -138,7 +138,7 @@ Requisições acima de `PRUMO_SLOW_REQUEST_MS` (padrão: `1200`) geram aviso no 
 O `PRUMO.bat diagnostico` reaproveita o diagnóstico existente e agora inclui prontidão Laravel, versão/API de produção e situação do `latest.json` Android. No servidor, `php artisan prumo:production-check` também valida diretórios graváveis e, em MariaDB/MySQL, confirma InnoDB nas tabelas críticas da agenda.
 
 
-## Segurança operacional 2.7.35
+## Segurança operacional 2.7.36
 
 - `php artisan prumo:security-prune` executa a retenção manualmente; o scheduler roda a mesma rotina diariamente às 03:20.
 - desativar usuário/empresa ou redefinir senha revoga tokens e sessões persistidas pelo `SessionSecurityService`; em produção use `SESSION_DRIVER=database` ou `redis`.

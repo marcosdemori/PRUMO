@@ -1,4 +1,14 @@
-# PRUMO 2.7.35
+# PRUMO 2.7.36
+
+## Acesso Google no aplicativo corrigido
+
+- o botão Google agora acompanha a disponibilidade real informada pelo servidor;
+- configuração desativada ou incompleta não abre mais uma página 404 no navegador;
+- antes de abrir o Google, o aplicativo reconfirma que a integração está pronta;
+- o servidor devolve erro amigável ao aplicativo se a integração ficar indisponível durante o fluxo;
+- Web, agendamento público e Mobile usam a mesma regra central de disponibilidade;
+- o diagnóstico de produção informa se o Google está disponível e a revisão da API Mobile passa a ser 2;
+- nenhum Client Secret é incluído no APK.
 
 ## Atualização Android confirmada ponta a ponta
 
@@ -35,7 +45,7 @@ Esta revisão reduz nomes técnicos nas telas, mensagens, menus da Central Windo
 - Nenhuma migration e nenhuma dependência nova.
 
 ## Proteções para comercialização
-A 2.7.35 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
+A 2.7.36 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
 
 ## Inicialização do build Mobile otimizada
 
@@ -217,7 +227,7 @@ A 2.7.35 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2735`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2736`.
 
 ## Administração e experiência Mobile
 
@@ -229,10 +239,10 @@ A 2.7.35 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 
 ## Identificação
 
-- versão do aplicativo: `2.7.35`;
-- Android `versionCode`: `27035`;
-- iOS `buildNumber`: `27035`;
-- cache PWA: `prumo-shell-v2735`;
+- versão do aplicativo: `2.7.36`;
+- Android `versionCode`: `27036`;
+- iOS `buildNumber`: `27036`;
+- cache PWA: `prumo-shell-v2736`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

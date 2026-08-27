@@ -14,7 +14,10 @@ class BookingGoogleAuthController extends Controller
 {
     public function redirect(Request $request, Company $company, GoogleOAuthService $google, SaasService $saas): RedirectResponse
     {
-        abort_unless($this->enabled(), 404);
+        if (! $google->enabled()) {
+            return redirect()->route('booking.show', ['company' => $company->slug])
+                ->withErrors(['google' => $google->unavailableMessage()]);
+        }
         abort_unless($company->active && $saas->canAccess($company) && ($company->profile?->booking_enabled ?? true), 404);
 
         $url = $google->authorizationUrl($request, $google->bookingRedirectUri(), ['company_slug' => $company->slug]);
@@ -24,7 +27,14 @@ class BookingGoogleAuthController extends Controller
 
     public function callback(Request $request, GoogleOAuthService $google, ClientAppAuthService $auth, SaasService $saas): RedirectResponse
     {
-        abort_unless($this->enabled(), 404);
+        if (! $google->enabled()) {
+            $slug = trim((string) $request->session()->get('google_oauth.context.company_slug', ''));
+            if ($slug !== '') {
+                return redirect()->route('booking.show', ['company' => $slug])
+                    ->withErrors(['google' => $google->unavailableMessage()]);
+            }
+            return redirect()->route('landing');
+        }
 
         $slug = trim((string) $request->session()->get('google_oauth.context.company_slug', ''));
         try {
@@ -55,10 +65,4 @@ class BookingGoogleAuthController extends Controller
             ->with('success', 'Conta Google conectada. Seus dados foram preenchidos automaticamente.');
     }
 
-    private function enabled(): bool
-    {
-        return (bool) config('prumo.google_login_enabled', false)
-            && filled(config('services.google.client_id'))
-            && filled(config('services.google.client_secret'));
-    }
 }

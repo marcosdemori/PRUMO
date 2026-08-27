@@ -98,6 +98,31 @@ class MobileGoogleAuthenticationTest extends TestCase
             ->assertSessionHasErrors('google');
     }
 
+    public function test_mobile_status_reports_google_availability_from_server(): void
+    {
+        $this->getJson('/api/v1/mobile/status')
+            ->assertOk()
+            ->assertJsonPath('api_revision', 2)
+            ->assertJsonPath('features.google_login.enabled', true);
+
+        config()->set('services.google.client_secret', null);
+
+        $this->getJson('/api/v1/mobile/status')
+            ->assertOk()
+            ->assertJsonPath('features.google_login.enabled', false);
+    }
+
+    public function test_mobile_google_disabled_returns_to_app_instead_of_404_page(): void
+    {
+        config()->set('prumo.google_login_enabled', false);
+
+        $response = $this->get(route('mobile.google.redirect', ['mode' => 'staff']));
+        $params = $this->deepLinkParams((string) $response->headers->get('Location'));
+
+        $this->assertNotEmpty($params['error'] ?? null);
+        $this->assertStringContainsString('temporariamente indisponível', (string) ($params['error'] ?? ''));
+    }
+
     public function test_same_google_client_can_belong_to_different_companies(): void
     {
         $this->seed(DemoSeeder::class);

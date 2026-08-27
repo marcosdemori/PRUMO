@@ -2,7 +2,7 @@
 <?php $__env->startSection('page-title', 'Clientes'); ?>
 <?php $__env->startSection('top-actions'); ?>
 <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'crm.view')): ?>
-<a href="<?php echo e(route('crm.index')); ?>" class="btn ghost">Relacionamento e retornos</a>
+<a href="<?php echo e(route('crm.index')); ?>" class="btn ghost">CRM e retornos</a>
 <?php endif; ?>
 <?php $__env->stopSection(); ?>
 <?php $__env->startSection('content'); ?>
