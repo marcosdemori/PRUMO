@@ -77,16 +77,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.32', 'VERSION canônico em 2.7.32');
+$assert($canonicalVersion === '2.7.33', 'VERSION canônico em 2.7.33');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27032, 'Android versionCode 27032');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27032', 'iOS buildNumber 27032');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2732') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2732'), 'assets PWA sincronizados com build 27032');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27033, 'Android versionCode 27033');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27033', 'iOS buildNumber 27033');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2733') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2733'), 'assets PWA sincronizados com build 27033');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -180,7 +180,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.32', 'versão Mobile 2.7.32');
+$assert(($expo['expo']['version'] ?? null) === '2.7.33', 'versão Mobile 2.7.33');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -191,11 +191,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.32','VERSION em 2.7.32'],
-    ['public/service-worker.js','prumo-shell-v2732','cache PWA v2.7.32'],
-    ['public/service-worker.js','/css/prumo.css?v=2732','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2732','cache PWA pré-carrega JS da release atual'],
-    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27032`','documentação Android versionCode 27032'],
+    ['VERSION','2.7.33','VERSION em 2.7.33'],
+    ['public/service-worker.js','prumo-shell-v2733','cache PWA v2.7.33'],
+    ['public/service-worker.js','/css/prumo.css?v=2733','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2733','cache PWA pré-carrega JS da release atual'],
+    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27033`','documentação Android versionCode 27033'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -556,8 +556,8 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.32'],['CHANGELOG.md','## 2.7.32'],['docs/README.md','Guias do PRUMO'],
-    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.32'],
+    ['README.md','PRUMO v2.7.33'],['CHANGELOG.md','## 2.7.33'],['docs/README.md','Guias do PRUMO'],
+    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.33'],
     ['docs/CENTRAL_WINDOWS.md','PRUMO.bat'],['docs/ROTINAS.md','prumo:backup --keep=14'],
     ['docs/PUBLICACAO.md','SESSION_ENCRYPT=true'],['docs/PUBLICACAO.md','prumo:production-check --strict'],
     ['docs/PUBLICACAO.md','/health/ready'],['docs/PUBLICACAO.md','schedule:run'],['docs/PUBLICACAO.md','deploy-production.sh'],['docs/ROTINAS.md','X-Request-ID'],
@@ -621,18 +621,21 @@ foreach (['ProductionReadinessService','public_plans','onboarding','critical_fai
 $onboarding=$read('app/Services/OnboardingService.php');
 foreach (['Perfil público','Profissional','Serviço','Horários','Agendamento online'] as $needle) $assert(str_contains($onboarding,$needle),'onboarding cobre '.$needle);
 $friendlyApp=$read('resources/views/layouts/app.blade.php');
-foreach (['Relacionamento','Mensagens automáticas','Benefícios e fidelidade'] as $needle) $assert(str_contains($friendlyApp,$needle),'menu principal usa linguagem de negócio: '.$needle);
-foreach (['>CRM<','>Automação<','>Recorrência<'] as $needle) $assert(! str_contains($friendlyApp,$needle),'menu principal não expõe nome técnico '.$needle);
+foreach (['CRM','Automações','Benefícios e fidelidade'] as $needle) $assert(str_contains($friendlyApp,$needle),'menu principal usa nomenclatura aprovada: '.$needle);
+$assert(! str_contains($friendlyApp,'Mensagens automáticas'),'menu principal não usa o nome substituído Mensagens automáticas');
+$assert(! str_contains($friendlyApp,'>Relacionamento<'),'menu principal não usa o nome substituído Relacionamento');
+$assert(! str_contains($friendlyApp,'>Recorrência<'),'menu principal manté Benefícios e fidelidade');
 $friendlyPlatform=$read('resources/views/layouts/platform.blade.php');
 foreach (['Administração PRUMO','Financeiro de assinaturas','Acompanhamento'] as $needle) $assert(str_contains($friendlyPlatform,$needle),'administração usa linguagem de negócio: '.$needle);
 $assert(! str_contains($friendlyPlatform,'Financeiro SaaS'),'administração não expõe Financeiro SaaS');
 $friendlyBilling=$read('resources/views/platform/saas-finance.blade.php');
 foreach (['Chave de acesso','Chave de confirmação','Endereço de confirmação automática','Situação da cobrança','Processar cobranças agora'] as $needle) $assert(str_contains($friendlyBilling,$needle),'financeiro de assinaturas usa nome amigável: '.$needle);
 foreach (['Access Token','Webhook Secret','Saúde da cobrança SaaS','Executar monitor agora'] as $needle) $assert(! str_contains($friendlyBilling,$needle),'financeiro de assinaturas não expõe termo técnico '.$needle);
-$assert(! str_contains($read('resources/views/landing/index.blade.php'),'CRM') && ! str_contains($read('resources/views/landing/index.blade.php'),'ERP complicado'),'landing não expõe siglas técnicas de operação');
+$assert(str_contains($read('resources/views/landing/index.blade.php'),'CRM'),'landing volta a usar a nomenclatura CRM aprovada');
+$assert(! str_contains($read('resources/views/landing/index.blade.php'),'ERP complicado'),'landing continua sem expor ERP complicado');
 foreach (['docs/ARCHITECTURE.md','docs/DEPLOY_HOSTINGER.md','docs/GOOGLE_LOGIN.md','docs/OPERATIONS.md','docs/TROUBLESHOOTING_MARIADB_WINDOWS.md','docs/HOMOLOGACAO.md'] as $oldDoc) $assert(! is_file($root.'/'.$oldDoc),'documentação remove nome técnico antigo '.basename($oldDoc));
 $landing=$read('resources/views/landing/index.blade.php');
-foreach (['Sua barbearia sob controle.','Conhecer planos','Agenda inteligente','Caixa e financeiro','Relacionamento que usa o histórico'] as $needle) $assert(str_contains($landing,$needle),'landing comercial contém '.$needle);
+foreach (['Sua barbearia sob controle.','Conhecer planos','Agenda inteligente','Caixa e financeiro','CRM que usa o histórico'] as $needle) $assert(str_contains($landing,$needle),'landing comercial contém '.$needle);
 foreach (['403.blade.php','404.blade.php','419.blade.php','429.blade.php','500.blade.php','database.blade.php'] as $errorView) $assert(is_file($root.'/resources/views/errors/'.$errorView),'página de erro comercial '.$errorView);
 
 // Regressões fundamentais das fases anteriores continuam presentes.

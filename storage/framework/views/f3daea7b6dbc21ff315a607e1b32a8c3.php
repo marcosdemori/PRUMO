@@ -20,7 +20,7 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
 
         <?php if($order->appointment): ?>
         <div class="service-progress">
-            <div class="<?php echo e($order->appointment->checked_in_at ? 'done' : ''); ?>"><i>1</i><span>Check-in<small><?php echo e(optional($order->appointment->checked_in_at)->format('H:i') ?: 'pendente'); ?></small></span></div>
+            <div class="<?php echo e($order->appointment->checked_in_at ? 'done' : ''); ?>"><i>1</i><span>Chegada<small><?php echo e(optional($order->appointment->checked_in_at)->format('H:i') ?: 'pendente'); ?></small></span></div>
             <b></b>
             <div class="<?php echo e($order->appointment->service_started_at ? 'done' : ''); ?>"><i>2</i><span>Atendimento<small><?php echo e(optional($order->appointment->service_started_at)->format('H:i') ?: 'pendente'); ?></small></span></div>
             <b></b>
@@ -81,10 +81,10 @@ $paymentLabels=['cash'=>'Dinheiro','pix'=>'PIX','debit_card'=>'Cartão débito',
             <div class="integrated-pix">
                 <div><strong>PIX Mercado Pago</strong><small>Gera a cobrança e confirma o pagamento sem duplicar o fechamento da comanda.</small></div>
                 <?php if($pixRequest && in_array($pixRequest->status,['pending','approved'],true) && abs((float)$pixRequest->amount-(float)$order->total)<0.009): ?>
-                    <?php if($pixRequest->qr_code_base64): ?><img class="pix-qr" src="data:image/png;base64,<?php echo e($pixRequest->qr_code_base64); ?>" alt="QR Code PIX"><?php endif; ?>
+                    <?php if($pixRequest->qr_code_base64): ?><img class="pix-qr" src="data:image/png;base64,<?php echo e($pixRequest->qr_code_base64); ?>" alt="Código QR PIX"><?php endif; ?>
                     <?php if($pixRequest->qr_code): ?><div class="pix-copy"><textarea readonly id="pix-code-<?php echo e($pixRequest->id); ?>"><?php echo e($pixRequest->qr_code); ?></textarea><button type="button" class="btn ghost full" onclick="navigator.clipboard?.writeText(document.getElementById('pix-code-<?php echo e($pixRequest->id); ?>').value)">Copiar PIX</button></div><?php endif; ?>
                     <form method="post" action="<?php echo e(route('orders.pix.confirm',[$order,$pixRequest])); ?>"><?php echo csrf_field(); ?><button class="btn primary full" <?php if(!$cashRegister): echo 'disabled'; endif; ?>>Verificar pagamento e finalizar</button></form>
-                    <small class="muted">Status: <?php echo e($pixRequest->provider_status ?: 'pendente'); ?> · R$ <?php echo e(number_format((float)$pixRequest->amount,2,',','.')); ?></small>
+                    <small class="muted">Situação: <?php echo e(\App\Support\UiLabel::status($pixRequest->provider_status ?: 'pending')); ?> · R$ <?php echo e(number_format((float)$pixRequest->amount,2,',','.')); ?></small>
                 <?php else: ?>
                     <form method="post" action="<?php echo e(route('orders.pix.create',$order)); ?>"><?php echo csrf_field(); ?><button class="btn ghost full" <?php if(!$cashRegister || (float)$order->total<=0): echo 'disabled'; endif; ?>>Gerar cobrança PIX</button></form>
                     <small class="muted">Para usar benefícios, aplique-os pelo fechamento normal. O PIX integrado usa o valor atual da comanda.</small>

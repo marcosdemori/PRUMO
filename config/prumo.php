@@ -5,7 +5,7 @@ return [
     'google_self_registration' => (bool) env('GOOGLE_SELF_REGISTRATION', false),
     'mobile_google_deep_link' => env('MOBILE_GOOGLE_DEEP_LINK', 'prumo://google'),
     'trusted_hosts' => env('PRUMO_TRUSTED_HOSTS', ''),
-    'version' => env('PRUMO_VERSION', trim((string) @file_get_contents(base_path('VERSION'))) ?: '2.7.32'),
+    'version' => env('PRUMO_VERSION', trim((string) @file_get_contents(base_path('VERSION'))) ?: '2.7.33'),
     'product' => 'PRUMO',
     'tagline' => 'Sua barbearia sob controle.',
     'production_url' => 'https://noprumo.megaonline.app.br',

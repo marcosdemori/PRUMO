@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.32</h1>
+  <h1>PRUMO v2.7.33</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
   <p>Gestão completa para barbearias: agenda, atendimento, clientes, relacionamento, financeiro, benefícios, mensagens automáticas, assinaturas e aplicativo Android em um único sistema.</p>
@@ -36,10 +36,10 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.32
+## Destaques da 2.7.33
 
 - linguagem do sistema revisada para reduzir nomes técnicos nas áreas usadas por clientes, equipes e administração PRUMO;
-- **CRM** passa a aparecer como **Relacionamento** e **Automações** como **Mensagens automáticas**;
+- **CRM** e **Automações** voltam a ser os nomes visíveis desses dois módulos;
 - **Recorrência** passa a aparecer como **Benefícios e fidelidade** e o financeiro da plataforma como **Financeiro de assinaturas**;
 - configuração do Mercado Pago usa nomes de negócio, como **Chave de acesso**, **Chave de confirmação**, **Endereço de confirmação automática** e **Processar cobranças agora**;
 - áreas de segurança e operação passam a usar **Histórico**, **Conferência**, **Acompanhamento** e **Situação geral** em vez de termos de infraestrutura;
@@ -362,9 +362,9 @@ Guia operacional: [`docs/ROTINAS.md`](docs/ROTINAS.md#conexão-whatsapp).
 ## Aplicativo Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.32`
-- release: `2.7.32`
-- versionCode/buildNumber: `27032`
+- versão do aplicativo: `2.7.33`
+- release: `2.7.33`
+- versionCode/buildNumber: `27033`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

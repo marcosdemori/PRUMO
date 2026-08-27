@@ -7,7 +7,7 @@
     <div class="onboarding-progress"><strong><?php echo e($state['percent']); ?>%</strong><span><?php echo e($state['done']); ?>/<?php echo e($state['total']); ?> etapas</span><i><b style="width:<?php echo e($state['percent']); ?>%"></b></i></div>
 </section>
 <div class="onboarding-layout">
-<section class="panel"><div class="panel-head"><div><p class="eyebrow">CHECKLIST</p><h2>Preparação da barbearia</h2></div></div>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">LISTA DE VERIFICAÇÃO</p><h2>Preparação da barbearia</h2></div></div>
     <div class="commercial-checklist">
     <?php $__currentLoopData = $state['items']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key=>$item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
         <div class="<?php echo e($item['done'] ? 'done' : ''); ?>"><span><?php echo e($item['done'] ? '✓' : $loop->iteration); ?></span><div><strong><?php echo e($item['label']); ?></strong><small><?php echo e($item['description']); ?></small></div>

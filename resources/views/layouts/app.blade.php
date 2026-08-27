@@ -19,8 +19,8 @@
             @prumoPermission('dashboard.view')<a aria-current="{{ request()->routeIs('dashboard') ? 'page' : 'false' }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><x-icon name="home"/><span>Visão geral</span></a>@endprumoPermission
             @prumoPermission('appointments.view')<a aria-current="{{ request()->routeIs('appointments.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('appointments.*') ? 'active' : '' }}" href="{{ route('appointments.index') }}"><x-icon name="calendar"/><span>Agenda</span></a>@endprumoPermission
             @prumoPermission('clients.view')<a aria-current="{{ request()->routeIs('clients.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('clients.*') ? 'active' : '' }}" href="{{ route('clients.index') }}"><x-icon name="users"/><span>Clientes</span></a>@endprumoPermission
-            @prumoPermission('crm.view')<a aria-current="{{ request()->routeIs('crm.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('crm.*') ? 'active' : '' }}" href="{{ route('crm.index') }}"><x-icon name="crm"/><span>Relacionamento</span></a>@endprumoPermission
-            @prumoPermission('automation.view')<a aria-current="{{ request()->routeIs('automation.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('automation.*') ? 'active' : '' }}" href="{{ route('automation.index') }}"><x-icon name="spark"/><span>Mensagens automáticas</span></a>@endprumoPermission
+            @prumoPermission('crm.view')<a aria-current="{{ request()->routeIs('crm.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('crm.*') ? 'active' : '' }}" href="{{ route('crm.index') }}"><x-icon name="crm"/><span>CRM</span></a>@endprumoPermission
+            @prumoPermission('automation.view')<a aria-current="{{ request()->routeIs('automation.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('automation.*') ? 'active' : '' }}" href="{{ route('automation.index') }}"><x-icon name="spark"/><span>Automações</span></a>@endprumoPermission
             @prumoPermission('recurrence.view')<a aria-current="{{ request()->routeIs('recurrence.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('recurrence.*') ? 'active' : '' }}" href="{{ route('recurrence.index') }}"><x-icon name="repeat"/><span>Benefícios e fidelidade</span></a>@endprumoPermission
             @prumoPermission('professionals.view')<a aria-current="{{ request()->routeIs('professionals.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('professionals.*') ? 'active' : '' }}" href="{{ route('professionals.index') }}"><x-icon name="professional"/><span>Profissionais</span></a>@endprumoPermission
             @prumoPermission('services.view')<a aria-current="{{ request()->routeIs('services.*') ? 'page' : 'false' }}" class="{{ request()->routeIs('services.*') ? 'active' : '' }}" href="{{ route('services.index') }}"><x-icon name="scissors"/><span>Serviços</span></a>@endprumoPermission
@@ -55,8 +55,8 @@
 <aside class="mobile-drawer" id="mobile-drawer" data-mobile-drawer aria-hidden="true" aria-label="Mais opções">
     <div class="mobile-drawer-head"><div><span class="eyebrow">{{ auth()->user()->company?->name }}</span><strong>{{ auth()->user()->name }}</strong></div><button type="button" data-mobile-menu-close aria-label="Fechar menu"><x-icon name="close" size="22"/></button></div>
     <nav>
-        @prumoPermission('crm.view')<a href="{{ route('crm.index') }}"><x-icon name="crm"/>Relacionamento</a>@endprumoPermission
-        @prumoPermission('automation.view')<a href="{{ route('automation.index') }}"><x-icon name="spark"/>Mensagens automáticas</a>@endprumoPermission
+        @prumoPermission('crm.view')<a href="{{ route('crm.index') }}"><x-icon name="crm"/>CRM</a>@endprumoPermission
+        @prumoPermission('automation.view')<a href="{{ route('automation.index') }}"><x-icon name="spark"/>Automações</a>@endprumoPermission
         @prumoPermission('recurrence.view')<a href="{{ route('recurrence.index') }}"><x-icon name="repeat"/>Benefícios e fidelidade</a>@endprumoPermission
         @prumoPermission('professionals.view')<a href="{{ route('professionals.index') }}"><x-icon name="professional"/>Profissionais</a>@endprumoPermission
         @prumoPermission('services.view')<a href="{{ route('services.index') }}"><x-icon name="scissors"/>Serviços</a>@endprumoPermission

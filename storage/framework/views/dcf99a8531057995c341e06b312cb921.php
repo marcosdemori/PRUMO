@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <meta name="theme-color" content="#111315"><meta name="description" content="PRUMO: agenda, clientes, comandas, financeiro, CRM e automações para barbearias.">
+    <meta name="theme-color" content="#111315"><meta name="description" content="PRUMO: agenda, clientes, comandas, financeiro, relacionamento e mensagens automáticas para barbearias.">
     <title>PRUMO | Sua barbearia sob controle.</title>
     <link rel="icon" href="<?php echo e(asset('favicon.svg')); ?>" type="image/svg+xml"><link rel="manifest" href="<?php echo e(asset('manifest.webmanifest')); ?>"><link rel="stylesheet" href="<?php echo e(asset('css/prumo.css')); ?>?v=<?php echo e(rawurlencode(config('prumo.version'))); ?>">
 </head>
@@ -17,9 +17,9 @@
     <div class="landing-hero-copy">
         <span class="landing-kicker">GESTÃO PARA BARBEARIAS</span>
         <h1>Mais organização.<br><em>Mais tempo para atender.</em></h1>
-        <p>O PRUMO conecta agenda, clientes, comandas, caixa, financeiro, CRM e relacionamento em um único fluxo — sem transformar a rotina da barbearia em um ERP complicado.</p>
+        <p>O PRUMO conecta agenda, clientes, comandas, caixa, financeiro e relacionamento em um único fluxo — sem transformar a rotina da barbearia em um sistema complicado.</p>
         <div class="landing-actions"><a href="#planos" class="btn primary">Conhecer planos</a><a href="#produto" class="btn landing-secondary">Ver o produto</a></div>
-        <div class="landing-trust"><span>Agenda online</span><span>Caixa e comissões</span><span>CRM e fidelização</span><span>Web + Android</span></div>
+        <div class="landing-trust"><span>Agenda online</span><span>Caixa e comissões</span><span>Relacionamento e fidelização</span><span>Web e Android</span></div>
     </div>
     <div class="landing-product" aria-label="Prévia do painel PRUMO">
         <div class="landing-window"><div class="landing-window-top"><span></span><span></span><span></span><strong>PRUMO</strong></div>
@@ -31,14 +31,14 @@
     <div class="landing-section-head"><span>UM FLUXO SÓ</span><h2>Da agenda ao resultado financeiro.</h2><p>O atendimento não termina quando o barbeiro conclui o corte. O PRUMO conecta cada etapa para reduzir retrabalho e manter os números coerentes.</p></div>
     <div class="landing-feature-grid">
         <article><span>01</span><h3>Agenda inteligente</h3><p>Grade por profissional, horários, bloqueios, encaixes, confirmação, lista de espera e agendamento público.</p></article>
-        <article><span>02</span><h3>Atendimento e comanda</h3><p>Check-in, serviços, produtos, pagamento dividido, estoque e comissão dentro do mesmo fechamento.</p></article>
+        <article><span>02</span><h3>Atendimento e comanda</h3><p>Registro de chegada, serviços, produtos, pagamento dividido, estoque e comissão dentro do mesmo fechamento.</p></article>
         <article><span>03</span><h3>Caixa e financeiro</h3><p>Abertura e fechamento, contas, sangria, suprimento, repasses e visão mensal da operação.</p></article>
-        <article><span>04</span><h3>CRM que usa o histórico</h3><p>Retorno previsto, ticket, preferências, fotos privadas, aniversários e clientes para recuperar.</p></article>
+        <article><span>04</span><h3>Relacionamento que usa o histórico</h3><p>Retorno previsto, gasto médio, preferências, fotos privadas, aniversários e clientes para recuperar.</p></article>
         <article><span>05</span><h3>Recorrência</h3><p>Pacotes, clube, fidelidade, cupons e indicação integrados à comanda e ao financeiro.</p></article>
         <article><span>06</span><h3>Automação controlada</h3><p>Lembretes, confirmação e relacionamento com fila auditável e integração de WhatsApp desacoplada do fornecedor.</p></article>
     </div>
 </section>
-<section class="landing-dark" id="como-funciona"><div class="landing-dark-copy"><span>NO DIA A DIA</span><h2>Desktop para gerir.<br>Mobile para operar.</h2><p>O proprietário acompanha a operação completa; recepção e barbeiros enxergam apenas o que precisam. A experiência responsiva mantém agenda, clientes e comandas acessíveis durante o atendimento.</p></div><ol class="landing-steps"><li><b>1</b><div><strong>Cliente agenda</strong><span>Site público, confirmação e espera.</span></div></li><li><b>2</b><div><strong>Equipe atende</strong><span>Check-in, comanda e histórico.</span></div></li><li><b>3</b><div><strong>PRUMO fecha</strong><span>Pagamento, estoque, comissão e caixa.</span></div></li><li><b>4</b><div><strong>CRM traz de volta</strong><span>Retorno, fidelidade e automação.</span></div></li></ol></section>
+<section class="landing-dark" id="como-funciona"><div class="landing-dark-copy"><span>NO DIA A DIA</span><h2>Computador para gerir.<br>Aplicativo para operar.</h2><p>O proprietário acompanha a operação completa; recepção e barbeiros enxergam apenas o que precisam. A experiência responsiva mantém agenda, clientes e comandas acessíveis durante o atendimento.</p></div><ol class="landing-steps"><li><b>1</b><div><strong>Cliente agenda</strong><span>Site público, confirmação e espera.</span></div></li><li><b>2</b><div><strong>Equipe atende</strong><span>Chegada, comanda e histórico.</span></div></li><li><b>3</b><div><strong>PRUMO fecha</strong><span>Pagamento, estoque, comissão e caixa.</span></div></li><li><b>4</b><div><strong>Relacionamento traz de volta</strong><span>Retorno, fidelidade e automação.</span></div></li></ol></section>
 <section class="landing-section" id="planos"><div class="landing-section-head"><span>PLANOS</span><h2>Comece no tamanho da sua operação.</h2><p>Os limites podem ser administrados pela plataforma e evoluem com a barbearia.</p></div>
     <div class="landing-plan-grid">
         <?php $__empty_1 = true; $__currentLoopData = $plans; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $plan): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>

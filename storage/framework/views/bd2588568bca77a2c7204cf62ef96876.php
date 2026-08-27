@@ -13,10 +13,10 @@
     <form class="login-card" id="login-form" method="post" action="<?php echo e(route('login.store')); ?>">
         <?php echo csrf_field(); ?>
         <p class="eyebrow">ACESSO SEGURO</p><h2>Bem-vindo ao PRUMO</h2><p class="muted">Entre para continuar sua operação.</p>
-        <?php if($errors->any()): ?><div class="inline-error"><?php echo e($errors->first()); ?></div><?php endif; ?>
-        <label>E-mail<input type="email" name="email" value="<?php echo e(old('email', app()->environment('local') ? 'admin@prumo.local' : '')); ?>" required autofocus></label>
-        <label>Senha<input type="password" name="password" value="<?php echo e(app()->environment('local') ? 'Prumo@123' : ''); ?>" required></label>
-        <label class="check"><input type="checkbox" name="remember" value="1"><span>Manter conectado</span></label>
+        <?php if(session('status')): ?><div class="inline-success"><?php echo e(session('status')); ?></div><?php endif; ?> <?php if($errors->any()): ?><div class="inline-error"><?php echo e($errors->first()); ?></div><?php endif; ?>
+        <label>E-mail<input type="email" name="email" value="<?php echo e(old('email', app()->environment('local') ? 'admin@prumo.local' : '')); ?>" required autofocus autocomplete="username"></label>
+        <label>Senha<input type="password" name="password" value="<?php echo e(app()->environment('local') ? 'Prumo@123' : ''); ?>" required autocomplete="current-password"></label>
+        <label class="check"><input type="checkbox" name="remember" value="1"><span>Manter conectado</span></label><a class="login-back" href="<?php echo e(route('password.request')); ?>">Esqueci minha senha</a>
         <button class="btn primary full">Entrar no PRUMO</button>
         <?php if(config('prumo.google_login_enabled') && config('services.google.client_id') && config('services.google.client_secret')): ?>
             <div class="auth-divider"><span>ou</span></div>
@@ -26,7 +26,7 @@
             </a>
             <?php if(config('prumo.google_self_registration')): ?><small class="google-auth-note">Primeiro acesso? O cadastro da barbearia continua após validar sua conta Google.</small><?php endif; ?>
         <?php elseif(app()->environment('local')): ?>
-            <small class="google-auth-note setup">Login Google disponível após configurar GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no .env.</small>
+            <small class="google-auth-note setup">Acesso com Google ainda não foi habilitado pelo administrador do PRUMO.</small>
         <?php endif; ?>
         <a class="login-back" href="<?php echo e(route('landing')); ?>">← Voltar para o site do PRUMO</a>
         <?php if(app()->environment('local')): ?><small class="demo-note">Barbearia: admin@prumo.local · Prumo@123<br>Plataforma: plataforma@prumo.local · Prumo@123</small><?php endif; ?>

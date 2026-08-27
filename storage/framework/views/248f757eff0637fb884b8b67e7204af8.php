@@ -6,5 +6,5 @@
 <?php if(!empty($actionLabel)): ?>
 <form method="post" action="<?php echo e(request()->fullUrl()); ?>" class="booking-action-form"><?php echo csrf_field(); ?><button class="btn <?php echo e(($actionClass ?? 'primary') === 'danger' ? 'danger' : 'primary'); ?> full"><?php echo e($actionLabel); ?></button></form>
 <?php endif; ?>
-</main><footer class="booking-footer">Powered by <strong>PRUMO</strong></footer></div></body></html>
+</main><footer class="booking-footer">Tecnologia <strong>PRUMO</strong></footer></div></body></html>
 <?php /**PATH D:\Projetos\01_Ativos\PRUMO\resources\views\booking\action.blade.php ENDPATH**/ ?>

@@ -3,9 +3,9 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- release: `2.7.32`
-- versão do aplicativo: `2.7.32`
-- versionCode/buildNumber: `27032`
+- release: `2.7.33`
+- versão do aplicativo: `2.7.33`
+- versionCode/buildNumber: `27033`
 - stack: React Native 0.86, Expo 57 e Expo Router
 
 ## Build Windows com caminho curto
@@ -120,7 +120,7 @@ PRUMO.bat mobile debug
 A Central valida o ambiente, reaproveita o projeto Android quando possivel (executando `expo prebuild` somente quando necessario), aplica a configuracao Gradle incremental e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
 
 ```text
-mobile\dist\PRUMO-2.7.32-debug.apk
+mobile\dist\PRUMO-2.7.33-debug.apk
 mobile\dist\SHA256SUMS-DEBUG.txt
 mobile\logs\prumo-mobile-debug-<data-hora>.log
 ```
@@ -170,7 +170,7 @@ PRUMO.bat mobile release
 gera:
 
 ```text
-mobile\dist\PRUMO-2.7.32-release.apk
+mobile\dist\PRUMO-2.7.33-release.apk
 mobile\dist\SHA256SUMS-RELEASE.txt
 ```
 

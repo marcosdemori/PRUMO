@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.33 — restaura CRM e Automações
+
+- **CRM** volta a ser o nome visível do módulo que havia sido renomeado para Relacionamento.
+- **Automações** volta a ser o nome visível do módulo que havia sido renomeado para Mensagens automáticas.
+- Menu lateral, menu Mobile, tela de CRM, atalhos de clientes e comunicação comercial foram alinhados aos nomes restaurados.
+- Os demais nomes simplificados da 2.7.32 foram mantidos, incluindo Benefícios e fidelidade e Financeiro de assinaturas.
+- Nenhuma migration e nenhuma dependência nova.
+- PWA sincronizado em `v2733`; Android/iOS build `27033`.
+
 ## 2.7.32 — linguagem simples e nomes de negócio
 
 - Revisados menus, títulos, campos, mensagens e textos de ajuda para remover nomes técnicos da experiência de clientes, equipes e administração PRUMO.

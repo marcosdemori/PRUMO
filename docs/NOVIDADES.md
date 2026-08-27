@@ -1,11 +1,11 @@
-# PRUMO 2.7.32
+# PRUMO 2.7.33
 
 ## Linguagem mais simples
 
 Esta revisão reduz nomes técnicos nas telas, mensagens, menus da Central Windows e nomes dos principais guias. A mudança é apenas de linguagem: identificadores internos necessários ao banco de dados, integrações e compatibilidade continuam intactos.
 
-- **Relacionamento** substitui CRM nas áreas visíveis.
-- **Mensagens automáticas** substitui Automação como nome de negócio.
+- **CRM** volta a ser o nome visível do módulo de relacionamento.
+- **Automações** volta a ser o nome visível do módulo de mensagens automáticas.
 - **Benefícios e fidelidade** substitui Recorrência.
 - **Financeiro de assinaturas** substitui Financeiro SaaS.
 - **Histórico**, **Conferência**, **Acompanhamento** e **Situação geral** substituem nomes operacionais excessivamente técnicos.
@@ -15,7 +15,7 @@ Esta revisão reduz nomes técnicos nas telas, mensagens, menus da Central Windo
 - Nenhuma migration e nenhuma dependência nova.
 
 ## Proteções para comercialização
-A 2.7.32 fecha uma rodada voltada a venda/produção: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
+A 2.7.33 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
 
 ## Inicialização do build Mobile otimizada
 
@@ -197,7 +197,7 @@ A 2.7.32 fecha uma rodada voltada a venda/produção: isolamento multiempresa ce
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2732`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2733`.
 
 ## Administração e experiência Mobile
 
@@ -209,10 +209,10 @@ A 2.7.32 fecha uma rodada voltada a venda/produção: isolamento multiempresa ce
 
 ## Identificação
 
-- versão do aplicativo: `2.7.32`;
-- Android `versionCode`: `27032`;
-- iOS `buildNumber`: `27032`;
-- cache PWA: `prumo-shell-v2732`;
+- versão do aplicativo: `2.7.33`;
+- Android `versionCode`: `27033`;
+- iOS `buildNumber`: `27033`;
+- cache PWA: `prumo-shell-v2733`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

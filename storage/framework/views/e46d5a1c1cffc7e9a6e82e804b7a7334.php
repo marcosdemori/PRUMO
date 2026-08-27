@@ -7,7 +7,7 @@
     <a class="auth-brand" href="<?php echo e(route('landing')); ?>"><span class="brand-mark large"><i></i></span><span>PRUMO</span></a>
     <h1>Comece sua operação<br><em>no prumo.</em></h1>
     <p>Seu acesso Google já foi validado. Falta apenas identificar sua barbearia para abrir o período de avaliação e iniciar a implantação.</p>
-    <div class="auth-pills"><span>Conta verificada</span><span>Trial Starter</span><span>Onboarding guiado</span></div>
+    <div class="auth-pills"><span>Conta verificada</span><span>Período de teste inicial</span><span>Implantação guiada</span></div>
 </section>
 <section class="auth-form-panel">
     <form class="login-card google-register-card" id="google-register-form" method="post" action="<?php echo e(route('google.register.store')); ?>">
@@ -22,8 +22,8 @@
         <label>Nome da barbearia<input name="company_name" value="<?php echo e(old('company_name')); ?>" maxlength="140" placeholder="Ex.: Barbearia Central" required></label>
         <label class="check google-terms"><input type="checkbox" name="terms" value="1" <?php if(old('terms')): echo 'checked'; endif; ?> required><span>Quero criar uma conta PRUMO usando este e-mail Google.</span></label>
         <button class="btn primary full">Criar conta e iniciar implantação</button>
-        <a class="login-back" href="<?php echo e(route('login')); ?>">← Voltar para o login</a>
-        <small class="demo-note">O PRUMO não armazena sua senha Google nem o token de acesso.</small>
+        <a class="login-back" href="<?php echo e(route('login')); ?>">← Voltar para o acesso</a>
+        <small class="demo-note">O PRUMO não armazena sua senha Google nem a chave de acesso.</small>
     </form>
 </section>
 <?php echo $__env->make('partials.service-worker', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>

@@ -1,7 +1,7 @@
 @extends('layouts.app')
-@section('title', 'Relacionamento | PRUMO')
-@section('page-title', 'Relacionamento com clientes')
-@section('top-actions')<a href="{{ route('automation.index') }}" class="btn ghost">Mensagens automáticas</a><a href="{{ route('clients.index') }}" class="btn primary">Abrir clientes</a>@endsection
+@section('title', 'CRM | PRUMO')
+@section('page-title', 'CRM e relacionamento')
+@section('top-actions')<a href="{{ route('automation.index') }}" class="btn ghost">Automações</a><a href="{{ route('clients.index') }}" class="btn primary">Abrir clientes</a>@endsection
 @section('content')
 <div class="stats-grid crm-stats">
     <article class="stat-card"><span>Clientes ativos</span><strong>{{ $stats['active'] }}</strong><small>base apta para relacionamento</small></article>

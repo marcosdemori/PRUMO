@@ -1,9 +1,9 @@
 <?php $__env->startSection('content'); ?>
 <div class="container">
-    <h1>PRUMO Enterprise Health</h1>
-    <p>Monitoramento simplificado da operação.</p>
+    <h1>Situação geral do PRUMO</h1>
+    <p>Conferência simplificada dos serviços essenciais.</p>
     <?php $__currentLoopData = $health; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $value): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-        <div><strong><?php echo e($key); ?>:</strong> <?php echo e(is_array($value) ? json_encode($value) : $value); ?></div>
+        <div><strong><?php echo e(\App\Support\UiLabel::healthCheck($key)); ?>:</strong> <?php echo e(is_bool($value) ? \App\Support\UiLabel::yesNo($value) : (is_array($value) ? 'Disponível' : $value)); ?></div>
     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
 </div>
 <?php $__env->stopSection(); ?>

@@ -8,7 +8,7 @@
         <h2><?php echo e($subscription?->plan?->name ?? 'Plano não configurado'); ?></h2>
         <p><?php echo e($state['message']); ?></p>
     </div>
-    <span class="badge saas-status-<?php echo e($subscription?->status ?? 'missing'); ?>"><?php echo e(strtoupper($subscription?->status ?? 'SEM ASSINATURA')); ?></span>
+    <span class="badge saas-status-<?php echo e($subscription?->status ?? 'missing'); ?>"><?php echo e($subscription ? \App\Support\UiLabel::status($subscription->status) : 'Sem assinatura'); ?></span>
 </div>
 <div class="account-plan-actions"><a class="btn primary" href="<?php echo e(route('account.plan')); ?>">Ver plano, limites e cobranças</a></div>
 
@@ -16,7 +16,7 @@
     <article class="stat-card"><span>Profissionais</span><strong><?php echo e($usage['professionals']); ?></strong><small>limite <?php echo e($subscription?->plan?->max_professionals ?? '∞'); ?></small></article>
     <article class="stat-card"><span>Agendamentos no mês</span><strong><?php echo e($usage['monthly_appointments']); ?></strong><small>limite <?php echo e($subscription?->plan?->max_monthly_appointments ?? '∞'); ?></small></article>
     <article class="stat-card"><span>Usuários</span><strong><?php echo e($usage['users']); ?></strong><small>limite <?php echo e($subscription?->plan?->max_users ?? '∞'); ?></small></article>
-    <article class="stat-card"><span>Onboarding</span><strong><?php echo e($onboarding['percent']); ?>%</strong><small><?php echo e($onboarding['done']); ?>/<?php echo e($onboarding['total']); ?> etapas</small></article>
+    <article class="stat-card"><span>Implantação</span><strong><?php echo e($onboarding['percent']); ?>%</strong><small><?php echo e($onboarding['done']); ?>/<?php echo e($onboarding['total']); ?> etapas</small></article>
 </div>
 
 <div class="platform-grid">
@@ -24,7 +24,7 @@
         <div class="panel-head"><div><p class="eyebrow">PERÍODO</p><h2>Situação da assinatura</h2></div></div>
         <div class="account-facts">
             <div><span>Início</span><strong><?php echo e($subscription?->started_at?->format('d/m/Y') ?? '—'); ?></strong></div>
-            <div><span>Trial até</span><strong><?php echo e($subscription?->trial_ends_at?->format('d/m/Y H:i') ?? '—'); ?></strong></div>
+            <div><span>Período de teste até</span><strong><?php echo e($subscription?->trial_ends_at?->format('d/m/Y H:i') ?? '—'); ?></strong></div>
             <div><span>Período até</span><strong><?php echo e($subscription?->current_period_end?->format('d/m/Y H:i') ?? '—'); ?></strong></div>
             <div><span>Tolerância</span><strong><?php echo e($subscription?->grace_until?->format('d/m/Y H:i') ?? '—'); ?></strong></div>
         </div>

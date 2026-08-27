@@ -95,7 +95,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?><span>CRM</span></a><?php endif; ?>
+<?php endif; ?><span>Relacionamento</span></a><?php endif; ?>
             <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'automation.view')): ?><a aria-current="<?php echo e(request()->routeIs('automation.*') ? 'page' : 'false'); ?>" class="<?php echo e(request()->routeIs('automation.*') ? 'active' : ''); ?>" href="<?php echo e(route('automation.index')); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'spark']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -115,7 +115,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?><span>Automação</span></a><?php endif; ?>
+<?php endif; ?><span>Mensagens automáticas</span></a><?php endif; ?>
             <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'recurrence.view')): ?><a aria-current="<?php echo e(request()->routeIs('recurrence.*') ? 'page' : 'false'); ?>" class="<?php echo e(request()->routeIs('recurrence.*') ? 'active' : ''); ?>" href="<?php echo e(route('recurrence.index')); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'repeat']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -135,7 +135,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?><span>Recorrência</span></a><?php endif; ?>
+<?php endif; ?><span>Benefícios e fidelidade</span></a><?php endif; ?>
             <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'professionals.view')): ?><a aria-current="<?php echo e(request()->routeIs('professionals.*') ? 'page' : 'false'); ?>" class="<?php echo e(request()->routeIs('professionals.*') ? 'active' : ''); ?>" href="<?php echo e(route('professionals.index')); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'professional']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -337,7 +337,7 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?><span>Configurações</span></a><?php endif; ?>
         </nav>
-        <div class="sidebar-user"><div class="avatar"><?php if(auth()->user()->google_avatar_url): ?><img src="<?php echo e(auth()->user()->google_avatar_url); ?>" alt="" referrerpolicy="no-referrer"><?php else: ?><?php echo e(mb_strtoupper(mb_substr(auth()->user()->name,0,1))); ?><?php endif; ?></div><div><strong><?php echo e(auth()->user()->name); ?></strong><small><?php echo e($roleLabels[auth()->user()->role] ?? ucfirst(auth()->user()->role)); ?></small></div><form method="post" action="<?php echo e(route('logout')); ?>"><?php echo csrf_field(); ?><button title="Sair" aria-label="Sair do PRUMO"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+        <div class="sidebar-user"><div class="avatar"><?php if(auth()->user()->google_avatar_url): ?><img src="<?php echo e(auth()->user()->google_avatar_url); ?>" alt="" referrerpolicy="no-referrer"><?php else: ?><?php echo e(mb_strtoupper(mb_substr(auth()->user()->name,0,1))); ?><?php endif; ?></div><div><strong><?php echo e(auth()->user()->name); ?></strong><small><?php echo e(\App\Support\UiLabel::role(auth()->user()->role)); ?></small></div><form method="post" action="<?php echo e(route('logout')); ?>"><?php echo csrf_field(); ?><button title="Sair" aria-label="Sair do PRUMO"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'logout','size' => '16']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -549,7 +549,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>CRM</a><?php endif; ?>
+<?php endif; ?>Relacionamento</a><?php endif; ?>
         <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'automation.view')): ?><a href="<?php echo e(route('automation.index')); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'spark']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -569,7 +569,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>Automação</a><?php endif; ?>
+<?php endif; ?>Mensagens automáticas</a><?php endif; ?>
         <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'recurrence.view')): ?><a href="<?php echo e(route('recurrence.index')); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'repeat']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -589,7 +589,7 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>Recorrência</a><?php endif; ?>
+<?php endif; ?>Benefícios e fidelidade</a><?php endif; ?>
         <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'professionals.view')): ?><a href="<?php echo e(route('professionals.index')); ?>"><?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'professional']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>

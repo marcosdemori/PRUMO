@@ -1,6 +1,6 @@
 # Evolução do PRUMO
 
-Estado funcional revisado na versão `2.7.32`. Este documento registra somente lacunas reais; o histórico concluído fica no [`CHANGELOG.md`](../CHANGELOG.md).
+Estado funcional revisado na versão `2.7.33`. Este documento registra somente lacunas reais; o histórico concluído fica no [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Entregue
 

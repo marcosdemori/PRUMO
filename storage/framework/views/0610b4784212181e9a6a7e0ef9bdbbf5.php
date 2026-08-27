@@ -113,7 +113,7 @@
                         <span class="movement-sign <?php echo e($movement->direction === 'in' ? 'positive' : 'negative'); ?>"><?php echo e($movement->direction === 'in' ? '+' : '-'); ?></span>
                         <div>
                             <strong><?php echo e($movement->description); ?></strong>
-                            <small><?php echo e($movement->created_at->format('H:i')); ?> · <?php echo e(ucfirst($movement->type)); ?></small>
+                            <small><?php echo e($movement->created_at->format('H:i')); ?> · <?php echo e(\App\Support\UiLabel::type($movement->type)); ?></small>
                         </div>
                         <b>R$ <?php echo e(number_format((float) $movement->amount, 2, ',', '.')); ?></b>
                     </div>
@@ -166,7 +166,7 @@
         <div class="panel-head"><div><p class="eyebrow">CONTAS</p><h2>Próximos vencimentos</h2></div></div>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Tipo</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead>
+                <thead><tr><th>Tipo</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th>Ações</th></tr></thead>
                 <tbody>
                 <?php $__empty_1 = true; $__currentLoopData = $entries; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $entry): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
                     <tr class="<?php echo e($entry->status === 'pending' && $entry->due_date->isPast() ? 'overdue-row' : ''); ?>">

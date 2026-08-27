@@ -1,8 +1,8 @@
-<?php $__env->startSection('title','Operação SaaS Enterprise | PRUMO'); ?>
-<?php $__env->startSection('page-title','Operação Enterprise'); ?>
+<?php $__env->startSection('title','Resumo corporativo | PRUMO'); ?>
+<?php $__env->startSection('page-title','Resumo corporativo'); ?>
 <?php $__env->startSection('content'); ?>
 <div class="panel">
-<h1>Operação SaaS Enterprise</h1>
+<h1>Resumo corporativo do PRUMO</h1>
 <div>Empresas: <?php echo e($companies); ?></div>
 <div>Receita registrada: R$ <?php echo e(number_format((float)$revenue,2,',','.')); ?></div>
 </div>

@@ -1,7 +1,7 @@
 <?php $__env->startSection('title', 'Agenda | PRUMO'); ?>
 <?php $__env->startSection('page-title', 'Agenda'); ?>
 <?php $__env->startSection('top-actions'); ?>
-<?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'appointments.manage')): ?><a class="btn ghost" href="<?php echo e(route('booking.show', ['company' => auth()->user()->company?->slug ?? 'barbearia-modelo'])); ?>" target="_blank">Agendamento público ↗</a><?php endif; ?>
+<?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'appointments.manage')): ?><a class="btn ghost" href="<?php echo e(route('booking.show', ['company' => auth()->user()->company?->slug ?? 'barbearia-modelo'])); ?>" target="_blank" rel="noopener">Agendamento público ↗</a><?php endif; ?>
 <?php $__env->stopSection(); ?>
 <?php $__env->startSection('content'); ?>
 <div class="agenda-toolbar">
@@ -53,7 +53,7 @@
                                     <div class="appointment-actions">
                                         <?php if(!in_array($appointment->status,['cancelled','no_show','completed'],true)): ?>
                                             <?php if(!$appointment->checked_in_at): ?>
-                                            <form method="post" action="<?php echo e(route('appointments.checkin',$appointment)); ?>"><?php echo csrf_field(); ?><button class="mini-action" type="submit">✓ Check-in</button></form>
+                                            <form method="post" action="<?php echo e(route('appointments.checkin',$appointment)); ?>"><?php echo csrf_field(); ?><button class="mini-action" type="submit">✓ Registrar chegada</button></form>
                                             <?php endif; ?>
                                             <?php if($appointment->status!=='in_service'): ?>
                                             <form method="post" action="<?php echo e(route('appointments.start',$appointment)); ?>"><?php echo csrf_field(); ?><button class="mini-action primary" type="submit">▶ Iniciar atendimento</button></form>
@@ -78,14 +78,14 @@
                                     <?php endif; ?>
                                     <?php endif; ?>
                                     <div class="appointment-timestamps">
-                                        <?php if($appointment->checked_in_at): ?><small>Check-in <?php echo e($appointment->checked_in_at->format('H:i')); ?></small><?php endif; ?>
+                                        <?php if($appointment->checked_in_at): ?><small>Chegada <?php echo e($appointment->checked_in_at->format('H:i')); ?></small><?php endif; ?>
                                         <?php if($appointment->service_started_at): ?><small>Início <?php echo e($appointment->service_started_at->format('H:i')); ?></small><?php endif; ?>
                                         <?php if($appointment->service_completed_at): ?><small>Fim <?php echo e($appointment->service_completed_at->format('H:i')); ?></small><?php endif; ?>
                                     </div>
                                     <?php if($appointment->statusHistory->isNotEmpty()): ?>
                                         <div class="history-list"><strong>Histórico</strong>
                                         <?php $__currentLoopData = $appointment->statusHistory->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $history): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                            <small><?php echo e($history->created_at->format('d/m H:i')); ?> · <?php echo e($history->from_status ?: 'novo'); ?> → <?php echo e($history->to_status); ?></small>
+                                            <small><?php echo e($history->created_at->format('d/m H:i')); ?> · <?php echo e($history->from_status ? \App\Support\UiLabel::status($history->from_status) : 'Novo'); ?> → <?php echo e(\App\Support\UiLabel::status($history->to_status)); ?></small>
                                         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                                         </div>
                                     <?php endif; ?>

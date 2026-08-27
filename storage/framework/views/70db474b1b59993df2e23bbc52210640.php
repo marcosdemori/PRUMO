@@ -2,7 +2,7 @@
 <?php $__env->startSection('page-title', 'Clientes'); ?>
 <?php $__env->startSection('top-actions'); ?>
 <?php if (\Illuminate\Support\Facades\Blade::check('prumoPermission', 'crm.view')): ?>
-<a href="<?php echo e(route('crm.index')); ?>" class="btn ghost">CRM e retornos</a>
+<a href="<?php echo e(route('crm.index')); ?>" class="btn ghost">Relacionamento e retornos</a>
 <?php endif; ?>
 <?php $__env->stopSection(); ?>
 <?php $__env->startSection('content'); ?>
@@ -22,7 +22,7 @@
 </div>
 <div class="split-layout">
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">BASE</p><h2><?php echo e($clients->total()); ?> clientes</h2></div></div>
-<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Última visita</th><th>Retorno</th><th>Preferência</th><th>Ticket médio</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Última visita</th><th>Retorno</th><th>Preferência</th><th>Gasto médio</th></tr></thead><tbody>
 <?php $__empty_1 = true; $__currentLoopData = $clients; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $client): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
 <?php ($insight = $clientInsights[$client->id] ?? []); ?>
 <tr class="clickable-row" onclick="window.location='<?php echo e(route('clients.show',$client)); ?>'">
