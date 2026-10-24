@@ -3,18 +3,18 @@
     "name": "PRUMO",
     "slug": "prumo-client",
     "owner": "marcosdemori",
-    "version": "2.7.36",
+    "version": "2.7.37",
     "orientation": "portrait",
     "icon": "./assets/logo.png",
     "scheme": "prumo",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "br.com.megaonline.prumo",
-      "buildNumber": "27036"
+      "buildNumber": "27037"
     },
     "android": {
       "package": "br.com.megaonline.prumo",
-      "versionCode": 27036,
+      "versionCode": 27037,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#111315"
@@ -22,6 +22,7 @@
       "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
+      "./plugins/with-prumo-update-installer",
       "expo-router",
       "expo-secure-store",
       [

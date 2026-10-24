@@ -23,11 +23,11 @@ php artisan prumo:commercial-check --strict
 - acesso com Google, quando habilitado
 - implantação
 - agenda / agendamento público / lista de espera
-- clientes / relacionamento
+- clientes / CRM
 - comandas / estoque / comissões
 - caixa / financeiro
 - benefícios e fidelidade
-- mensagens automáticas
+- Automações
 - administração SaaS
 - privacidade / segurança
 - páginas de erro e health check
@@ -54,6 +54,9 @@ php artisan prumo:commercial-check --strict
 - notificações recebidas e abrindo a tela correta
 - lembrete de 24 horas enviado uma única vez
 - recepção, administrador e profissional respeitando suas agendas
+- atualização Android validada em aparelho físico sem abrir navegador
+- primeira autorização de instalação interna validada no Android 8+
+- segunda atualização validada sem repetir a autorização quando ela permanece concedida
 
 ## Critério de liberação
 

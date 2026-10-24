@@ -1,4 +1,17 @@
-# PRUMO 2.7.36
+# PRUMO 2.7.37
+
+## Atualização do Android sem sair do PRUMO
+
+- ao tocar em **Atualizar agora**, o aplicativo não abre mais site ou navegador;
+- o próprio PRUMO baixa a nova versão e mostra o andamento do download;
+- no fim, o Android abre apenas a confirmação oficial de instalação do pacote;
+- na primeira vez, o Android solicita autorização para o PRUMO instalar a própria atualização. Essa autorização fica salva no aparelho;
+- o instalador interno aceita somente o canal oficial de atualizações do PRUMO e não segue redirecionamentos;
+- SHA-256, identificador do aplicativo, versão anunciada e versão instalada são conferidos antes da instalação;
+- qualquer pacote divergente é descartado;
+- o canal Hostinger e o `latest.json` continuam os mesmos, portanto não existe um segundo mecanismo de publicação.
+
+> Observação de transição: aparelhos que ainda executam uma versão anterior à 2.7.37 usam o comportamento antigo na última atualização para chegar à 2.7.37. A partir da 2.7.37, as próximas atualizações são feitas dentro do próprio PRUMO.
 
 ## Acesso Google no aplicativo corrigido
 
@@ -45,7 +58,7 @@ Esta revisão reduz nomes técnicos nas telas, mensagens, menus da Central Windo
 - Nenhuma migration e nenhuma dependência nova.
 
 ## Proteções para comercialização
-A 2.7.36 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
+A 2.7.37 preserva a rodada voltada a venda/produção e restaura os nomes CRM e Automações. A base mantém: isolamento multiempresa central, recuperação de senha Web, OTP com hash lento, revogação de sessão, Host/CORS/CSP, SSRF, minimização de webhook, retenção de logs e gates de produção mais rígidos. Não há dependência nova. A única migration nova amplia `code_hash` para comportar hashes lentos sem quebrar códigos legados.
 
 ## Inicialização do build Mobile otimizada
 
@@ -227,7 +240,7 @@ A 2.7.36 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 - `PRUMO.bat api-prod` compara a versão publicada com a base local antes da distribuição Android;
 - o preparo do APK alerta quando o backend publicado está atrasado;
 - mensagens de rota Mobile ausente no app orientam atualização da Web/API em vez de expor o texto técnico do Laravel;
-- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2736`.
+- o cache PWA e os assets CSS/JS pré-carregados estão sincronizados em `v2737`.
 
 ## Administração e experiência Mobile
 
@@ -239,10 +252,10 @@ A 2.7.36 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 
 ## Identificação
 
-- versão do aplicativo: `2.7.36`;
-- Android `versionCode`: `27036`;
-- iOS `buildNumber`: `27036`;
-- cache PWA: `prumo-shell-v2736`;
+- versão do aplicativo: `2.7.37`;
+- Android `versionCode`: `27037`;
+- iOS `buildNumber`: `27037`;
+- cache PWA: `prumo-shell-v2737`;
 - APK oficial de distribuição: `PRUMO.apk`;
 - endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
 

@@ -3,9 +3,9 @@
 ## Identificação
 
 - appId: `br.com.megaonline.prumo`
-- release: `2.7.36`
-- versão do aplicativo: `2.7.36`
-- versionCode/buildNumber: `27036`
+- release: `2.7.37`
+- versão do aplicativo: `2.7.37`
+- versionCode/buildNumber: `27037`
 - stack: React Native 0.86, Expo 57 e Expo Router
 
 ## Build Windows com caminho curto
@@ -120,7 +120,7 @@ PRUMO.bat mobile debug
 A Central valida o ambiente, reaproveita o projeto Android quando possivel (executando `expo prebuild` somente quando necessario), aplica a configuracao Gradle incremental e compila com o Gradle Wrapper. A saida passa a seguir o mesmo padrao operacional do projeto de referencia:
 
 ```text
-mobile\dist\PRUMO-2.7.36-debug.apk
+mobile\dist\PRUMO-2.7.37-debug.apk
 mobile\dist\SHA256SUMS-DEBUG.txt
 mobile\logs\prumo-mobile-debug-<data-hora>.log
 ```
@@ -170,7 +170,7 @@ PRUMO.bat mobile release
 gera:
 
 ```text
-mobile\dist\PRUMO-2.7.36-release.apk
+mobile\dist\PRUMO-2.7.37-release.apk
 mobile\dist\SHA256SUMS-RELEASE.txt
 ```
 
@@ -208,6 +208,30 @@ Fluxo recomendado:
 3. se ainda não houver assinatura, o próprio fluxo configura a chave anterior/EAS ou cria a primeira chave oficial; nas versões seguintes ela é reutilizada automaticamente.
 
 O fluxo manual com APK existente continua disponível como contingência.
+
+### Atualização dentro do próprio aplicativo
+
+A partir da `2.7.37`, o cliente não é mais enviado para navegador/site quando existe uma versão nova. O mesmo `latest.json` informa a versão disponível e o aplicativo abre o instalador interno do PRUMO:
+
+```text
+Atualização disponível
+        ↓
+Atualizar agora
+        ↓
+PRUMO baixa o APK e mostra o progresso
+        ↓
+PRUMO confere SHA-256 + pacote + versão
+        ↓
+Android confirma a instalação
+        ↓
+PRUMO atualizado
+```
+
+Na primeira atualização interna, Android 8 ou superior pede autorização para **Permitir desta fonte** ao PRUMO. Essa é uma regra do Android para APK distribuído fora da Play Store e ocorre somente na primeira vez, salvo se o usuário revogar a permissão. Não há navegador nesse fluxo.
+
+O instalador interno aceita somente `https://updates.megaonline.app.br/android/prumo-app/*.apk`, não segue redirecionamentos e descarta o arquivo se o SHA-256, identificador `br.com.megaonline.prumo` ou `versionCode` não corresponderem ao manifesto.
+
+Aparelhos em versões anteriores a `2.7.37` ainda executam o código antigo do atualizador. Portanto, a atualização que leva esses aparelhos até a `2.7.37` pode usar o fluxo antigo uma última vez. Depois de instalada a `2.7.37`, as versões seguintes permanecem dentro do PRUMO.
 
 `scripts/publish-mobile-hostinger.ps1` suporta FTP, FTPS ou SFTP. Na Hostinger Web/Cloud, use por padrao o IP FTP do hPanel na porta 21; SFTP usa a porta 65002 quando o acesso remoto estiver habilitado. A senha nao e gravada no projeto. O teste envia somente um arquivo temporario, tenta os layouts remotos usuais e confirma o mesmo arquivo pela URL HTTPS publica antes de registrar o diretorio correto no `.env`.
 Alguns servidores FTP aceitam upload/download, mas respondem `550` ao comando `SIZE`. Nessa situação o PRUMO usa automaticamente SHA-256 por download FTP em streaming para validar `PRUMO.apk` e `latest.json`, sem liberar atualização com arquivo divergente.

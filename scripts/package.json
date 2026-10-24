@@ -1,9 +1,0 @@
-{
-  "name": "prumo-scripts",
-  "private": true,
-  "type": "module",
-  "description": "Utilitarios de build/publicacao do PRUMO (nao faz parte do app Laravel nem do app Mobile).",
-  "dependencies": {
-    "basic-ftp": "^5.0.5"
-  }
-}

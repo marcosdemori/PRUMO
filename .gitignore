@@ -15,3 +15,5 @@
 *.keystore
 
 /mobile/.prumo-native.sha256
+.phpunit.result.cache
+

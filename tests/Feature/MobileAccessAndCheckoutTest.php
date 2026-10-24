@@ -24,8 +24,8 @@ class MobileAccessAndCheckoutTest extends TestCase
         $account=ClientAppAccount::create(['company_id'=>$client->company_id,'client_id'=>$client->id,'email'=>'cliente@app.test','password'=>'SenhaAnterior123','active'=>true,'email_verified_at'=>now()]); $plain='123456';
         $this->postJson('/api/v1/mobile/auth/password/request',['company_slug'=>$account->company->slug,'email'=>$account->email])->assertOk();
         MobileAccessCode::where('subject_type','client')->where('subject_id',$account->id)->update(['code_hash'=>hash('sha256',$plain)]);
-        $this->postJson('/api/v1/mobile/auth/password/reset',['company_slug'=>$account->company->slug,'email'=>$account->email,'code'=>$plain,'password'=>'NovaSenha123','password_confirmation'=>'NovaSenha123'])->assertOk();
-        $this->assertTrue(Hash::check('NovaSenha123',$account->fresh()->password));
+        $this->postJson('/api/v1/mobile/auth/password/reset',['company_slug'=>$account->company->slug,'email'=>$account->email,'code'=>$plain,'password'=>'NovaSenha123@','password_confirmation'=>'NovaSenha123@'])->assertOk();
+        $this->assertTrue(Hash::check('NovaSenha123@',$account->fresh()->password));
     }
 
     public function test_staff_can_finish_an_appointment_from_mobile(): void

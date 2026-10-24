@@ -25,8 +25,8 @@ class EnterpriseSecurityTest extends TestCase
 
         $this->get(route('platform.enterprise'))->assertRedirect(route('login'));
         $this->actingAs($tenant)->get(route('platform.enterprise'))->assertForbidden();
-        $this->actingAs($platform)->get(route('platform.enterprise'))->assertOk()->assertSee('Operação SaaS Enterprise');
-        $this->actingAs($platform)->get(route('platform.finance.index'))->assertOk()->assertSee('Financeiro SaaS');
+        $this->actingAs($platform)->get(route('platform.enterprise'))->assertOk()->assertSee('Resumo corporativo');
+        $this->actingAs($platform)->get(route('platform.finance.index'))->assertOk()->assertSee('Financeiro de assinaturas');
         $this->actingAs($platform)->get(route('platform.support.index'))->assertOk()->assertSee('Suporte PRUMO');
     }
 

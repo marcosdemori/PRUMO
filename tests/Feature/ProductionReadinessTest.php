@@ -118,8 +118,7 @@ class ProductionReadinessTest extends TestCase
 
     public function test_untrusted_host_is_rejected_before_generating_sensitive_links(): void
     {
-        $this->withHeader('Host', 'evil.example.test')
-            ->get(route('health.ready'))
+        $this->get('http://evil.example.test/health/ready')
             ->assertStatus(400);
     }
 

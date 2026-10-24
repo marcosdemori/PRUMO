@@ -550,18 +550,23 @@ class SaasBillingService
             $scheduledCheckout = null;
         }
         $invoiceAmount = $scheduledCheckout ? (float) $scheduledCheckout->amount : (float) ($billingPlan?->monthly_price ?? 0);
-        $invoice = SaasInvoice::firstOrCreate(
-            ['company_id'=>$subscription->company_id,'period_start'=>$periodStart->toDateString()],
-            [
-                'saas_plan_id'=>$billingPlan?->id ?? $subscription->saas_plan_id,
-                'status'=>'pending',
-                'amount'=>$invoiceAmount,
-                'period_end'=>$periodStart->copy()->addMonth()->toDateString(),
-                'due_date'=>$periodStart->toDateString(),
-                'gateway'=>$subscription->billing_mode === 'recurring' ? 'mercadopago_subscription' : null,
-                'metadata'=>['source'=>'billing_cycle'],
-            ]
-        );
+        $invoice = SaasInvoice::where('company_id', $subscription->company_id)
+            ->whereDate('period_start', $periodStart)
+            ->first();
+
+        if (! $invoice) {
+            $invoice = SaasInvoice::create([
+                'company_id' => $subscription->company_id,
+                'period_start' => $periodStart->toDateString(),
+                'saas_plan_id' => $billingPlan?->id ?? $subscription->saas_plan_id,
+                'status' => 'pending',
+                'amount' => $invoiceAmount,
+                'period_end' => $periodStart->copy()->addMonth()->toDateString(),
+                'due_date' => $periodStart->toDateString(),
+                'gateway' => $subscription->billing_mode === 'recurring' ? 'mercadopago_subscription' : null,
+                'metadata' => ['source' => 'billing_cycle'],
+            ]);
+        }
 
         if ($invoice->wasRecentlyCreated) {
             $event=SaasBillingEvent::firstOrCreate(

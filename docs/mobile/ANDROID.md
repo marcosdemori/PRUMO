@@ -229,7 +229,7 @@ Para SFTP, use as variaveis `PRUMO_HOSTINGER_SSH_*` documentadas no `.env.exampl
 
 ## Login com Google
 
-O Mobile não armazena Client Secret nem precisa de Client ID Google próprio. Ele abre o OAuth no backend Web do PRUMO e recebe de volta em `prumo://google` somente um código temporário de uso único. Configure `EXPO_PUBLIC_WEB_URL` e `EXPO_PUBLIC_GOOGLE_ENABLED=true`; os redirects e segredos ficam no servidor conforme `docs/GOOGLE_LOGIN.md`.
+O Mobile não armazena Client Secret nem precisa de Client ID Google próprio. Ele abre o OAuth no backend Web do PRUMO e recebe de volta em `prumo://google` somente um código temporário de uso único. Configure `EXPO_PUBLIC_WEB_URL` e `EXPO_PUBLIC_GOOGLE_ENABLED=true`; os redirects e segredos ficam no servidor conforme `docs/ACESSO_GOOGLE.md`.
 
 Clientes podem criar/vincular a conta Google no app. Proprietários e equipe usam o Google para entrar em acessos já autorizados; o cadastro inicial de uma nova empresa/proprietário continua disponível no Web.
 

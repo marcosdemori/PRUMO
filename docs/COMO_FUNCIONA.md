@@ -1,7 +1,7 @@
 # Como o PRUMO funciona
 
 
-## Compilação do aplicativo 2.7.36
+## Compilação do aplicativo 2.7.37
 
 O workspace físico continua sendo a única raiz de build Android. A inicialização foi tornada limitada por tempo: quota recursiva com orçamento de 3 segundos, proteção adicional por espaço livre, cache de 24 horas da validação completa da árvore npm e Robocopy multithread. Essas otimizações não alteram a fonte de verdade do projeto nem criam um segundo workspace.
 
@@ -81,7 +81,7 @@ O build Android local é isolado em `<drive>:\MobileApp\PRUMO\build`, uma cópia
 - Planos continuam editados em **Empresas e planos**; o Financeiro SaaS só os consulta para não duplicar a regra comercial.
 
 
-## Fronteiras de segurança 2.7.36
+## Fronteiras de segurança 2.7.37
 
 A autorização multiempresa permanece em `tenant.access`, que agora valida também todos os models resolvidos por route model binding que possuam `company_id`. Controllers podem manter validações relacionais específicas, mas não precisam recriar a barreira básica de tenant. Sessões/tokens são revogados por `SessionSecurityService`; OTPs de baixa entropia usam `OneTimeCodeService`; retenção usa `SecurityRetentionService`.
 

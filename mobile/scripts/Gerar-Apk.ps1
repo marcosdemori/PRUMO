@@ -162,7 +162,15 @@ function Get-NativeConfigurationFingerprint {
     $normalizedApp = $app | ConvertTo-Json -Depth 100 -Compress
     $configPath = Join-Path $mobileRoot 'app.config.js'
     $configText = if (Test-Path -LiteralPath $configPath) { Get-Content -LiteralPath $configPath -Raw } else { '' }
-    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`nshort-build-path=physical-workspace-v1`n" + (Get-DependencyFingerprint))
+    $pluginText = New-Object Text.StringBuilder
+    $pluginsDir = Join-Path $mobileRoot 'plugins'
+    if (Test-Path -LiteralPath $pluginsDir -PathType Container) {
+        Get-ChildItem -LiteralPath $pluginsDir -File -Recurse | Sort-Object -Property FullName | ForEach-Object {
+            [void]$pluginText.AppendLine($_.FullName.Substring($pluginsDir.Length).TrimStart('\'))
+            [void]$pluginText.AppendLine((Get-Content -LiteralPath $_.FullName -Raw))
+        }
+    }
+    return Get-StringSha256 ($normalizedApp + "`n" + $configText + "`nplugins:`n" + $pluginText.ToString() + "`nshort-build-path=physical-workspace-v1`n" + (Get-DependencyFingerprint))
 }
 
 function Test-DependencyInstallCurrent {

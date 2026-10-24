@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.7.37 — atualização Android dentro do próprio PRUMO
+
+- O botão de atualização deixa de abrir o navegador/site para baixar o APK.
+- O Mobile abre um instalador interno do PRUMO, baixa o APK com progresso e entrega diretamente ao instalador do Android.
+- A primeira atualização interna solicita apenas uma vez a autorização do Android para o PRUMO instalar a própria atualização; nas próximas, a autorização permanece no aparelho.
+- O instalador interno aceita somente HTTPS no canal oficial `updates.megaonline.app.br/android/prumo-app/`, bloqueia redirecionamentos e exige SHA-256 válido do `latest.json`.
+- Antes de abrir a instalação, o APK baixado é conferido por SHA-256, pacote Android `br.com.megaonline.prumo`, `versionCode` anunciado e versão maior que a instalada.
+- Arquivo divergente é descartado e nunca chega ao instalador do Android.
+- O plugin nativo é gerado pelo próprio `expo prebuild`; não foi criado um segundo aplicativo nem um segundo canal de atualização.
+- O fingerprint do projeto Android passa a incluir os plugins nativos locais, forçando `expo prebuild` quando o instalador mudar.
+- Testes Mobile deixam de fixar uma versão antiga e passam a derivar versão/build do `VERSION` canônico.
+- PWA sincronizado em `v2737`; Android/iOS build `27037`.
+- Sem migration e sem dependência nova.
+
 ## 2.7.36 — acesso Google Mobile sem 404 e disponibilidade sincronizada
 
 - Corrige o caso em que o botão Google aparecia no aplicativo mesmo quando a integração estava desativada ou incompleta no servidor, levando à página 404.

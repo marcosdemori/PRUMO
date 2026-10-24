@@ -102,3 +102,5 @@ https://updates.megaonline.app.br/android/prumo-app/latest.json
 ```
 
 O fluxo com APK baixado do EAS continua disponivel como contingencia. No fluxo automatico, o APK release local e preparado em `dist\mobile` e o manifesto `latest.json` e publicado por ultimo para evitar anunciar uma versao antes do APK terminar de subir.
+
+Desde a 2.7.37, a atualização do Android é concluída pelo próprio PRUMO: o Mobile consulta o mesmo `latest.json`, abre `prumo-update://install`, baixa o APK internamente, valida SHA-256/pacote/versionCode e chama apenas a confirmação oficial do instalador do Android. O navegador não participa desse fluxo. A primeira atualização interna em Android 8+ pode solicitar a autorização de instalação para o próprio PRUMO.

@@ -16,6 +16,6 @@ class AutomationMigrationRecoveryTest extends TestCase
         $this->assertStringContainsString("Schema::hasTable('message_outbox')", $migration);
         $this->assertStringContainsString("Schema::hasColumn('clients', 'marketing_opt_in')", $migration);
         $this->assertStringContainsString('information_schema.statistics', $migration);
-        $this->assertStringNotContainsString("$table->index(['company_id', 'status', 'desired_from', 'desired_until']);", $migration);
+        $this->assertStringNotContainsString('$table->index([\'company_id\', \'status\', \'desired_from\', \'desired_until\']);', $migration);
     }
 }

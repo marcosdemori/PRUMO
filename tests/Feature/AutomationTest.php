@@ -64,6 +64,8 @@ class AutomationTest extends TestCase
     public function test_configurable_http_connector_maps_the_universal_message(): void
     {
         $this->seed(DemoSeeder::class);
+        $appointment = Appointment::with(['client','service','professional'])->where('status','scheduled')->firstOrFail();
+        app(AutomationService::class)->queueAppointmentConfirmation($appointment);
         $message=MessageOutbox::firstOrFail();
         $message->update(['delivery_mode'=>'webhook','status'=>'pending','scheduled_for'=>now()]);
         AutomationSetting::where('company_id',$message->company_id)->firstOrFail()->update([
@@ -85,6 +87,8 @@ class AutomationTest extends TestCase
     public function test_official_connector_uses_an_approved_template_when_configured(): void
     {
         $this->seed(DemoSeeder::class);
+        $appointment = Appointment::with(['client','service','professional'])->where('status','scheduled')->firstOrFail();
+        app(AutomationService::class)->queueAppointmentConfirmation($appointment);
         $message=MessageOutbox::firstOrFail();
         $message->update(['delivery_mode'=>'webhook','status'=>'pending','scheduled_for'=>now()]);
         AutomationSetting::where('company_id',$message->company_id)->firstOrFail()->update([

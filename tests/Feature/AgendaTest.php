@@ -226,12 +226,13 @@ class AgendaTest extends TestCase
     {
         $this->seed(DemoSeeder::class);
         $user = User::where('email', 'admin@prumo.local')->firstOrFail();
-        $appointment = Appointment::where('company_id', $user->company_id)->firstOrFail();
+        $appointment = Appointment::where('company_id', $user->company_id)->whereIn('status', ['scheduled', 'confirmed'])->firstOrFail();
         $previous = $appointment->status;
-        $target = $previous === 'confirmed' ? 'in_service' : 'confirmed';
+        $target = $previous === 'confirmed' ? 'scheduled' : 'confirmed';
 
         $this->actingAs($user)
             ->patch(route('appointments.status', $appointment), ['status' => $target])
+            ->assertSessionHasNoErrors()
             ->assertRedirect();
 
         $this->assertTrue(AppointmentStatusHistory::where('appointment_id', $appointment->id)

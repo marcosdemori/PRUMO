@@ -18,6 +18,13 @@ class SaasRecurringBillingTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('services.mercadopago.access_token', 'test-access-token');
+        config()->set('services.mercadopago.webhook_secret', 'test-webhook-secret');
+    }
+
     public function test_canonical_plan_catalog_uses_single_commercial_rule_set(): void
     {
         $this->seed(DemoSeeder::class);

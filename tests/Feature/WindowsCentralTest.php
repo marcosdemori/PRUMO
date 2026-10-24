@@ -22,7 +22,7 @@ class WindowsCentralTest extends TestCase
         $this->assertStringContainsString('Testar conexao Hostinger', $bat);
         $this->assertStringContainsString('Publicar pacote pronto na Hostinger', $bat);
         $this->assertStringContainsString('Listar arquivos publicados na Hostinger', $bat);
-        $this->assertStringContainsString('Diagnosticar API Mobile em producao', $bat);
+        $this->assertStringContainsString('Conferir servidor do aplicativo', $bat);
         $this->assertStringContainsString('check_production_mobile.ps1', $bat);
         $this->assertStringContainsString(':MENU_MOBILE_ADVANCED', $bat);
         $this->assertStringContainsString('ROTINA PRINCIPAL', $bat);
@@ -33,16 +33,15 @@ class WindowsCentralTest extends TestCase
         $this->assertStringContainsString('Find-PSObjectProperty', $mobileGenerator);
         $this->assertStringContainsString('package-lock-v3-normalized', $mobileGenerator);
         $this->assertStringNotContainsString('$package.PSObject.Properties[$sectionName]', $mobileGenerator);
-        $this->assertStringNotContainsString("$entry.PSObject.Properties['version']", $mobileGenerator);
-        $this->assertStringContainsString('Initialize-ShortAndroidBuildPath', $mobileGenerator);
-        $this->assertStringContainsString("Require-Command 'subst.exe'", $mobileGenerator);
-        $this->assertStringContainsString('Reset-NativeCxxCachesForShortPath', $mobileGenerator);
-        $this->assertStringContainsString('short-build-path=subst-v1', $mobileGenerator);
+        $this->assertStringNotContainsString('$entry.PSObject.Properties[\'version\']', $mobileGenerator);
+        $this->assertStringContainsString('Initialize-PhysicalAndroidBuildWorkspace', $mobileGenerator);
+        $this->assertStringContainsString('Reset-NativeCxxCachesForPhysicalWorkspace', $mobileGenerator);
+        $this->assertStringContainsString('short-build-path=physical-workspace-v1', $mobileGenerator);
 
         $signing = file_get_contents(base_path('scripts/configure-android-signing.ps1'));
         $this->assertIsString($signing);
         $this->assertStringContainsString('Abrindo o assistente de primeira configuracao', $signing);
-        $this->assertStringContainsString("Write-Host ('[ERRO] ' + $_.Exception.Message)", $signing);
+        $this->assertStringContainsString("Write-Host ('[ERRO] ' + \$message.Trim())", $signing);
         $this->assertSame(1, preg_match_all('/^:LOAD_LOCAL_VERSION\r?$/m', $bat));
         $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $bat);
 

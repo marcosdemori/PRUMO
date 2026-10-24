@@ -1,10 +1,10 @@
 <div align="center">
   <img src="public/brand/prumo-logo.svg" alt="PRUMO" width="320" />
 
-  <h1>PRUMO v2.7.36</h1>
+  <h1>PRUMO v2.7.37</h1>
 
   <p><strong>Sua barbearia sob controle.</strong></p>
-  <p>Gestão completa para barbearias: agenda, atendimento, clientes, relacionamento, financeiro, benefícios, mensagens automáticas, assinaturas e aplicativo Android em um único sistema.</p>
+  <p>Gestão completa para barbearias: agenda, atendimento, clientes, CRM, financeiro, benefícios, Automações, assinaturas e aplicativo Android em um único sistema.</p>
 
   <p>
     <img alt="PHP" src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=flat-square&logo=php&logoColor=white">
@@ -36,7 +36,10 @@
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
 
-## Destaques da 2.7.36
+## Destaques da 2.7.37
+
+- **Atualização Android dentro do próprio PRUMO:** o cliente não é mais enviado ao navegador; o aplicativo baixa, mostra progresso, confere SHA-256/pacote/versão e chama apenas a confirmação oficial do Android.
+- Na primeira atualização interna, Android 8+ pode solicitar uma única autorização para o PRUMO instalar a própria atualização.
 
 - corrige o acesso com Google no aplicativo que podia abrir a página **404** quando a integração do servidor estava desativada ou incompleta;
 - o Mobile passa a consultar a disponibilidade real do Google no servidor e só oferece a ação quando a integração está pronta;
@@ -359,9 +362,9 @@ Guia operacional: [`docs/ROTINAS.md`](docs/ROTINAS.md#conexão-whatsapp).
 ## Aplicativo Android
 
 - appId: `br.com.megaonline.prumo`
-- versão do aplicativo: `2.7.36`
-- release: `2.7.36`
-- versionCode/buildNumber: `27036`
+- versão do aplicativo: `2.7.37`
+- release: `2.7.37`
+- versionCode/buildNumber: `27037`
 - API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.

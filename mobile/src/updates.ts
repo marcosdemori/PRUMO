@@ -7,6 +7,7 @@ type UpdateCheckOptions={interactive?:boolean};
 
 const UPDATE_URL=process.env.EXPO_PUBLIC_UPDATE_URL||'https://updates.megaonline.app.br/android/prumo-app/latest.json';
 const TRUSTED_APK_PREFIX='https://updates.megaonline.app.br/android/prumo-app/';
+const INTERNAL_INSTALL_SCHEME='prumo-update://install';
 const UPDATE_TIMEOUT_MS=10000;
 let lastPromptedCode=0;
 let checking:Promise<void>|null=null;
@@ -26,12 +27,37 @@ function validRelease(value:unknown):value is Release{
   if(!value||typeof value!=='object')return false;
   const release=value as Partial<Release>;
   const code=Number(release.version_code||0);
-  return typeof release.version==='string'&&!!release.version.trim()&&Number.isInteger(code)&&code>0&&typeof release.apk_url==='string'&&release.apk_url.startsWith(TRUSTED_APK_PREFIX);
+  const sha=(release.sha256||'').trim().toLowerCase();
+  return typeof release.version==='string'&&!!release.version.trim()
+    &&Number.isInteger(code)&&code>0
+    &&typeof release.apk_url==='string'&&release.apk_url.startsWith(TRUSTED_APK_PREFIX)
+    &&/^[a-f0-9]{64}$/.test(sha);
+}
+
+function internalInstallerUrl(release:Release):string{
+  const params=[
+    `url=${encodeURIComponent(release.apk_url)}`,
+    `sha256=${encodeURIComponent((release.sha256||'').trim().toLowerCase())}`,
+    `version=${encodeURIComponent(release.version.trim())}`,
+    `version_code=${encodeURIComponent(String(release.version_code))}`,
+  ];
+  return `${INTERNAL_INSTALL_SCHEME}?${params.join('&')}`;
+}
+
+async function startInternalUpdate(release:Release):Promise<void>{
+  try{
+    await Linking.openURL(internalInstallerUrl(release));
+  }catch{
+    Alert.alert(
+      'Não foi possível iniciar a atualização',
+      'O instalador interno do PRUMO não está disponível nesta versão. Feche o aplicativo, abra novamente e tente de novo.',
+    );
+  }
 }
 
 async function runCheck({interactive=false}:UpdateCheckOptions={}):Promise<void>{
   if(Platform.OS!=='android'){
-    if(interactive)Alert.alert('Atualizações','A verificação automática de APK está disponível somente no Android.');
+    if(interactive)Alert.alert('Atualizações','A atualização direta pelo aplicativo está disponível somente no Android.');
     return;
   }
 
@@ -45,7 +71,7 @@ async function runCheck({interactive=false}:UpdateCheckOptions={}):Promise<void>
     if(!response.ok)throw new Error(`Não foi possível consultar as atualizações (erro ${response.status}).`);
 
     const payload=await response.json() as unknown;
-    if(!validRelease(payload))throw new Error('O canal de atualização retornou dados inválidos.');
+    if(!validRelease(payload))throw new Error('A atualização disponível não passou pela conferência de segurança.');
 
     const release=payload;
     const installed=installedBuildCode();
@@ -55,10 +81,15 @@ async function runCheck({interactive=false}:UpdateCheckOptions={}):Promise<void>
     if(available>installed){
       if(available===lastPromptedCode&&!interactive)return;
       lastPromptedCode=available;
-      Alert.alert('Atualização disponível',`Uma nova versão do PRUMO (${release.version}) está pronta para instalar.`,[
-        ...(!release.mandatory?[{text:'Depois',style:'cancel' as const}]:[]),
-        {text:'Baixar atualização',onPress:()=>Linking.openURL(release.apk_url)},
-      ],{cancelable:!release.mandatory});
+      Alert.alert(
+        'Atualização disponível',
+        `A versão ${release.version} está pronta. O PRUMO fará o download sem abrir o navegador e o Android pedirá apenas a confirmação da instalação.`,
+        [
+          ...(!release.mandatory?[{text:'Depois',style:'cancel' as const}]:[]),
+          {text:'Atualizar agora',onPress:()=>{startInternalUpdate(release).catch(()=>{});}},
+        ],
+        {cancelable:!release.mandatory},
+      );
       return;
     }
 
@@ -67,7 +98,7 @@ async function runCheck({interactive=false}:UpdateCheckOptions={}):Promise<void>
     }
   }catch(error){
     if(interactive){
-      const message=error instanceof Error?error.message:'Não foi possível consultar o canal de atualização.';
+      const message=error instanceof Error?error.message:'Não foi possível consultar as atualizações.';
       Alert.alert('Não foi possível verificar',`${message}\n\nConfira sua conexão e tente novamente.`);
     }
   }finally{

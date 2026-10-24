@@ -25,7 +25,9 @@ class MerchantPixTest extends TestCase
         $appointment = Appointment::where('company_id', $user->company_id)
             ->whereIn('status', ['scheduled','confirmed'])->whereHas('client', fn ($q) => $q->whereNotNull('email'))->firstOrFail();
         $order = app(OrderService::class)->openFromAppointment($appointment);
-        app(CashRegisterService::class)->open($user, 0);
+        if (! app(CashRegisterService::class)->current($user)) {
+            app(CashRegisterService::class)->open($user, 0);
+        }
         CompanyPaymentSetting::create([
             'company_id' => $user->company_id,
             'mercadopago_pix_enabled' => true,

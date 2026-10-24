@@ -19,10 +19,11 @@ class MobileApplicationTest extends TestCase
 
     public function test_public_mobile_status_exposes_current_backend_version(): void
     {
+        $version=trim((string) file_get_contents(base_path('VERSION')));
         $this->getJson('/api/v1/mobile/status')
             ->assertOk()
             ->assertJsonPath('ok', true)
-            ->assertJsonPath('version', '2.7.27')
+            ->assertJsonPath('version', $version)
             ->assertJsonPath('api', 'v1/mobile')
             ->assertJsonPath('api_revision', 2);
     }
@@ -69,7 +70,7 @@ class MobileApplicationTest extends TestCase
     {
         $this->postJson('/api/v1/mobile/auth/register', [
             'company_slug'=>'nao-existe','name'=>'Cliente Mobile','phone'=>'28999998877',
-            'email'=>'mobile@example.test','password'=>'SenhaMobile123','terms'=>true,
+            'email'=>'mobile@example.test','password'=>'SenhaMobile123@','terms'=>true,
         ])->assertNotFound()->assertJsonPath('message','Barbearia não encontrada ou indisponível. Escolha outra barbearia e tente novamente.');
     }
 
@@ -78,11 +79,11 @@ class MobileApplicationTest extends TestCase
         Mail::fake(); $this->seed(DemoSeeder::class);
         $this->postJson('/api/v1/mobile/auth/register', [
             'company_slug'=>'barbearia-modelo','name'=>'Cliente Mobile','phone'=>'(28) 99999-8877',
-            'email'=>'mobile@example.test','password'=>'SenhaMobile123','terms'=>true,
+            'email'=>'mobile@example.test','password'=>'SenhaMobile123@','terms'=>true,
         ])->assertCreated()->assertJsonPath('verification_required',true);
         $this->assertDatabaseHas('client_app_accounts',['email'=>'mobile@example.test']);
         $this->assertDatabaseCount('client_app_verifications',1);
-        $this->postJson('/api/v1/mobile/auth/login',['company_slug'=>'barbearia-modelo','email'=>'mobile@example.test','password'=>'SenhaMobile123'])
+        $this->postJson('/api/v1/mobile/auth/login',['company_slug'=>'barbearia-modelo','email'=>'mobile@example.test','password'=>'SenhaMobile123@'])
             ->assertForbidden()->assertJsonPath('verification_required',true);
     }
 
@@ -106,11 +107,14 @@ class MobileApplicationTest extends TestCase
         $package=json_decode(file_get_contents(base_path('mobile/package.json')),true);
         $app=json_decode(file_get_contents(base_path('mobile/app.json')),true);
         $this->assertSame('expo-router/entry',$package['main']);
-        $this->assertSame('2.7.27',$package['version']);
-        $this->assertSame('2.7.27',$app['expo']['version']);
-        $this->assertSame(27027,$app['expo']['android']['versionCode']);
+        $version=trim((string) file_get_contents(base_path('VERSION')));
+        [$major,$minor,$patch]=array_map('intval',explode('.',$version));
+        $build=($major*10000)+($minor*1000)+$patch;
+        $this->assertSame($version,$package['version']);
+        $this->assertSame($version,$app['expo']['version']);
+        $this->assertSame($build,$app['expo']['android']['versionCode']);
         $this->assertSame('resize',$app['expo']['android']['softwareKeyboardLayoutMode']);
-        $this->assertSame('27027',$app['expo']['ios']['buildNumber']);
+        $this->assertSame((string) $build,$app['expo']['ios']['buildNumber']);
         $this->assertStringContainsString('npx --yes eas-cli@latest build',$package['scripts']['build:android:preview']);
         $this->assertStringContainsString('--no-wait',$package['scripts']['build:android:preview']);
         $this->assertSame('marcosdemori',$app['expo']['owner']);
@@ -132,7 +136,14 @@ class MobileApplicationTest extends TestCase
         $this->assertStringNotContainsString('Código da barbearia',file_get_contents(base_path('mobile/app/register.tsx')));
         $this->assertStringNotContainsString('Código da barbearia',file_get_contents(base_path('mobile/app/password.tsx')));
         $this->assertStringContainsString('API_TIMEOUT_MS=20000',file_get_contents(base_path('mobile/src/api.ts')));
-        $this->assertStringContainsString('AbortController',file_get_contents(base_path('mobile/src/updates.ts')));
+        $updates=file_get_contents(base_path('mobile/src/updates.ts'));
+        $this->assertStringContainsString('AbortController',$updates);
+        $this->assertStringContainsString('prumo-update://install',$updates);
+        $this->assertStringContainsString('Atualizar agora',$updates);
+        $this->assertStringNotContainsString('Linking.openURL(release.apk_url)',$updates);
+        $this->assertFileExists(base_path('mobile/plugins/with-prumo-update-installer.js'));
+        $this->assertFileExists(base_path('mobile/plugins/PrumoUpdateActivity.java'));
+        $this->assertStringContainsString('./plugins/with-prumo-update-installer',json_encode($app['expo']['plugins'], JSON_UNESCAPED_SLASHES));
         $this->assertStringContainsString('localDateKey',file_get_contents(base_path('mobile/app/(tabs)/schedule.tsx')));
         $this->assertStringContainsString('localDateKey',file_get_contents(base_path('mobile/app/(staff)/agenda.tsx')));
         $this->assertFileExists(base_path('scripts/prepare_mobile_distribution.mjs'));

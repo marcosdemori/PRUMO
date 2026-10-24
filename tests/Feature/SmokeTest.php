@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SmokeTest extends TestCase
 {
-    public function test_root_redirects_to_login(): void
+    use RefreshDatabase;
+
+    public function test_root_renders_landing_page(): void
     {
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/')->assertOk();
     }
 }

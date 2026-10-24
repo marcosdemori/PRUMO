@@ -1,5 +1,5 @@
-const CACHE='prumo-shell-v2736';
-const SHELL=['/css/prumo.css?v=2736','/js/prumo.js?v=2736','/favicon.svg','/manifest.webmanifest','/icons/prumo-192.png','/icons/prumo-512.png'];
+const CACHE='prumo-shell-v2737';
+const SHELL=['/css/prumo.css?v=2737','/js/prumo.js?v=2737','/favicon.svg','/manifest.webmanifest','/icons/prumo-192.png','/icons/prumo-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

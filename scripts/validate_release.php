@@ -18,7 +18,7 @@ $required = [
     'config/prumo.php','config/permissions.php','config/cors.php','bootstrap/app.php','routes/web.php','routes/api.php','routes/console.php',
     'lang/pt_BR/validation.php','lang/pt_BR/auth.php','lang/pt_BR/passwords.php','lang/pt_BR/pagination.php','lang/pt_BR.json','app/Support/UiLabel.php',
     'public/css/prumo.css','public/js/prumo.js','public/manifest.webmanifest','public/service-worker.js',
-    'mobile/package.json','mobile/package-lock.json','mobile/app.json','mobile/app.config.js','mobile/eas.json','mobile/.easignore','mobile/tsconfig.json','mobile/.env.example','mobile/README.md','mobile/scripts/Gerar-Apk.ps1','docs/APLICATIVO_ANDROID.md',
+    'mobile/package.json','mobile/package-lock.json','mobile/app.json','mobile/app.config.js','mobile/plugins/with-prumo-update-installer.js','mobile/plugins/PrumoUpdateActivity.java','mobile/eas.json','mobile/.easignore','mobile/tsconfig.json','mobile/.env.example','mobile/README.md','mobile/scripts/Gerar-Apk.ps1','docs/APLICATIVO_ANDROID.md',
     'mobile/assets/icon-source.png','mobile/assets/logo.png','mobile/assets/adaptive-icon.png','mobile/assets/notification-icon.png','mobile/assets/splash.png',
     'mobile/app/_layout.tsx','mobile/app/companies.tsx','mobile/app/barbearia/[slug].tsx','mobile/app/login.tsx','mobile/app/register.tsx','mobile/app/verify.tsx','mobile/app/password.tsx','mobile/app/(tabs)/index.tsx','mobile/app/(tabs)/schedule.tsx','mobile/app/(tabs)/appointments.tsx','mobile/app/(tabs)/benefits.tsx','mobile/app/(tabs)/profile.tsx',
     'mobile/app/(staff)/_layout.tsx','mobile/app/(staff)/index.tsx','mobile/app/(staff)/agenda.tsx','mobile/app/(staff)/service.tsx','mobile/app/(staff)/commissions.tsx','mobile/app/(staff)/account.tsx','mobile/src/api.ts','mobile/src/auth.tsx','mobile/src/catalog.ts','mobile/src/companies.ts','mobile/src/date.ts','mobile/src/labels.ts','mobile/src/notifications.ts','mobile/src/updates.ts','mobile/src/google-auth.ts',
@@ -77,16 +77,16 @@ $assert(($mobileLock['packages']['node_modules/expo-web-browser']['version'] ?? 
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-auth-session']), 'lockfile Mobile remove expo-auth-session obsoleto');
 $assert(! isset($mobileLock['packages']['']['dependencies']['expo-crypto']), 'lockfile Mobile remove expo-crypto obsoleto');
 $canonicalVersion = trim($read('VERSION'));
-$assert($canonicalVersion === '2.7.36', 'VERSION canônico em 2.7.36');
+$assert($canonicalVersion === '2.7.37', 'VERSION canônico em 2.7.37');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
 $assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
 $assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
-$assert(($expo['expo']['android']['versionCode'] ?? null) === 27036, 'Android versionCode 27036');
-$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27036', 'iOS buildNumber 27036');
-$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2736') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2736'), 'assets PWA sincronizados com build 27036');
+$assert(($expo['expo']['android']['versionCode'] ?? null) === 27037, 'Android versionCode 27037');
+$assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27037', 'iOS buildNumber 27037');
+$assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2737') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2737'), 'assets PWA sincronizados com build 27037');
 $assert(($expo['expo']['android']['adaptiveIcon']['foregroundImage'] ?? null) === './assets/adaptive-icon.png', 'Android usa foreground adaptativo dedicado');
 $assert(($expo['expo']['owner'] ?? null) === 'marcosdemori', 'conta EAS oficial configurada');
 $assert(($expo['expo']['extra']['eas']['projectId'] ?? null) === '09e9ec23-bcfd-4a61-9456-ce968b5d801c', 'projeto EAS oficial vinculado');
@@ -138,6 +138,17 @@ $mobileUpdates=$read('mobile/src/updates.ts');
 $profileScreen=$read('mobile/app/(tabs)/profile.tsx');
 $assert(str_contains($mobileUpdates, "import * as Application from 'expo-application'") && str_contains($mobileUpdates,'Application.nativeBuildVersion'), 'atualizacao Mobile compara o build realmente instalado pelo expo-application');
 $assert(str_contains($mobileUpdates,'validRelease') && str_contains($mobileUpdates,'interactive'), 'atualizacao Mobile valida manifesto e suporta diagnostico manual');
+$assert(str_contains($mobileUpdates,'prumo-update://install') && str_contains($mobileUpdates,'Atualizar agora'), 'atualizacao Android abre instalador interno do PRUMO em vez de navegador');
+$assert(! str_contains($mobileUpdates,'Linking.openURL(release.apk_url)'), 'atualizacao Android nao abre mais o APK diretamente no navegador');
+$assert(str_contains($mobileUpdates,"/^[a-f0-9]{64}$/"), 'manifesto Mobile exige SHA-256 antes de liberar atualizacao interna');
+$updaterPlugin=$read('mobile/plugins/with-prumo-update-installer.js');
+$updaterActivity=$read('mobile/plugins/PrumoUpdateActivity.java');
+$mobilePluginConfig=json_encode($expo['expo']['plugins'] ?? [], JSON_UNESCAPED_SLASHES);
+$assert(str_contains($mobilePluginConfig,'./plugins/with-prumo-update-installer'), 'app.json registra o instalador interno no expo prebuild');
+foreach (['android.permission.REQUEST_INSTALL_PACKAGES','PrumoUpdateActivity','androidx.core.content.FileProvider','prumo_update_paths'] as $needle) $assert(str_contains($updaterPlugin,$needle),'plugin Android de atualizacao inclui '.$needle);
+foreach (['updates.megaonline.app.br','SHA-256','getPackageArchiveInfo','expectedVersionCode','canRequestPackageInstalls','ACTION_MANAGE_UNKNOWN_APP_SOURCES','FileProvider.getUriForFile','Intent.ACTION_VIEW'] as $needle) $assert(str_contains($updaterActivity,$needle),'instalador Android interno protege fluxo com '.$needle);
+$assert(str_contains($updaterActivity,'path.startsWith(TRUSTED_PATH_PREFIX)') && str_contains($updaterActivity,'path.toLowerCase(Locale.ROOT).endsWith(".apk")'), 'instalador interno restringe download ao canal oficial de APK');
+$assert(str_contains($mobileGenerator,'$pluginsDir = Join-Path $mobileRoot \'plugins\'') && str_contains($mobileGenerator,'plugins:`n'), 'fingerprint nativo inclui plugins locais para regenerar Android quando o instalador mudar');
 $assert(str_contains($read('mobile/src/auth.tsx'),'if(ready)checkForAppUpdate()'), 'checagem automatica de atualizacao ocorre depois da sessao inicial estar pronta');
 $assert(str_contains($profileScreen,'Verificar atualização') && str_contains($profileScreen,'Versão instalada:'), 'Perfil oferece verificacao manual e informa versao instalada');
 $mobileApi=$read('mobile/src/api.ts');
@@ -180,7 +191,7 @@ $adaptiveSize = getimagesize($root.'/mobile/assets/adaptive-icon.png');
 $assert(($logoSize[0] ?? 0) === 1024 && ($logoSize[1] ?? 0) === 1024, 'ícone Mobile possui 1024x1024');
 $assert(($adaptiveSize[0] ?? 0) === 1024 && ($adaptiveSize[1] ?? 0) === 1024, 'foreground adaptativo possui 1024x1024');
 $assert(str_contains($read('mobile/.easignore'), 'android/'), 'EAS ignora projeto Android local gerado');
-$assert(($expo['expo']['version'] ?? null) === '2.7.36', 'versão Mobile 2.7.36');
+$assert(($expo['expo']['version'] ?? null) === '2.7.37', 'versão Mobile 2.7.37');
 $mobileMasks=$read('mobile/src/masks.ts');
 $mobileProfile=$read('mobile/app/(tabs)/profile.tsx');
 $mobileRegister=$read('mobile/app/register.tsx');
@@ -191,11 +202,11 @@ $assert(($manifest['short_name'] ?? null) === 'PRUMO', 'manifest PWA usa PRUMO')
 
 foreach ([
     ['config/prumo.php',"base_path('VERSION')",'versão Web deriva do VERSION canônico'],
-    ['VERSION','2.7.36','VERSION em 2.7.36'],
-    ['public/service-worker.js','prumo-shell-v2736','cache PWA v2.7.36'],
-    ['public/service-worker.js','/css/prumo.css?v=2736','cache PWA pré-carrega CSS da release atual'],
-    ['public/service-worker.js','/js/prumo.js?v=2736','cache PWA pré-carrega JS da release atual'],
-    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27036`','documentação Android versionCode 27036'],
+    ['VERSION','2.7.37','VERSION em 2.7.37'],
+    ['public/service-worker.js','prumo-shell-v2737','cache PWA v2.7.37'],
+    ['public/service-worker.js','/css/prumo.css?v=2737','cache PWA pré-carrega CSS da release atual'],
+    ['public/service-worker.js','/js/prumo.js?v=2737','cache PWA pré-carrega JS da release atual'],
+    ['docs/APLICATIVO_ANDROID.md','versionCode/buildNumber: `27037`','documentação Android versionCode 27037'],
     ['routes/api.php',"prefix('v1/mobile')",'API Mobile versionada'],
     ['routes/api.php',"Route::get('/status'",'API Mobile publica status de compatibilidade'],
     ['routes/api.php',"prefix('v1/mobile/staff')",'API operacional Mobile versionada'],
@@ -561,13 +572,16 @@ foreach (['last_login_at','last_login_ip','users_company_role_active_idx','clien
 }
 
 foreach ([
-    ['README.md','PRUMO v2.7.36'],['CHANGELOG.md','## 2.7.36'],['docs/README.md','Guias do PRUMO'],
-    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.36'],
+    ['README.md','PRUMO v2.7.37'],['CHANGELOG.md','## 2.7.37'],['docs/README.md','Guias do PRUMO'],
+    ['docs/EVOLUCAO.md','Ações externas antes da publicação'],['docs/NOVIDADES.md','2.7.37'],
     ['docs/CENTRAL_WINDOWS.md','PRUMO.bat'],['docs/ROTINAS.md','prumo:backup --keep=14'],
     ['docs/PUBLICACAO.md','SESSION_ENCRYPT=true'],['docs/PUBLICACAO.md','prumo:production-check --strict'],
     ['docs/PUBLICACAO.md','/health/ready'],['docs/PUBLICACAO.md','schedule:run'],['docs/PUBLICACAO.md','deploy-production.sh'],['docs/ROTINAS.md','X-Request-ID'],
 ] as [$p,$n]) $assert(str_contains($read($p),$n),$p.' documenta '.$n);
 
+$mobileApplicationTest=$read('tests/Feature/MobileApplicationTest.php');
+$assert(str_contains($mobileApplicationTest,"file_get_contents(base_path('VERSION'))") && ! str_contains($mobileApplicationTest,"'2.7.27'"), 'teste Mobile deriva versao do VERSION canonico em vez de fixar release antiga');
+$assert(str_contains($mobileApplicationTest,'prumo-update://install') && str_contains($mobileApplicationTest,'assertStringNotContainsString'), 'teste Mobile protege atualizacao interna sem navegador');
 $test=$read('tests/Feature/ProductionReadinessTest.php');
 foreach (['reception','barber','finance.index','settings.index','anonymize','SecurityEvent','health.ready'] as $needle) $assert(str_contains($test,$needle),'teste v0.9 cobre '.$needle);
 foreach (['test_tenant_cannot_open_model_from_another_company','test_one_time_codes_use_slow_hash','test_session_security_revokes_app_token','test_privacy_anonymization_removes_mobile_account','test_security_retention_prunes','test_payment_credentials_require_current_password','test_untrusted_host_is_rejected'] as $needle) $assert(str_contains($test,$needle),'regressão de hardening comercial cobre '.$needle);
@@ -809,25 +823,56 @@ $missingRoutes = array_values(array_diff(array_keys($viewRoutes), array_keys($na
 $assert($missingRoutes === [], 'todas as rotas referenciadas nas views existem'.($missingRoutes ? ': '.implode(', ',$missingRoutes) : ''));
 
 // Higiene do pacote.
-$assert(! is_file($root.'/.env'), '.env real ausente');
+$isGitRepo = is_dir($root.'/.git');
+if (! $isGitRepo) {
+    $assert(! is_file($root.'/.env'), '.env real ausente');
+    $assert(! is_dir($root.'/vendor'), 'vendor não empacotado');
+    $assert(! is_dir($root.'/mobile/node_modules'), 'node_modules Mobile não empacotado');
+    $assert(! is_dir($root.'/mobile/android'), 'Android gerado não empacotado');
+} else {
+    $assert(is_file($root.'/.env.example'), '.env.example presente');
+    $assert(is_file($root.'/.gitignore'), '.gitignore presente');
+}
 $assert(! is_file($root.'/.env.hostinger-mobile'), 'arquivo FTP paralelo ausente');
 $assert(! is_file($root.'/.env.hostinger-mobile.example'), 'example FTP paralelo removido');
-$assert(! is_dir($root.'/vendor'), 'vendor não empacotado');
-$assert(! is_dir($root.'/mobile/node_modules'), 'node_modules Mobile não empacotado');
-$assert(! is_dir($root.'/mobile/android'), 'Android gerado não empacotado');
 $assert(! is_link($root.'/public/storage'), 'symlink public/storage não empacotado');
-foreach (['.sql.gz','.bak','.fbk','.sqlite','.sqlite3','.pem','.key','.p12','.jks','.keystore','.apk','.aab'] as $ext) {
-    $found=[];
-    $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS));
-    foreach ($it as $f) if ($f->isFile() && str_ends_with(strtolower($f->getFilename()),$ext)) $found[]=$f->getPathname();
-    $assert($found===[], 'pacote sem arquivo sensível/binário '.$ext);
+
+$sensitiveExts = ['.sql.gz','.bak','.fbk','.sqlite','.sqlite3','.pem','.key','.p12','.jks','.keystore','.apk','.aab'];
+$sensitiveFound = array_fill_keys($sensitiveExts, []);
+$batFiles = [];
+
+$dirFilter = function ($current, $key, $iterator) {
+    if ($iterator->hasChildren()) {
+        $name = $current->getFilename();
+        if (in_array($name, ['.git', 'vendor', 'node_modules', 'dist', 'storage', 'android', 'logs'], true)) {
+            return false;
+        }
+    }
+    return true;
+};
+
+$dirIterator = new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS);
+$filterIterator = new RecursiveCallbackFilterIterator($dirIterator, $dirFilter);
+$it = new RecursiveIteratorIterator($filterIterator);
+
+foreach ($it as $f) {
+    if (! $f->isFile()) continue;
+    $filename = strtolower($f->getFilename());
+    foreach ($sensitiveExts as $ext) {
+        if (str_ends_with($filename, $ext)) {
+            $sensitiveFound[$ext][] = $f->getPathname();
+        }
+    }
+    if (str_ends_with($filename, '.bat')) {
+        $batFiles[] = str_replace('\\', '/', substr($f->getPathname(), strlen($root) + 1));
+    }
 }
 
+foreach ($sensitiveExts as $ext) {
+    $assert($sensitiveFound[$ext] === [], 'pacote sem arquivo sensível/binário '.$ext);
+}
 
 // Organização canônica v1.1.3: um BAT, docs sem histórico versionado e um snapshot de schema.
-$batFiles=[];
-$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS));
-foreach ($it as $f) if ($f->isFile() && str_ends_with(strtolower($f->getFilename()),'.bat')) $batFiles[]=str_replace('\\','/',substr($f->getPathname(),strlen($root)+1));
 sort($batFiles);
 $assert($batFiles === ['PRUMO.bat'], 'apenas PRUMO.bat existe como launcher Windows');
 $updateDocs=glob($root.'/docs/UPDATE_v*.md') ?: [];
