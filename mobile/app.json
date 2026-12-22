@@ -9,11 +9,11 @@
     "scheme": "prumo",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "br.com.megaonline.prumo",
+      "bundleIdentifier": "com.example.prumo",
       "buildNumber": "27037"
     },
     "android": {
-      "package": "br.com.megaonline.prumo",
+      "package": "com.example.prumo",
       "versionCode": 27037,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://getcomposer.org/schema.json",
-  "name": "megaonline/prumo",
+  "name": "prumo/prumo",
   "type": "project",
   "description": "PRUMO - Gestão para barbearias",
   "keywords": [

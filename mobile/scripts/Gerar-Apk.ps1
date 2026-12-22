@@ -1,4 +1,4 @@
-﻿param(
+param(
     [ValidateSet('prepare', 'check', 'start', 'debug', 'release', 'publish', 'studio', 'eas-apk', 'aab', 'clean')]
     [string]$BuildType = 'check',
     [string]$ApiUrl = ''
@@ -1399,7 +1399,7 @@ try {
             Write-Step 'Preflight: conferindo API Mobile em producao'
             $diag = Join-Path $projectRoot 'scripts\check_production_mobile.ps1'
             if (Test-Path -LiteralPath $diag) {
-                & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $diag -BaseUrl 'https://noprumo.megaonline.app.br' -ExpectedVersion $version -ExpectedBuild $versionCode
+                & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $diag -BaseUrl 'https://app.prumo.example.com' -ExpectedVersion $version -ExpectedBuild $versionCode
                 $apiAligned = ($LASTEXITCODE -eq 0)
                 if (-not $apiAligned) {
                     Write-Host ''

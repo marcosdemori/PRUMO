@@ -12,6 +12,7 @@
     <img alt="MariaDB" src="https://img.shields.io/badge/MariaDB-10.6%2B-003545?style=flat-square&logo=mariadb&logoColor=white">
     <img alt="PWA" src="https://img.shields.io/badge/PWA-ready-5A0FC8?style=flat-square&logo=pwa&logoColor=white">
     <img alt="Expo" src="https://img.shields.io/badge/Expo-57-000020?style=flat-square&logo=expo&logoColor=white">
+    <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-2ea44f?style=flat-square"></a>
   </p>
 </div>
 
@@ -35,6 +36,7 @@
 - [Conferência antes de liberar](#conferência-antes-de-liberar)
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Documentação](#documentação)
+- [Licença](#licença)
 
 ## Destaques da 2.7.37
 
@@ -55,7 +57,7 @@ O **PRUMO** é uma plataforma multiempresa desenvolvida especificamente para a o
 
 A aplicação combina **Web responsiva, PWA e Android**, mantendo as regras de negócio no Laravel e o MariaDB como fonte central dos dados.
 
-**URL de produção prevista:** `https://noprumo.megaonline.app.br`
+**URL de produção prevista:** `https://app.prumo.example.com`
 
 ## Principais recursos
 
@@ -203,6 +205,8 @@ PRUMO/
 ├── scripts/                # QA e manutenção local
 ├── tests/                  # testes Feature/Unit
 ├── PRUMO.bat               # Central Windows única
+├── .env.example            # modelo de variáveis de ambiente
+├── LICENSE                 # licença MIT
 ├── VERSION                 # versão canônica
 └── composer.json           # dependências PHP
 ```
@@ -337,9 +341,9 @@ Redirects previstos:
 http://127.0.0.1:8000/auth/google/callback
 http://127.0.0.1:8000/agendar/google/callback
 http://127.0.0.1:8000/mobile/google/callback
-https://noprumo.megaonline.app.br/auth/google/callback
-https://noprumo.megaonline.app.br/agendar/google/callback
-https://noprumo.megaonline.app.br/mobile/google/callback
+https://app.prumo.example.com/auth/google/callback
+https://app.prumo.example.com/agendar/google/callback
+https://app.prumo.example.com/mobile/google/callback
 ```
 
 Configuração completa: [`docs/ACESSO_GOOGLE.md`](docs/ACESSO_GOOGLE.md).
@@ -361,11 +365,11 @@ Guia operacional: [`docs/ROTINAS.md`](docs/ROTINAS.md#conexão-whatsapp).
 
 ## Aplicativo Android
 
-- appId: `br.com.megaonline.prumo`
+- appId: `com.example.prumo`
 - versão do aplicativo: `2.7.37`
 - release: `2.7.37`
 - versionCode/buildNumber: `27037`
-- API de produção: `https://noprumo.megaonline.app.br/api/v1/mobile`
+- API de produção: `https://app.prumo.example.com/api/v1/mobile`
 
 A Central Windows segue um fluxo semelhante ao MegaMonetis, mas preserva o React Native/Expo nativo do PRUMO. `PRUMO.bat` é apenas a central; `mobile/scripts/Gerar-Apk.ps1` concentra dependências, typecheck, JDK/SDK, Gradle, APK debug, Android Studio e EAS, com logs próprios em `mobile/logs`. Artefatos locais ficam em `mobile/dist`.
 
@@ -424,9 +428,10 @@ A própria Central Windows oferece menus para quality, compilação Blade, homol
 - LGPD operacional com exportação e anonimização;
 - cópia de segurança privada com manifesto SHA-256;
 - headers HTTP de segurança;
-- credenciais Google e administrativas fora do repositório.
+- credenciais Google e administrativas fora do repositório;
+- regras reforçadas no `.gitignore` mantendo apenas `.env.example` versionado e bloqueando `.env*`, logs (`storage/logs/*.log`), chaves/certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore`, `*.jks`) e arquivos `CREDENCIAIS*` / `SERVER_CREDENTIALS*`.
 
-O pacote oficial não inclui `.env`, `vendor`, `node_modules`, backups, banco local, credenciais, keystore, APK ou AAB.
+O pacote oficial não inclui `.env`, `.env.*`, logs, `vendor`, `node_modules`, backups, banco local, credenciais, keystore, APK ou AAB.
 
 ## Documentação
 
@@ -443,6 +448,11 @@ A documentação permanente está centralizada em [`docs/README.md`](docs/README
 | [`docs/SOLUCAO_DE_PROBLEMAS.md`](docs/SOLUCAO_DE_PROBLEMAS.md) | diagnóstico MariaDB/PDO no Windows |
 | [`docs/CONFERENCIA.md`](docs/CONFERENCIA.md) | checklist de release comercial |
 | [`CHANGELOG.md`](CHANGELOG.md) | histórico de versões |
+| [`LICENSE`](LICENSE) | licença MIT do projeto |
+
+## Licença
+
+Este projeto está licenciado sob a **Licença MIT**. Consulte o arquivo [`LICENSE`](LICENSE) para mais detalhes.
 
 ---
 

@@ -87,9 +87,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'br.com.megaonline.prumo'
+    namespace 'com.example.prumo'
     defaultConfig {
-        applicationId 'br.com.megaonline.prumo'
+        applicationId 'com.example.prumo'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 27019

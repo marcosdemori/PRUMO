@@ -1,4 +1,4 @@
-export const API_URL=(process.env.EXPO_PUBLIC_API_URL||'https://noprumo.megaonline.app.br/api/v1/mobile').replace(/\/$/,'');
+export const API_URL=(process.env.EXPO_PUBLIC_API_URL||'https://app.prumo.example.com/api/v1/mobile').replace(/\/$/,'');
 export const WEB_URL=(process.env.EXPO_PUBLIC_WEB_URL||API_URL.replace(/\/api\/v1\/mobile$/,'')).replace(/\/$/,'');
 const API_TIMEOUT_MS=20000;
 export const API_CANCELLED_STATUS=499;

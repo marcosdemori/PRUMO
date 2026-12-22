@@ -81,9 +81,9 @@ $assert($canonicalVersion === '2.7.37', 'VERSION canônico em 2.7.37');
 $assert(($mobile['version'] ?? null) === $canonicalVersion, 'Mobile sincronizado com VERSION');
 $assert(($mobile['main'] ?? null) === 'expo-router/entry', 'Mobile usa entrada nativa Expo Router');
 $assert(isset($mobile['dependencies']['react-native'], $mobile['dependencies']['expo'], $mobile['dependencies']['expo-secure-store'], $mobile['dependencies']['expo-notifications']), 'Mobile inclui React Native, Expo, armazenamento seguro e notificações');
-$assert(($expo['expo']['android']['package'] ?? null) === 'br.com.megaonline.prumo', 'package Android correto');
+$assert(($expo['expo']['android']['package'] ?? null) === 'com.example.prumo', 'package Android correto');
 $assert(($expo['expo']['android']['softwareKeyboardLayoutMode'] ?? null) === 'resize', 'Android redimensiona tela ao abrir teclado');
-$assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'br.com.megaonline.prumo', 'bundle iOS correto');
+$assert(($expo['expo']['ios']['bundleIdentifier'] ?? null) === 'com.example.prumo', 'bundle iOS correto');
 $assert(($expo['expo']['android']['versionCode'] ?? null) === 27037, 'Android versionCode 27037');
 $assert(($expo['expo']['ios']['buildNumber'] ?? null) === '27037', 'iOS buildNumber 27037');
 $assert(str_contains($read('public/service-worker.js'),'/css/prumo.css?v=2737') && str_contains($read('public/service-worker.js'),'/js/prumo.js?v=2737'), 'assets PWA sincronizados com build 27037');
@@ -146,7 +146,7 @@ $updaterActivity=$read('mobile/plugins/PrumoUpdateActivity.java');
 $mobilePluginConfig=json_encode($expo['expo']['plugins'] ?? [], JSON_UNESCAPED_SLASHES);
 $assert(str_contains($mobilePluginConfig,'./plugins/with-prumo-update-installer'), 'app.json registra o instalador interno no expo prebuild');
 foreach (['android.permission.REQUEST_INSTALL_PACKAGES','PrumoUpdateActivity','androidx.core.content.FileProvider','prumo_update_paths'] as $needle) $assert(str_contains($updaterPlugin,$needle),'plugin Android de atualizacao inclui '.$needle);
-foreach (['updates.megaonline.app.br','SHA-256','getPackageArchiveInfo','expectedVersionCode','canRequestPackageInstalls','ACTION_MANAGE_UNKNOWN_APP_SOURCES','FileProvider.getUriForFile','Intent.ACTION_VIEW'] as $needle) $assert(str_contains($updaterActivity,$needle),'instalador Android interno protege fluxo com '.$needle);
+foreach (['updates.prumo.example.com','SHA-256','getPackageArchiveInfo','expectedVersionCode','canRequestPackageInstalls','ACTION_MANAGE_UNKNOWN_APP_SOURCES','FileProvider.getUriForFile','Intent.ACTION_VIEW'] as $needle) $assert(str_contains($updaterActivity,$needle),'instalador Android interno protege fluxo com '.$needle);
 $assert(str_contains($updaterActivity,'path.startsWith(TRUSTED_PATH_PREFIX)') && str_contains($updaterActivity,'path.toLowerCase(Locale.ROOT).endsWith(".apk")'), 'instalador interno restringe download ao canal oficial de APK');
 $assert(str_contains($mobileGenerator,'$pluginsDir = Join-Path $mobileRoot \'plugins\'') && str_contains($mobileGenerator,'plugins:`n'), 'fingerprint nativo inclui plugins locais para regenerar Android quando o instalador mudar');
 $assert(str_contains($read('mobile/src/auth.tsx'),'if(ready)checkForAppUpdate()'), 'checagem automatica de atualizacao ocorre depois da sessao inicial estar pronta');
@@ -391,7 +391,7 @@ $assert(str_contains($read('docs/SOLUCAO_DE_PROBLEMAS.md'),'auth_gssapi_client')
 $localEnv=$read('.env.example');
 $assert(str_contains($localEnv, "DB_URL=\n"), '.env local declara DB_URL vazio');
 $deployHostinger=$read('docs/PUBLICACAO.md');
-foreach (['APP_ENV=production','APP_DEBUG=false','APP_URL=https://noprumo.megaonline.app.br','SESSION_SECURE_COOKIE=true','SESSION_ENCRYPT=true','QUEUE_CONNECTION=database'] as $line) {
+foreach (['APP_ENV=production','APP_DEBUG=false','APP_URL=https://app.prumo.example.com','SESSION_SECURE_COOKIE=true','SESSION_ENCRYPT=true','QUEUE_CONNECTION=database'] as $line) {
     $assert(str_contains($deployHostinger,$line),'deploy Hostinger documenta '.$line);
 }
 $assert(! is_file($root.'/.env.hostinger.example'), 'example Hostinger paralelo removido');

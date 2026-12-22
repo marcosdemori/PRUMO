@@ -5,8 +5,8 @@ import {Alert,Linking,Platform} from 'react-native';
 type Release={version:string;version_code:number;apk_url:string;mandatory?:boolean;sha256?:string};
 type UpdateCheckOptions={interactive?:boolean};
 
-const UPDATE_URL=process.env.EXPO_PUBLIC_UPDATE_URL||'https://updates.megaonline.app.br/android/prumo-app/latest.json';
-const TRUSTED_APK_PREFIX='https://updates.megaonline.app.br/android/prumo-app/';
+const UPDATE_URL=process.env.EXPO_PUBLIC_UPDATE_URL||'https://updates.prumo.example.com/android/prumo-app/latest.json';
+const TRUSTED_APK_PREFIX='https://updates.prumo.example.com/android/prumo-app/';
 const INTERNAL_INSTALL_SCHEME='prumo-update://install';
 const UPDATE_TIMEOUT_MS=10000;
 let lastPromptedCode=0;

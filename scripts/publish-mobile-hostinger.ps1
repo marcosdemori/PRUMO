@@ -105,7 +105,7 @@ function Get-Protocol {
 
 function Get-ReleaseBaseUrl {
     param([hashtable]$Config)
-    $value = Get-ConfigValue $Config 'PRUMO_MOBILE_RELEASE_BASE_URL' 'https://updates.megaonline.app.br/android/prumo-app'
+    $value = Get-ConfigValue $Config 'PRUMO_MOBILE_RELEASE_BASE_URL' 'https://updates.prumo.example.com/android/prumo-app'
     $uri = [Uri]$value.TrimEnd('/')
     if ($uri.Scheme -ne 'https') { throw 'PRUMO_MOBILE_RELEASE_BASE_URL deve usar HTTPS.' }
     return $uri.AbsoluteUri.TrimEnd('/')

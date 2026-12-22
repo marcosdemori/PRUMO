@@ -105,7 +105,7 @@ PRUMO_SAAS_RECURRING_ENABLED=true
 
 Quando uma credencial é salva no painel, ela tem prioridade sobre o `.env`. Para retornar ao fallback, marque a opção de remover a credencial salva. Nunca copie o valor descriptografado para logs ou documentação.
 
-Webhook público do PRUMO: `https://noprumo.megaonline.app.br/webhooks/mercadopago`.
+Webhook público do PRUMO: `https://app.prumo.example.com/webhooks/mercadopago`.
 
 No painel **Suas integrações → Webhooks** do Mercado Pago, a mesma URL precisa receber estes tópicos:
 

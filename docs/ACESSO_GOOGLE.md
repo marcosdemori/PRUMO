@@ -9,9 +9,9 @@ Crie um **OAuth Client ID** do tipo **Web application** e cadastre os redirects 
 Produção:
 
 ```text
-https://noprumo.megaonline.app.br/auth/google/callback
-https://noprumo.megaonline.app.br/agendar/google/callback
-https://noprumo.megaonline.app.br/mobile/google/callback
+https://app.prumo.example.com/auth/google/callback
+https://app.prumo.example.com/agendar/google/callback
+https://app.prumo.example.com/mobile/google/callback
 ```
 
 Desenvolvimento local, quando necessário:
@@ -53,8 +53,8 @@ Nunca coloque `GOOGLE_CLIENT_SECRET` no aplicativo, no JavaScript público ou no
 O arquivo `mobile/.env` precisa apenas habilitar o recurso e apontar para o Web/API do PRUMO:
 
 ```env
-EXPO_PUBLIC_API_URL=https://noprumo.megaonline.app.br/api/v1/mobile
-EXPO_PUBLIC_WEB_URL=https://noprumo.megaonline.app.br
+EXPO_PUBLIC_API_URL=https://app.prumo.example.com/api/v1/mobile
+EXPO_PUBLIC_WEB_URL=https://app.prumo.example.com
 EXPO_PUBLIC_GOOGLE_ENABLED=true
 ```
 

@@ -202,7 +202,7 @@ A 2.7.31 fecha uma rodada voltada a venda/produção: isolamento multiempresa ce
 - iOS `buildNumber`: `27031`;
 - cache PWA: `prumo-shell-v2731`;
 - APK oficial de distribuição: `PRUMO.apk`;
-- endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
+- endereço oficial: `https://updates.prumo.example.com/android/prumo-app`.
 
 ## Banco de dados
 

@@ -94,7 +94,7 @@ O APK oficial local assinado também fica em `mobile\dist`. `PRUMO.bat mobile pu
 
 ## Publicação Android na Hostinger
 
-No menu **Mobile e Android**, configure e teste o canal antes da primeira publicação. `scripts\publish-mobile-hostinger.ps1` suporta FTP, FTPS e SFTP, usa FTP/21 como padrão do hPanel (SFTP/65002 quando habilitado), usa exclusivamente o `.env` principal para configuração não secreta e nunca grava a senha. O teste valida o caminho remoto contra `https://updates.megaonline.app.br/android/prumo-app`; a publicação envia `latest.json` por último e registra diagnóstico em `storage\logs\hostinger-upload.log`.
+No menu **Mobile e Android**, configure e teste o canal antes da primeira publicação. `scripts\publish-mobile-hostinger.ps1` suporta FTP, FTPS e SFTP, usa FTP/21 como padrão do hPanel (SFTP/65002 quando habilitado), usa exclusivamente o `.env` principal para configuração não secreta e nunca grava a senha. O teste valida o caminho remoto contra `https://updates.prumo.example.com/android/prumo-app`; a publicação envia `latest.json` por último e registra diagnóstico em `storage\logs\hostinger-upload.log`.
 
 
 ## Publicação segura quando a API está atrasada

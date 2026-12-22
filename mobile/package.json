@@ -13,8 +13,8 @@
     "build:android:local": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType debug",
     "build:android:preview": "npx --yes eas-cli@latest build --platform android --profile preview --no-wait",
     "build:android:production": "npx --yes eas-cli@latest build --platform android --profile production --no-wait",
-    "build:android:release": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType release -ApiUrl https://noprumo.megaonline.app.br/api/v1/mobile",
-    "publish:android:hostinger": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType publish -ApiUrl https://noprumo.megaonline.app.br/api/v1/mobile"
+    "build:android:release": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType release -ApiUrl https://app.prumo.example.com/api/v1/mobile",
+    "publish:android:hostinger": "powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/Gerar-Apk.ps1 -BuildType publish -ApiUrl https://app.prumo.example.com/api/v1/mobile"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.0",

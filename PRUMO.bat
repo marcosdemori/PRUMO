@@ -7,7 +7,7 @@ color 0A
 
 set "ROOT=%CD%"
 set "WEB_URL=http://127.0.0.1:8000"
-set "MOBILE_PROD_URL=https://noprumo.megaonline.app.br"
+set "MOBILE_PROD_URL=https://app.prumo.example.com"
 set "MOBILE_LOCAL_URL=http://10.0.2.2:8000"
 set "COMMAND=%~1"
 set "ARGUMENT=%~2"
@@ -1337,9 +1337,9 @@ echo.
 echo.
 echo Enderecos que devem estar autorizados no Google Cloud:
 echo   Web local     : http://127.0.0.1:8000/auth/google/callback
-echo   Web producao  : https://noprumo.megaonline.app.br/auth/google/callback
-echo   Agendamento   : https://noprumo.megaonline.app.br/agendar/google/callback
-echo   Aplicativo    : https://noprumo.megaonline.app.br/mobile/google/callback
+echo   Web producao  : https://app.prumo.example.com/auth/google/callback
+echo   Agendamento   : https://app.prumo.example.com/agendar/google/callback
+echo   Aplicativo    : https://app.prumo.example.com/mobile/google/callback
 echo   Retorno ao app: prumo://google
 echo.
 echo [INFO] A disponibilidade real do Google no aplicativo vem de /api/v1/mobile/status.

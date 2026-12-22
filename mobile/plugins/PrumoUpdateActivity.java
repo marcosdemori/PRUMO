@@ -1,4 +1,4 @@
-package br.com.megaonline.prumo.update;
+package com.example.prumo.update;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -32,7 +32,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class PrumoUpdateActivity extends Activity {
-    private static final String TRUSTED_HOST = "updates.megaonline.app.br";
+    private static final String TRUSTED_HOST = "updates.prumo.example.com";
     private static final String TRUSTED_PATH_PREFIX = "/android/prumo-app/";
     private static final int INSTALL_PERMISSION_REQUEST = 4507;
 

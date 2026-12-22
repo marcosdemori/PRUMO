@@ -2,7 +2,7 @@
 
 ## Identificação
 
-- appId: `br.com.megaonline.prumo`
+- appId: `com.example.prumo`
 - release: `2.7.37`
 - versão do aplicativo: `2.7.37`
 - versionCode/buildNumber: `27037`
@@ -35,7 +35,7 @@ O aplicativo renderiza componentes nativos e consome APIs Laravel versionadas. E
 
 Para um barbeiro visualizar somente sua agenda, crie o acesso em **Configurações → Equipe com login** e vincule-o ao profissional correspondente na coluna **Agenda no app**.
 
-`https://noprumo.megaonline.app.br/api/v1/mobile`
+`https://app.prumo.example.com/api/v1/mobile`
 
 No emulador Android, configure:
 
@@ -197,8 +197,8 @@ Depois da primeira instalacao EAS, mantenha a mesma conta/projeto/chave e sempre
 O canal proprio continua em:
 
 ```text
-https://updates.megaonline.app.br/android/prumo-app/PRUMO.apk
-https://updates.megaonline.app.br/android/prumo-app/latest.json
+https://updates.prumo.example.com/android/prumo-app/PRUMO.apk
+https://updates.prumo.example.com/android/prumo-app/latest.json
 ```
 
 Fluxo recomendado:
@@ -229,7 +229,7 @@ PRUMO atualizado
 
 Na primeira atualização interna, Android 8 ou superior pede autorização para **Permitir desta fonte** ao PRUMO. Essa é uma regra do Android para APK distribuído fora da Play Store e ocorre somente na primeira vez, salvo se o usuário revogar a permissão. Não há navegador nesse fluxo.
 
-O instalador interno aceita somente `https://updates.megaonline.app.br/android/prumo-app/*.apk`, não segue redirecionamentos e descarta o arquivo se o SHA-256, identificador `br.com.megaonline.prumo` ou `versionCode` não corresponderem ao manifesto.
+O instalador interno aceita somente `https://updates.prumo.example.com/android/prumo-app/*.apk`, não segue redirecionamentos e descarta o arquivo se o SHA-256, identificador `com.example.prumo` ou `versionCode` não corresponderem ao manifesto.
 
 Aparelhos em versões anteriores a `2.7.37` ainda executam o código antigo do atualizador. Portanto, a atualização que leva esses aparelhos até a `2.7.37` pode usar o fluxo antigo uma última vez. Depois de instalada a `2.7.37`, as versões seguintes permanecem dentro do PRUMO.
 
@@ -241,7 +241,7 @@ A publicacao envia `PRUMO.apk`, `index.html` e `.htaccess` antes do `latest.json
 Variaveis canonicas no `.env` principal:
 
 ```env
-PRUMO_MOBILE_RELEASE_BASE_URL=https://updates.megaonline.app.br/android/prumo-app
+PRUMO_MOBILE_RELEASE_BASE_URL=https://updates.prumo.example.com/android/prumo-app
 PRUMO_HOSTINGER_PROTOCOL=ftp
 PRUMO_HOSTINGER_FTP_HOST=
 PRUMO_HOSTINGER_FTP_PORT=21

@@ -8,7 +8,7 @@ return [
     'version' => env('PRUMO_VERSION', trim((string) @file_get_contents(base_path('VERSION'))) ?: '2.7.37'),
     'product' => 'PRUMO',
     'tagline' => 'Sua barbearia sob controle.',
-    'production_url' => 'https://noprumo.megaonline.app.br',
+    'production_url' => 'https://app.prumo.example.com',
     'mobile_token_days' => (int) env('MOBILE_TOKEN_DAYS', 30),
     'slow_request_ms' => (int) env('PRUMO_SLOW_REQUEST_MS', 1200),
     'security_event_retention_days' => (int) env('PRUMO_SECURITY_EVENT_RETENTION_DAYS', 180),

@@ -58,7 +58,7 @@ function withManifest(config){
 function withNativeFiles(config){
   return withDangerousMod(config,['android',async mod=>{
     const projectRoot=mod.modRequest.platformProjectRoot;
-    const javaDir=path.join(projectRoot,'app','src','main','java','br','com','megaonline','prumo','update');
+    const javaDir=path.join(projectRoot,'app','src','main','java','com','example','prumo','update');
     const xmlDir=path.join(projectRoot,'app','src','main','res','xml');
     fs.mkdirSync(javaDir,{recursive:true});
     fs.mkdirSync(xmlDir,{recursive:true});

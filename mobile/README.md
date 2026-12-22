@@ -97,8 +97,8 @@ A publicacao usa `scripts/publish-mobile-hostinger.ps1`, chamado pela mesma Cent
 O pacote publico permanece em:
 
 ```text
-https://updates.megaonline.app.br/android/prumo-app/PRUMO.apk
-https://updates.megaonline.app.br/android/prumo-app/latest.json
+https://updates.prumo.example.com/android/prumo-app/PRUMO.apk
+https://updates.prumo.example.com/android/prumo-app/latest.json
 ```
 
 O fluxo com APK baixado do EAS continua disponivel como contingencia. No fluxo automatico, o APK release local e preparado em `dist\mobile` e o manifesto `latest.json` e publicado por ultimo para evitar anunciar uma versao antes do APK terminar de subir.

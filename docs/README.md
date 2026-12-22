@@ -22,4 +22,10 @@ Aqui ficam somente os guias atuais do projeto. O histórico de mudanças permane
 - [`NOVIDADES.md`](NOVIDADES.md) — resumo da versão atual.
 - [`CONFERENCIA.md`](CONFERENCIA.md) — conferência antes de liberar uma versão para clientes.
 
+## Repositório e licença
+
+- [`LICENSE`](../LICENSE) — licença MIT do projeto.
+- [`CHANGELOG.md`](../CHANGELOG.md) — histórico consolidado de versões.
+- **Versionamento seguro:** apenas `.env.example` deve ser versionado. Arquivos `.env*`, logs (`storage/logs/*.log`), chaves/certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore`, `*.jks`) e arquivos `CREDENCIAIS*` / `SERVER_CREDENTIALS*` são ignorados no `.gitignore`.
+
 Relatórios pontuais de revisão não são mantidos como arquivos separados. O resultado consolidado entra na evolução do produto, nas novidades da versão e no histórico de mudanças.

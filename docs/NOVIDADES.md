@@ -257,7 +257,7 @@ A 2.7.37 preserva a rodada voltada a venda/produção e restaura os nomes CRM e 
 - iOS `buildNumber`: `27037`;
 - cache PWA: `prumo-shell-v2737`;
 - APK oficial de distribuição: `PRUMO.apk`;
-- endereço oficial: `https://updates.megaonline.app.br/android/prumo-app`.
+- endereço oficial: `https://updates.prumo.example.com/android/prumo-app`.
 
 ## Banco de dados
 

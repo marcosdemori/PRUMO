@@ -41,6 +41,7 @@ php artisan prumo:commercial-check --strict
 - Queue operacional
 - conta de administração da plataforma válida
 - nenhum seed/demo exposto em produção
+- apenas `.env.example` versionado no Git (sem `.env*`, credenciais, chaves/certificados ou arquivos em `storage/logs/*.log`)
 
 ## Checklist Mobile
 

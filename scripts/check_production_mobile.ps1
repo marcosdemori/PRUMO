@@ -1,8 +1,8 @@
 param(
-    [string]$BaseUrl = 'https://noprumo.megaonline.app.br',
+    [string]$BaseUrl = 'https://app.prumo.example.com',
     [string]$ExpectedVersion = '',
     [int]$ExpectedBuild = 0,
-    [string]$ReleaseBaseUrl = 'https://updates.megaonline.app.br/android/prumo-app'
+    [string]$ReleaseBaseUrl = 'https://updates.prumo.example.com/android/prumo-app'
 )
 
 $ErrorActionPreference = 'Stop'

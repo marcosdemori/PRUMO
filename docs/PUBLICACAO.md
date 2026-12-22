@@ -1,6 +1,6 @@
 # Publicação do PRUMO na Hostinger
 
-Destino previsto: `https://noprumo.megaonline.app.br`.
+Destino previsto: `https://app.prumo.example.com`.
 
 ## Requisitos
 
@@ -13,17 +13,17 @@ Destino previsto: `https://noprumo.megaonline.app.br`.
 
 ## Variáveis
 
-Use o `.env.example` principal como referência e ajuste o `.env` real do servidor para produção. Nunca publique `.env` no repositório ou em ZIP de distribuição.
+Use o `.env.example` principal como referência e ajuste o `.env` real do servidor para produção. Nunca publique `.env`, `.env.*`, logs (`storage/logs/*.log`), chaves/certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore`, `*.jks`) ou arquivos `CREDENCIAIS*` / `SERVER_CREDENTIALS*` no repositório ou em ZIP de distribuição — o `.gitignore` bloqueia esses arquivos e mantém apenas `.env.example` versionado.
 
 Pontos importantes:
 
 ```env
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://noprumo.megaonline.app.br
+APP_URL=https://app.prumo.example.com
 # APP_URL já é aceito como host canônico; informe extras somente se realmente necessários.
 PRUMO_TRUSTED_HOSTS=
-PRUMO_CORS_ALLOWED_ORIGINS=https://noprumo.megaonline.app.br
+PRUMO_CORS_ALLOWED_ORIGINS=https://app.prumo.example.com
 SESSION_DRIVER=database
 SESSION_SECURE_COOKIE=true
 SESSION_ENCRYPT=true
@@ -38,7 +38,7 @@ MAIL_PORT=587
 MAIL_USERNAME=SEU_USUARIO
 MAIL_PASSWORD=SUA_SENHA
 MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=no-reply@megaonline.app.br
+MAIL_FROM_ADDRESS=no-reply@prumo.example.com
 ```
 
 Preencha também as credenciais reais do banco e, se usar Google OAuth, as variáveis descritas em `docs/ACESSO_GOOGLE.md`.
@@ -130,7 +130,7 @@ Reinstalar o mesmo APK não cria rotas no servidor.
 
 ## Mobile
 
-O aplicativo nativo consome `https://noprumo.megaonline.app.br/api/v1/mobile`. Publique primeiro as migrations e a API Laravel; depois configure `EXPO_PUBLIC_API_URL` no EAS e distribua o novo APK/AAB.
+O aplicativo nativo consome `https://app.prumo.example.com/api/v1/mobile`. Publique primeiro as migrations e a API Laravel; depois configure `EXPO_PUBLIC_API_URL` no EAS e distribua o novo APK/AAB.
 
 ### APK e atualizações próprias
 
@@ -148,7 +148,7 @@ Se o servidor responder **530**, a conexão chegou à Hostinger, mas o login foi
 Se o upload terminar e a Hostinger responder **550** somente na conferência `SIZE`, o publicador não trata mais isso como arquivo ausente: ele baixa o arquivo remoto em streaming e compara o **SHA-256** com o pacote local. Apenas divergência real de conteúdo ou outro erro FTP interrompe a ativação.
  Se preferir enviar manualmente, os arquivos gerados em `dist/mobile` vão para o caminho que corresponde a:
 
-`https://updates.megaonline.app.br/android/prumo-app`
+`https://updates.prumo.example.com/android/prumo-app`
 
 Publique juntos o APK, `latest.json`, `index.html` e `.htaccess`. Não renomeie apenas o APK nem reutilize um APK assinado por outra chave. O manifesto contém versão, build, URL, tamanho e SHA-256 usados pelo canal de atualização do aplicativo.
 
@@ -172,19 +172,19 @@ Para reduzir o risco de arquivos parcialmente enviados no Laravel, a base inclui
 O layout é opt-in. Enquanto `noprumo` for um diretório físico, o fluxo manual atual continua funcionando. A inicialização do modo por releases exige confirmação explícita e deve ser feita apenas em uma janela de manutenção:
 
 ```bash
-cd /home/u412174530/domains/megaonline.app.br/public_html/noprumo
-bash scripts/deploy-production.sh status --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+cd /home/usuario/domains/prumo.example.com/public_html/prumo
+bash scripts/deploy-production.sh status --live /home/usuario/domains/prumo.example.com/public_html/prumo
 
 PRUMO_DEPLOY_CONFIRM=ATOMIC bash scripts/deploy-production.sh init \
-  --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+  --live /home/usuario/domains/prumo.example.com/public_html/prumo
 ```
 
 Depois da inicialização, envie o ZIP da nova versão para uma pasta fora do `noprumo` ativo e execute:
 
 ```bash
-bash /home/u412174530/domains/megaonline.app.br/public_html/noprumo/scripts/deploy-production.sh deploy \
-  --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo \
-  --archive /home/u412174530/PRUMO_RELEASE.zip
+bash /home/usuario/domains/prumo.example.com/public_html/prumo/scripts/deploy-production.sh deploy \
+  --live /home/usuario/domains/prumo.example.com/public_html/prumo \
+  --archive /home/usuario/PRUMO_RELEASE.zip
 ```
 
 O fluxo prepara a release em diretório isolado, reutiliza `.env` e `storage` compartilhados, instala dependências, valida a estrutura, cria backup, entra em manutenção, executa migrations/caches/gates e só então troca o symlink do código ativo. Se o health HTTP falhar após a ativação, o código anterior é restaurado automaticamente. Migrations nunca são revertidas de forma automática.
@@ -193,7 +193,7 @@ Rollback somente do código:
 
 ```bash
 bash scripts/deploy-production.sh rollback \
-  --live /home/u412174530/domains/megaonline.app.br/public_html/noprumo
+  --live /home/usuario/domains/prumo.example.com/public_html/prumo
 ```
 
 Use `status` a qualquer momento para conferir a release ativa e a anterior. O script mantém por padrão as cinco releases mais recentes.

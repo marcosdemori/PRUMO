@@ -54,7 +54,7 @@ const target=resolve(output,filename);
 copyFileSync(source,target);
 const bytes=statSync(target).size;
 const sha256=createHash('sha256').update(readFileSync(target)).digest('hex');
-const base=env('PRUMO_MOBILE_RELEASE_BASE_URL','https://updates.megaonline.app.br/android/prumo-app').replace(/\/$/,'');
+const base=env('PRUMO_MOBILE_RELEASE_BASE_URL','https://updates.prumo.example.com/android/prumo-app').replace(/\/$/,'');
 let releaseUrl;
 try{
   releaseUrl=new URL(base);
